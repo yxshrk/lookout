@@ -1,0 +1,49 @@
+"""Scoring a mission's reports against where the people really were."""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+
+from .scene import Target
+from .strategies import Report
+
+
+@dataclass
+class Score:
+    total: int  # people in the scene
+    found: int  # people with a report within the match radius
+    false_alarms: int  # reports that matched nobody
+    matches: list[tuple[int, int]]  # (report index, person index)
+
+    @property
+    def recall(self) -> float:
+        return self.found / self.total if self.total else 1.0
+
+    @property
+    def precision(self) -> float:
+        reported = self.found + self.false_alarms
+        return self.found / reported if reported else 1.0
+
+
+def score_reports(reports: list[Report], persons: list[Target], radius_m: float = 5.0) -> Score:
+    """Match reports to people one-to-one, closest pairs first. A report counts
+    only if it is within `radius_m` of a person: close enough that a ground
+    team sent there would see them. A second report of an already-found
+    person is a false alarm, because it would send a team for nothing."""
+    pairs = sorted(
+        (math.hypot(r.x - p.x, r.y - p.y), ri, pi)
+        for ri, r in enumerate(reports)
+        for pi, p in enumerate(persons)
+    )
+    used_r, used_p, matches = set(), set(), []
+    for dist, ri, pi in pairs:
+        if dist > radius_m:
+            break
+        if ri in used_r or pi in used_p:
+            continue
+        used_r.add(ri)
+        used_p.add(pi)
+        matches.append((ri, pi))
+    return Score(total=len(persons), found=len(matches),
+                 false_alarms=len(reports) - len(matches), matches=sorted(matches))
