@@ -1,6 +1,6 @@
 # Lookout
 
-**A search-and-rescue drone agent that finds missing people in aerial imagery, and checks each sighting before reporting it.**
+**A search-and-rescue drone agent that finds missing people in aerial imagery.**
 
 You tell it: *"Missing hiker, last seen near the trail. 10 minutes of battery."* It plans a search, scans from high up, drops lower to check anything suspicious, rejects the rocks and tarps, and reports confirmed locations with photo evidence.
 
