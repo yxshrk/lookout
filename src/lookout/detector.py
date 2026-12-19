@@ -1,4 +1,4 @@
-"""The trained person detector: RF-DETR Small, fine-tuned on HERIDAL crops.
+"""The trained person detector: RF-DETR Small, fine-tuned on crops of aerial photos.
 
 Needs the `detector` extra (PyTorch and rfdetr), which is why nothing else in
 the package imports this module at load time.
@@ -7,13 +7,15 @@ the package imports this module at load time.
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
+from PIL import Image
 
 from .detect import Detection
 from .evaluate import Boxes, Evaluation, detect_tiled, evaluate
-from .heridal import CROP, photo_path, read_boxes
+from .heridal import CROP, Box
 from .sim import Frame
 
 
@@ -30,15 +32,16 @@ def best_device() -> str:
 
 
 def train(crops: Path, out: Path, epochs: int = 12, batch_size: int | None = None, device: str | None = None,
-          resume: Path | None = None, workers: int = 2, seed: int = 0) -> Path:
-    """Fine-tune COCO-pretrained RF-DETR Small on the crops from
-    `heridal.export_coco`. Returns the checkpoint with the best validation mAP."""
+          resume: Path | None = None, start: Path | None = None, workers: int = 2, seed: int = 0) -> Path:
+    """Fine-tune RF-DETR Small on a folder of crops, from `start` or else from
+    its COCO weights. `resume` instead carries on an interrupted run. Returns
+    the checkpoint with the best validation mAP."""
     device = device or best_device()
     from rfdetr import RFDETRSmall
 
     if batch_size is None:
         batch_size = 8 if device.startswith("cuda") else 2  # on an M5, 4 is no faster and takes twice the memory
-    model = RFDETRSmall(num_classes=1)
+    model = RFDETRSmall(num_classes=1, **({"pretrain_weights": str(start)} if start else {}))
     model.train(
         dataset_dir=str(Path(crops).resolve()), output_dir=str(Path(out).resolve()),
         epochs=epochs, batch_size=batch_size, grad_accum_steps=max(1, 16 // batch_size),
@@ -81,16 +84,13 @@ class TrainedDetector:
                 for (x0, y0, x1, y1), s in zip(boxes, scores)]
 
 
-def evaluate_photos(detector: TrainedDetector, root: Path, photo_ids: list[str], scale: int = 1,
-                    min_score: float = 0.05) -> Evaluation:
-    """Score whole HERIDAL photos, shrunk by `scale` to look as they would from higher up."""
-    from PIL import Image
-
+def evaluate_photos(detector: TrainedDetector, load: Callable[[str], tuple[Image.Image, list[Box]]],
+                    photo_ids: list[str], scale: int = 1, min_score: float = 0.05) -> Evaluation:
+    """Score whole photos, shrunk by `scale` to look as they would from higher up."""
     results = []
     for photo_id in photo_ids:
-        with Image.open(photo_path(root, photo_id)) as im:
-            photo = im.convert("RGB")
+        photo, people = load(photo_id)
         boxes, scores = detector.boxes(np.asarray(photo.reduce(scale) if scale > 1 else photo), min_score)
-        truth = np.array(read_boxes(root, photo_id), float).reshape(-1, 4) / scale
+        truth = np.array(people, float).reshape(-1, 4) / scale
         results.append((boxes, scores, truth))
     return evaluate(results)

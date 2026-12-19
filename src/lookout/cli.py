@@ -1,4 +1,5 @@
-"""Command line: `lookout demo`, `bench` and `scene` fly the simulator; `crops`, `train` and `eval` make the detector."""
+"""Command line: `lookout watch` flies missions with the agent; `demo`, `bench` and `scene` fly plain sweeps;
+`crops`, `train` and `eval` make the detector."""
 
 from __future__ import annotations
 
@@ -6,12 +7,13 @@ import argparse
 import json
 import time
 from collections.abc import Iterator
+from functools import partial
 from pathlib import Path
 
 from PIL import Image
 
+from . import heridal, visdrone
 from .detect import SimulatedDetector
-from .heridal import SCALES, export_coco, location, make_splits
 from .mission import aggregate, benchmark, markdown_table, run_mission, save_results
 from .render import render_mission
 from .scene import Scene, generate_scene, load_orthophoto, place_people
@@ -20,6 +22,7 @@ from .strategies import Sweep
 
 
 HERIDAL = Path("data/heridal/heridal_keras_retinanet_voc")
+VISDRONE = Path("data/visdrone/VisDrone2019-DET-train")
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -50,6 +53,11 @@ def main(argv: list[str] | None = None) -> None:
     crops.add_argument("--heridal", type=Path, default=HERIDAL)
     crops.add_argument("--out", type=Path, default=Path("data/heridal/crops"))
 
+    mix = sub.add_parser("mix", help="add crops of people in cities (VisDrone) to the HERIDAL crops")
+    mix.add_argument("--visdrone", type=Path, default=VISDRONE)
+    mix.add_argument("--heridal-crops", type=Path, default=Path("data/heridal/crops"))
+    mix.add_argument("--out", type=Path, default=Path("data/mixed"))
+
     train = sub.add_parser("train", help="fine-tune the person detector on the crops")
     train.add_argument("--crops", type=Path, default=Path("data/heridal/crops"))
     train.add_argument("--epochs", type=int, default=12)
@@ -57,21 +65,31 @@ def main(argv: list[str] | None = None) -> None:
     train.add_argument("--workers", type=int, default=2)
     train.add_argument("--device", help="cuda, mps or cpu; picked automatically if left out")
     train.add_argument("--resume", type=Path, help="newest checkpoint_<n>.ckpt of an interrupted run")
+    train.add_argument("--start", type=Path, help="start from this detector's weights instead of the COCO ones")
     train.add_argument("--out", type=Path, default=Path("runs/detector"))
 
-    ev = sub.add_parser("eval", help="score a trained detector on whole HERIDAL photos at several heights")
+    ev = sub.add_parser("eval", help="score a trained detector on whole photos at several heights")
     ev.add_argument("checkpoint", type=Path)
-    ev.add_argument("--heridal", type=Path, default=HERIDAL)
+    ev.add_argument("--on", choices=["heridal", "visdrone"], default="heridal", help="countryside or city photos")
+    ev.add_argument("--data", type=Path, help="the dataset's folder, if it is not in data/")
     ev.add_argument("--split", choices=["val", "test"], default="val")
     ev.add_argument("--threshold", type=float, help="score cut-off; val picks one for all heights, and test requires it")
-    ev.add_argument("--scales", type=int, nargs="+", default=list(SCALES))
+    ev.add_argument("--scales", type=int, nargs="+", help="how much to shrink the photos: 1 2 4 8 for heridal, 1 2 for visdrone")
     ev.add_argument("--photos", type=int, help="only this many photos, spread over the split, for a quick look")
     ev.add_argument("--device")
     ev.add_argument("--out", type=Path, default=Path("runs/eval"))
 
+    watch = sub.add_parser("watch", help="fly missions with the agent in command and watch them in the browser")
+    watch.add_argument("--port", type=int, default=8765)
+
     args = parser.parse_args(argv)
-    {"demo": _demo, "bench": _bench, "scene": _scene,
-     "crops": _crops, "train": _train, "eval": _eval}[args.command](args)
+    {"watch": _watch, "demo": _demo, "bench": _bench, "scene": _scene,
+     "crops": _crops, "mix": _mix, "train": _train, "eval": _eval}[args.command](args)
+
+
+def _watch(args: argparse.Namespace) -> None:
+    from .live import serve
+    serve(args.port)
 
 
 def _background_args(p: argparse.ArgumentParser) -> None:
@@ -130,17 +148,27 @@ def _scene(args: argparse.Namespace) -> None:
 
 
 def _crops(args: argparse.Namespace) -> None:
-    splits = make_splits(args.heridal)
-    stats = export_coco(args.heridal, splits, args.out)
+    splits = heridal.make_splits(args.heridal)
+    stats = heridal.export_coco(args.heridal, splits, args.out)
     (args.out / "splits.json").write_text(json.dumps(splits, indent=1))
     print(f"left out {len(splits['dropped_copies'])} photos that are copies of test photos")
     for split, s in stats.items():
         print(f"{split}: {s['photos']} photos → {s['crops']} crops, {s['people']} people, {s['empty_crops']} with nobody")
 
 
+def _mix(args: argparse.Namespace) -> None:
+    splits = visdrone.make_splits(args.visdrone)
+    stats = visdrone.export_mixed(args.visdrone, splits, args.heridal_crops, args.out)
+    (args.out / "splits.json").write_text(json.dumps(splits, indent=1))
+    for name, s in stats.items():
+        print(f"{name}: {s['crops']} crops, {s['people']} people, {s['empty_crops']} with nobody")
+
+
 def _train(args: argparse.Namespace) -> None:
     from .detector import train
-    print(f"best checkpoint: {train(args.crops, args.out, args.epochs, args.batch, args.device, args.resume, args.workers)}")
+    best = train(args.crops, args.out, epochs=args.epochs, batch_size=args.batch, device=args.device,
+                 resume=args.resume, start=args.start, workers=args.workers)
+    print(f"best checkpoint: {best}")
 
 
 def _eval(args: argparse.Namespace) -> None:
@@ -148,17 +176,19 @@ def _eval(args: argparse.Namespace) -> None:
         raise SystemExit("choose --threshold on val first; picking it on test would flatter the result")
     from .detector import TrainedDetector, evaluate_photos
     from .evaluate import pool
-    splits = make_splits(args.heridal)
-    trained_on = {location(i) for i in splits["train"]}
+    dataset, root, scales = {"heridal": (heridal, HERIDAL, heridal.SCALES), "visdrone": (visdrone, VISDRONE, (1, 2))}[args.on]
+    root, scales = args.data or root, args.scales or scales
+    splits = dataset.make_splits(root)
     photos = splits[args.split]
     if args.photos and args.photos < len(photos):
         photos = [photos[i * len(photos) // args.photos] for i in range(args.photos)]
     groups = {"all": photos}
-    if args.split == "test":  # GRO and MOB are the training places GOR and BLA under other names
-        groups["new places"] = [i for i in photos if location(i) not in trained_on | {"GRO", "MOB"}]
+    if args.on == "heridal" and args.split == "test":  # GRO and MOB are the training places GOR and BLA under other names
+        trained_on = {heridal.location(i) for i in splits["train"]} | {"GRO", "MOB"}
+        groups["new places"] = [i for i in photos if heridal.location(i) not in trained_on]
     detector = TrainedDetector(args.checkpoint, device=args.device)
-    scored = [(group, scale, evaluate_photos(detector, args.heridal, ids, scale))
-              for group, ids in groups.items() for scale in args.scales]
+    scored = [(group, scale, evaluate_photos(detector, partial(dataset.load, root), ids, scale))
+              for group, ids in groups.items() for scale in scales]
     threshold = args.threshold if args.threshold is not None else pool([e for _, _, e in scored]).best_threshold()
     rows = []
     print("| Photos | Shrunk | AP50 | Threshold | Found | Precision | False alarms/photo |\n|---|---|---|---|---|---|---|")
@@ -169,7 +199,7 @@ def _eval(args: argparse.Namespace) -> None:
         print(f"| {group} ({e.photos}) | {scale}× | {e.ap():.3f} | {threshold:.2f} | {at['recall']:.0%} of {e.people} "
               f"| {at['precision']:.0%} | {at['false_alarms_per_photo']:.2f} |")
     args.out.mkdir(parents=True, exist_ok=True)
-    (args.out / f"{args.split}.json").write_text(json.dumps(rows, indent=2))
+    (args.out / f"{args.on}_{args.split}.json").write_text(json.dumps(rows, indent=2))
 
 
 class _SavingDetector:
