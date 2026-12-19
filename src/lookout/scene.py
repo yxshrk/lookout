@@ -26,6 +26,9 @@ import numpy as np
 from defusedxml import ElementTree as ET
 from PIL import Image, ImageDraw
 
+from .bigmap import TiledGround
+from .figures import ADULT_M, POSES, WEARING, Light, figure
+
 
 @dataclass(frozen=True)
 class Target:
@@ -46,12 +49,12 @@ class Target:
 @dataclass
 class Scene:
     name: str
-    image: np.ndarray  # (H, W, 3) uint8
+    image: np.ndarray | TiledGround  # (H, W, 3) uint8
     gsd: float  # metres per pixel
     persons: list[Target]
     decoys: list[Target] = field(default_factory=list)
     trails: list[list[tuple[float, float]]] = field(default_factory=list)  # polylines, metres
-    valid: np.ndarray | None = None  # (H, W) bool: where the image has real ground; None means everywhere
+    valid: np.ndarray | None = None  # bool grid over the same area: where there is real ground; None means everywhere
 
     @property
     def width_m(self) -> float:
@@ -64,15 +67,8 @@ class Scene:
 
 # ---------------------------------------------------------------- synthetic
 
-# Top-down footprint (length, width) in metres for each pose.
-POSES = {"lying": (1.7, 0.5), "sitting": (0.9, 0.7), "standing": (0.6, 0.5)}
-# Clothing colours from easy to spot to hard. Decoys (tarps, bags, litter)
-# reuse them so a colour alone never gives a person away.
-COLOURS = [
-    (200, 35, 35), (235, 120, 25), (240, 215, 45), (35, 70, 170),
-    (225, 225, 220), (25, 25, 30), (85, 95, 55), (90, 70, 50),
-]
-SKIN = [(225, 190, 160), (190, 140, 100), (120, 85, 60)]
+# Decoys (tarps, bags, litter) come in the colours people wear, so a colour alone never gives a person away.
+COLOURS = list(WEARING.values())
 SHADOW = (38, 48, 30)
 
 
@@ -126,7 +122,7 @@ def generate_scene(
                 trees.remove(tree)  # keep most people visible
             else:
                 occluded = True
-        person = _person(draw, rng, x, y, gsd)
+        person = _person(image, rng, x, y, gsd)
         person_list.append(replace(person, occluded=occluded))
 
     for x, y, r in trees:  # drawn last so canopy covers what is under it
@@ -227,17 +223,23 @@ def _ellipse(draw: ImageDraw.ImageDraw, x: float, y: float, length: float, width
     return float(xs.max() - xs.min()), float(ys.max() - ys.min())
 
 
-def _person(draw: ImageDraw.ImageDraw, rng: np.random.Generator, x: float, y: float, gsd: float) -> Target:
-    pose = list(POSES)[int(rng.integers(len(POSES)))]
-    length, width = POSES[pose]
-    angle = rng.uniform(0, 2 * math.pi)
-    _ellipse(draw, x + 0.35, y + 0.3, length * 1.05, width * 1.1, angle, SHADOW, gsd)
-    w, h = _ellipse(draw, x, y, length, width, angle, COLOURS[int(rng.integers(len(COLOURS)))], gsd)
-    head = 0.22
-    offset = 0.0 if pose == "standing" else length / 2 - head / 2
-    skin = SKIN[int(rng.integers(len(SKIN)))]
-    _ellipse(draw, x + offset * math.cos(angle), y + offset * math.sin(angle), head, head, 0, skin, gsd)
-    return Target(x, y, w, h)
+def _person(image: Image.Image | np.ndarray | TiledGround, rng: np.random.Generator, x: float, y: float, gsd: float,
+            pose: str | None = None, wearing: str | None = None, height: float | None = None, light: Light = Light()) -> Target:
+    """Put a person on the ground with their middle at (x, y) metres."""
+    pose = pose or POSES[int(rng.integers(len(POSES)))]
+    wearing = wearing or list(WEARING)[int(rng.integers(len(WEARING)))]
+    column, row = math.floor(x / gsd), math.floor(y / gsd)
+    body = figure(rng, gsd, pose, wearing, light, height or ADULT_M, offset=(x / gsd - column, y / gsd - row))
+    wide, high = image.size if isinstance(image, Image.Image) else (image.shape[1], image.shape[0])
+    left, top = column + body.left, row + body.top  # the part of the figure past the map's edge is left out
+    x0, x1 = max(0, left), min(wide, left + body.cover.shape[1])
+    y0, y1 = max(0, top), min(high, top + body.cover.shape[0])
+    if isinstance(image, Image.Image):
+        ground = np.asarray(image.crop((x0, y0, x1, y1)))
+        image.paste(Image.fromarray(body.over(ground, y0 - top, x0 - left)), (x0, y0))
+    else:
+        image[y0:y1, x0:x1] = body.over(image[y0:y1, x0:x1], y0 - top, x0 - left)
+    return Target(x, y, body.w, body.h)
 
 
 def _decoy(draw: ImageDraw.ImageDraw, rng: np.random.Generator, x: float, y: float, gsd: float) -> Target:
@@ -340,8 +342,37 @@ def place_people(background: Scene, seed: int, persons: tuple[int, int] = (1, 4)
     image = Image.fromarray(background.image).copy()
     draw = ImageDraw.Draw(image)
     decoy_list = [_decoy(draw, rng, *spot(), gsd) for _ in range(_count(rng, decoys))]
-    person_list = [_person(draw, rng, *spot(), gsd) for _ in range(_count(rng, persons))]
+    person_list = [_person(image, rng, *spot(), gsd) for _ in range(_count(rng, persons))]
     return Scene(name=f"{background.name}-{seed}", image=np.asarray(image), gsd=gsd,
+                 persons=person_list, decoys=decoy_list, valid=background.valid)
+
+
+def place_people_at(background: Scene, people: list[tuple], decoys: int, seed: int,
+                    margin_m: float = 5.0, light: Light = Light()) -> Scene:
+    """Put people at chosen spots, as (x, y, pose, colour worn) and perhaps
+    their height in metres, and decoys at random ones, away from the people."""
+    rng = np.random.default_rng(seed)
+    gsd = background.gsd
+    open_cells, cell_m = _open_ground(background, margin_m)
+    ys, xs = np.nonzero(open_cells)
+    free = [(float((x + 0.5) * cell_m), float((y + 0.5) * cell_m)) for x, y in zip(xs[::7], ys[::7])]
+    free = [spot for spot in free if all(math.dist(spot, p[:2]) > 8 for p in people)]
+    if len(free) < decoys:
+        raise ValueError(f"{background.name}: not enough open ground for {decoys} decoys")
+    image = background.image.copy()
+
+    def decoy(x: float, y: float) -> Target:
+        """Only the few metres around it are touched: a whole map can be too big to copy or repaint."""
+        top, left = max(0, round((y - 3) / gsd)), max(0, round((x - 3) / gsd))
+        window = slice(top, round((y + 3) / gsd)), slice(left, round((x + 3) / gsd))
+        patch = Image.fromarray(image[window])
+        target = _decoy(ImageDraw.Draw(patch), rng, x - left * gsd, y - top * gsd, gsd)
+        image[window] = np.asarray(patch)
+        return replace(target, x=x, y=y)
+
+    decoy_list = [decoy(*free[i]) for i in rng.choice(len(free), decoys, replace=False)]
+    person_list = [_person(image, rng, x, y, gsd, *how, light=light) for x, y, *how in people]
+    return Scene(name=f"{background.name}-{seed}", image=image, gsd=gsd,
                  persons=person_list, decoys=decoy_list, valid=background.valid)
 
 
@@ -350,11 +381,15 @@ def _open_ground(scene: Scene, margin_m: float, cell_m: float = 1.0) -> tuple[np
     the open, and the cell size."""
     k = max(1, round(cell_m / scene.gsd))
     cell_m = k * scene.gsd
-    h, w = scene.image.shape[0] // k, scene.image.shape[1] // k
-    small = Image.fromarray(scene.image[:h * k, :w * k]).reduce(k)
+    if isinstance(scene.image, TiledGround):
+        small, valid = Image.fromarray(scene.image.small(scene.image.shape[1] // k)), scene.image.valid(scene.image.shape[1] // k)
+        w, h = small.size
+    else:
+        h, w = scene.image.shape[0] // k, scene.image.shape[1] // k
+        small = Image.fromarray(scene.image[:h * k, :w * k]).reduce(k)
+        valid = (np.ones((h, w), bool) if scene.valid is None
+                 else np.asarray(Image.fromarray(scene.valid[:h * k, :w * k].astype(np.uint8) * 255).reduce(k)) == 255)
     lum = np.asarray(small.convert("L"), np.float32)
-    valid = (np.ones((h, w), bool) if scene.valid is None
-             else np.asarray(Image.fromarray(scene.valid[:h * k, :w * k].astype(np.uint8) * 255).reduce(k)) == 255)
     dark = lum < np.percentile(lum[valid], 30) if valid.any() else np.zeros_like(valid)
     ok = valid & ~dark
     # keep only cells whose neighbours are open too, so nobody is half in a tree

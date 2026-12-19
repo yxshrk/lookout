@@ -102,3 +102,28 @@ def test_landed_drone_does_nothing(scene):
     drone.return_home()
     with pytest.raises(GuardrailError, match="landed"):
         drone.fly_to(10, 10)
+
+
+ZONE = (40.0, 20.0, 80.0, 60.0)
+
+
+def test_the_drone_goes_round_a_no_fly_zone_and_never_through_it():
+    drone = Drone(blank_scene(gsd=0.04), home=(10.0, 40.0), no_fly=(ZONE,))
+    drone.set_altitude(30)
+    with pytest.raises(GuardrailError, match="no-fly"):
+        drone.fly_to(110, 40)
+    path = drone.path((10, 40), (110, 40))
+    assert len(path) > 1 and 100 < drone.distance((10, 40), (110, 40)) < 130
+    for x, y in path:
+        drone.fly_to(x, y)
+    assert (drone.x, drone.y) == (110, 40)
+    assert drone.return_cost(110, 40, 0) == pytest.approx(drone.distance((110, 40), (10, 40)) / drone.spec.speed_mps)
+
+
+def test_there_is_no_way_into_a_no_fly_zone():
+    drone = Drone(blank_scene(gsd=0.04), home=(10.0, 40.0), no_fly=(ZONE,))
+    assert drone.banned(60, 40) and drone.path((10, 40), (60, 40)) is None and math.isinf(drone.distance((10, 40), (60, 40)))
+    assert not drone.banned(40, 20) and drone.path((40, 20), (80, 20)) == [(80, 20)]  # along the edge is fine
+    with pytest.raises(ValueError, match="no-fly"):
+        Drone(blank_scene(gsd=0.04), home=(60.0, 40.0), no_fly=(ZONE,))
+

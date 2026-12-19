@@ -12,12 +12,16 @@ area, keep enough battery to fly home plus a reserve) are enforced here, in
 the simulator, rather than left to whatever is flying it. An action that
 would break one raises GuardrailError and changes nothing.
 
+No-fly zones are enforced the same way: the drone cannot enter one, a straight
+line through one is refused, and the cost of getting home counts the way round.
+
 Simplifications: the ground is flat, the camera points straight down, there
 is no wind, and take-off and landing cost only the climb or descent time.
 """
 
 from __future__ import annotations
 
+import heapq
 import math
 from dataclasses import dataclass, field
 
@@ -33,6 +37,10 @@ class GuardrailError(RuntimeError):
 
 class BatteryLow(GuardrailError):
     """Not enough battery to do this and still get home with the reserve."""
+
+
+class OutOfTime(BatteryLow):
+    """The action would bring the drone home after the mission's time limit."""
 
 
 @dataclass(frozen=True)
@@ -61,6 +69,7 @@ class DroneSpec:
     capture_s: float = 2.0  # hover, stabilise and take one photo
     battery_s: float = 600.0  # total flight time
     reserve_s: float = 30.0  # never planned into; left for landing safely
+    time_limit_s: float | None = None  # be back by then, whatever the battery says
     min_altitude_m: float = 10.0
     max_altitude_m: float = 120.0
 
@@ -115,12 +124,30 @@ def render_view(scene: Scene, x: float, y: float, width_m: float, height_m: floa
     return np.asarray(view)
 
 
+Point = tuple[float, float]
+Box = tuple[float, float, float, float]  # x0, y0, x1, y1 in metres
+
+
+def crosses(a: Point, b: Point, box: Box) -> bool:
+    """Whether the straight line from a to b passes through the inside of a box."""
+    enter, leave = 0.0, 1.0
+    for start, change, low, high in ((a[0], b[0] - a[0], box[0], box[2]), (a[1], b[1] - a[1], box[1], box[3])):
+        if abs(change) < 1e-9:
+            if not low < start < high:
+                return False
+        else:
+            near, far = sorted(((low - start) / change, (high - start) / change))
+            enter, leave = max(enter, near), min(leave, far)
+    return leave - enter > 1e-9
+
+
 @dataclass
 class Drone:
     scene: Scene
     spec: DroneSpec = field(default_factory=DroneSpec)
     camera: Camera = field(default_factory=Camera)
-    home: tuple[float, float] = (0.0, 0.0)
+    home: Point = (0.0, 0.0)
+    no_fly: tuple[Box, ...] = ()
 
     def __post_init__(self) -> None:
         self.min_altitude = max(self.spec.min_altitude_m, self.camera.altitude_for_gsd(self.scene.gsd))
@@ -129,6 +156,11 @@ class Drone:
                              f"{self.min_altitude:.0f} m is above the {self.spec.max_altitude_m:.0f} m ceiling")
         if not self._inside(*self.home):
             raise ValueError("home must be inside the search area")
+        if self.banned(*self.home):
+            raise ValueError("home must be outside every no-fly zone")
+        gap = 2.0  # how far the way round stays clear of a zone
+        corners = [(x, y) for x0, y0, x1, y1 in self.no_fly for x in (x0 - gap, x1 + gap) for y in (y0 - gap, y1 + gap)]
+        self._corners = [c for c in corners if self._inside(*c) and not self.banned(*c)]
         self.x, self.y = self.home
         self.altitude = 0.0  # on the ground at home
         self.battery = self.spec.battery_s
@@ -152,6 +184,8 @@ class Drone:
         if not self._inside(x, y):
             raise GuardrailError(f"({x:.1f}, {y:.1f}) is outside the search area "
                                  f"(0–{self.scene.width_m:.0f} × 0–{self.scene.height_m:.0f} m)")
+        if any(crosses((self.x, self.y), (x, y), zone) for zone in self.no_fly):
+            raise GuardrailError(f"the way to ({x:.1f}, {y:.1f}) crosses a no-fly zone")
         self._require_airborne()
         d = math.hypot(x - self.x, y - self.y)
         self._spend(d / self.spec.speed_mps, x, y, self.altitude)
@@ -174,7 +208,7 @@ class Drone:
         if self.landed:
             return
         cost = self.return_cost(self.x, self.y, self.altitude)
-        self.distance_m += math.hypot(self.home[0] - self.x, self.home[1] - self.y)
+        self.distance_m += self.distance((self.x, self.y), self.home)
         self.battery -= cost
         self.t += cost
         self.x, self.y = self.home
@@ -184,14 +218,41 @@ class Drone:
 
     # ----------------------------------------------------------- queries
 
+    def banned(self, x: float, y: float) -> bool:
+        return any(x0 < x < x1 and y0 < y < y1 for x0, y0, x1, y1 in self.no_fly)
+
+    def path(self, a: Point, b: Point) -> list[Point] | None:
+        """The shortest way from a to b around the no-fly zones, as the points to fly to. None if there is none."""
+        if not any(crosses(a, b, zone) for zone in self.no_fly):
+            return [b]
+        queue, done = [(0.0, a, [])], set()
+        while queue:
+            length, at, way = heapq.heappop(queue)
+            if at == b:
+                return way
+            if at in done:
+                continue
+            done.add(at)
+            for to in (*self._corners, b):
+                if to not in done and not any(crosses(at, to, zone) for zone in self.no_fly):
+                    heapq.heappush(queue, (length + math.dist(at, to), to, [*way, to]))
+        return None
+
+    def distance(self, a: Point, b: Point) -> float:
+        """Metres to fly from a to b, around any no-fly zone."""
+        path = self.path(a, b)
+        return math.inf if path is None else sum(math.dist(p, q) for p, q in zip([a, *path], path))
+
     def return_cost(self, x: float, y: float, altitude: float) -> float:
         """Seconds of battery to fly from here to home and land."""
-        return (math.hypot(self.home[0] - x, self.home[1] - y) / self.spec.speed_mps
-                + altitude / self.spec.climb_mps)
+        return self.distance((x, y), self.home) / self.spec.speed_mps + altitude / self.spec.climb_mps
 
     def spare_battery(self) -> float:
-        """Battery that can still be spent on searching from where the drone is now."""
-        return self.battery - self.return_cost(self.x, self.y, self.altitude) - self.spec.reserve_s
+        """Seconds that can still be spent on searching from where the drone is now,
+        within both the battery and the mission's time limit."""
+        home = self.return_cost(self.x, self.y, self.altitude)
+        spare = self.battery - home - self.spec.reserve_s
+        return spare if self.spec.time_limit_s is None else min(spare, self.spec.time_limit_s - self.t - home)
 
     def status(self) -> dict:
         return {
@@ -222,6 +283,9 @@ class Drone:
         if left < needed:
             raise BatteryLow(f"not enough battery: this would leave {left:.0f} s, "
                                  f"and {needed:.0f} s is needed to get home with the reserve")
+        limit = self.spec.time_limit_s
+        if limit is not None and self.t + seconds + self.return_cost(x, y, altitude) > limit:
+            raise OutOfTime(f"not enough time: the drone must be home by {limit:.0f} s")
         self.battery = left
         self.t += seconds
 

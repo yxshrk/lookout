@@ -31,6 +31,15 @@ def test_scoring_radius():
     assert score_reports([report(5.1, 0)], people, 5).found == 0
 
 
+def test_people_who_were_there_anyway_are_neither_found_nor_false():
+    people = [Target(0, 0, 1, 1)]
+    s = score_reports([report(1, 0), report(50, 1), report(90, 0)], people, bystanders=[(50, 0), (200, 0)])
+    assert (s.found, s.false_alarms, s.bystanders) == (1, 1, [1])
+    # somebody missing right beside a passer-by still counts as found
+    s = score_reports([report(1, 0)], people, bystanders=[(1, 0)])
+    assert (s.found, s.false_alarms, s.bystanders) == (1, 0, [])
+
+
 def test_lawnmower_covers_every_point():
     pts = lawnmower(120, 90, (40, 30), overlap=0.2)
     for gx in range(0, 121, 3):
@@ -111,3 +120,20 @@ def test_voc_loader_and_mosaic(tmp_path):
     assert m.image.shape == (200, 400, 3)
     assert len(m.persons) == 6
     assert (m.persons[2].x, m.persons[4].y) == pytest.approx((2.2 + 4.0, 1.2 + 2.0))
+
+
+def test_stubborn_detector_repeats_its_mistakes():
+    """Same altitude, different photos: each person and rock is seen every time or never, at one score."""
+    from lookout.detect import StubbornDetector
+    from lookout.sim import Drone
+
+    people = [Target(40 + 4 * i, 40, 1.0, 0.5) for i in range(8)]
+    rocks = [Target(40 + 4 * i, 50, 1.0, 0.8) for i in range(8)]
+    scene = blank_scene(persons=people, decoys=rocks)
+    detector = StubbornDetector(scene, seed=2, clutter_per_frame=0)
+    drone = Drone(scene)
+    drone.set_altitude(50)
+    drone.fly_to(54, 45)
+    photos = [sorted(round(d.score, 6) for d in detector.detect(drone.capture())) for _ in range(5)]
+    assert 0 < len(photos[0]) < 16 and all(p == photos[0] for p in photos)
+    assert len(scene.persons) == 8 and detector.scene is scene  # left as it was found

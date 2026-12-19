@@ -36,6 +36,49 @@ class Detector(Protocol):
     def detect(self, frame: Frame) -> list[Detection]: ...
 
 
+def clothing(frame: Frame, x: float, y: float) -> str | None:
+    """The one or two main colours of whatever is at a point on the ground,
+    such as "orange and blue", so a find can be matched with a description."""
+    px, py = frame.to_pixel(x, y)
+    near = 1.1 / frame.gsd  # a person lying down reaches this far from their middle
+    rows, columns = (slice(max(0, round(v - 2 * near)), round(v + 2 * near) + 1) for v in (py, px))
+    patch = frame.image[rows, columns].astype(float)
+    if not patch.size:
+        return None
+    away = np.hypot(np.arange(rows.start, rows.start + patch.shape[0])[:, None] + 0.5 - py,
+                    np.arange(columns.start, columns.start + patch.shape[1])[None, :] + 0.5 - px)
+    inside, around = away <= near, (away > near) & (away <= 2 * near)
+    # the body is what does not look like the ground around it, and the middle counts for more
+    ground = patch[around][:: max(1, int(around.sum()) // 200)]
+    pixels, weight = patch[inside], np.exp(-((away[inside] / (0.7 * near)) ** 2))
+    if len(ground):
+        gap = np.sqrt(((pixels[:, None] - ground[None]) ** 2).sum(-1)).min(1)
+        weight = weight * np.clip((gap - 8) / 25, 0, 1)
+    names = colour_names(pixels)
+    # trousers, hair and shade are dark on nearly everybody, so a bright colour says more
+    amount = sorted(((float(weight[names == name].sum()) * (0.4 if name in ("black", "grey") else 1), name)
+                     for name in set(names.tolist()) - {"skin"}), reverse=True)
+    if not amount or amount[0][0] == 0:
+        return None
+    (most, first), *others = amount
+    second = next((name for share, name in others if share > 0.4 * most), None)
+    return f"{first} and {second}" if second else first
+
+
+def colour_names(pixels: np.ndarray) -> np.ndarray:
+    """A plain name for each (red, green, blue) row."""
+    red, green, blue = pixels.T
+    top, spread = pixels.max(1), np.ptp(pixels, 1)
+    safe = np.maximum(spread, 1e-6)
+    hue = 60 * np.select([top == red, top == green], [(green - blue) / safe % 6, 2 + (blue - red) / safe], 4 + (red - green) / safe)
+    strong = spread / np.maximum(top, 1)  # 0 for grey, 1 for a pure colour
+    earthy = (hue >= 10) & (hue < 48)
+    return np.select(
+        [top < 62, (strong < 0.2) & (top > 150), strong < 0.2, earthy & (strong < 0.62) & (top >= 135), earthy & (top < 150),
+         (hue >= 180) & (hue < 260) & (top < 85), hue < 13, hue < 43, hue < 68, hue < 170, hue < 260, hue < 335],
+        ["black", "white", "grey", "skin", "brown", "black", "red", "orange", "yellow", "green", "blue", "purple"], "red")
+
+
 class SimulatedDetector:
     def __init__(
         self,
@@ -86,3 +129,37 @@ class SimulatedDetector:
         jitter = max(0.5, 0.15 * max(w, h))  # localisation error grows with box size
         return Detection(px + self.rng.normal(0, jitter), py + self.rng.normal(0, jitter),
                          w, h, float(np.clip(score, 0.01, 0.99)))
+
+
+class StubbornDetector(SimulatedDetector):
+    """The same stand-in, but it repeats its mistakes: a rock that looks like a
+    person in one photo looks like one in every photo, and someone who blends in
+    keeps blending in. SimulatedDetector rolls fresh dice for each photo, which
+    flatters any strategy that takes a second look. Real detectors fall between
+    the two. Only background clutter stays random."""
+
+    def __init__(self, scene: Scene, seed: int = 0, **kwargs) -> None:
+        super().__init__(scene, seed, **kwargs)
+        luck = np.random.default_rng([seed, 1])
+        self._luck = {id(t): (luck.random(), luck.normal()) for t in [*scene.persons, *scene.decoys]}
+
+    def detect(self, frame: Frame) -> list[Detection]:
+        out = []
+        for target, real in [(p, True) for p in self.scene.persons] + [(d, False) for d in self.scene.decoys]:
+            if not frame.contains(target.x, target.y):
+                continue
+            chance, quality = self._luck[id(target)]
+            seen = self.visibility(target.size / frame.gsd)
+            if real:
+                p = seen * (self.occluded_factor if target.occluded else 1.0)
+                score = 0.45 + 0.45 * seen - 0.1 * target.occluded + 0.12 * quality
+            else:
+                p, score = self.decoy_rate * seen, 0.42 + 0.15 * quality
+            if chance < p:
+                out.append(self._box(frame, target, score))
+        nobody = Scene(self.scene.name, self.scene.image, self.scene.gsd, [], [])
+        here, self.scene = self.scene, nobody
+        try:
+            return out + super().detect(frame)  # with nobody there, only the clutter
+        finally:
+            self.scene = here

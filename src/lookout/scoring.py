@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from .scene import Target
@@ -15,6 +16,7 @@ class Score:
     found: int  # people with a report within the match radius
     false_alarms: int  # reports that matched nobody
     matches: list[tuple[int, int]]  # (report index, person index)
+    bystanders: list[int]  # reports of real people who are in the map but not missing, neither found nor false
 
     @property
     def recall(self) -> float:
@@ -26,11 +28,15 @@ class Score:
         return self.found / reported if reported else 1.0
 
 
-def score_reports(reports: list[Report], persons: list[Target], radius_m: float = 5.0) -> Score:
+def score_reports(reports: list[Report], persons: list[Target], radius_m: float = 5.0,
+                  bystanders: Sequence[tuple[float, float]] = ()) -> Score:
     """Match reports to people one-to-one, closest pairs first. A report counts
     only if it is within `radius_m` of a person: close enough that a ground
     team sent there would see them. A second report of an already-found
-    person is a false alarm, because it would send a team for nothing."""
+    person is a false alarm, because it would send a team for nothing.
+
+    `bystanders` are people who happened to be there when the map was
+    photographed. Seeing them is right, but they are not who is missing."""
     pairs = sorted(
         (math.hypot(r.x - p.x, r.y - p.y), ri, pi)
         for ri, r in enumerate(reports)
@@ -45,5 +51,7 @@ def score_reports(reports: list[Report], persons: list[Target], radius_m: float 
         used_r.add(ri)
         used_p.add(pi)
         matches.append((ri, pi))
-    return Score(total=len(persons), found=len(matches),
-                 false_alarms=len(reports) - len(matches), matches=sorted(matches))
+    others = [ri for ri, r in enumerate(reports)
+              if ri not in used_r and any(math.dist((r.x, r.y), b) <= radius_m for b in bystanders)]
+    return Score(total=len(persons), found=len(matches), false_alarms=len(reports) - len(matches) - len(others),
+                 matches=sorted(matches), bystanders=others)
