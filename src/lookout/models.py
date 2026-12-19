@@ -1,0 +1,101 @@
+"""Puts the models named in models.toml into their three places.
+
+    commander   reads reports and decides where to look     planners.py
+    high        says what covers the ground, from high up    scout.py
+    low         finds people, from low down                  detect.py
+
+Each place takes anything with the right method, so models can be swapped and
+compared one at a time while everything else stays the same.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import tomllib
+import urllib.request
+from pathlib import Path
+
+from .detect import Detector, StubbornDetector
+from .planners import ClaudePlanner, OpenModelPlanner, Planner, RulePlanner
+from .scene import Scene
+from .scout import ColourScout, Scout
+
+FILE = Path("models.toml")
+ROLES = ("commander", "high", "low")
+
+
+def read(file: Path = FILE) -> dict[str, dict[str, dict]]:
+    """role -> name -> settings."""
+    choices = tomllib.loads(file.read_text())
+    if set(choices) != set(ROLES) or not all(choices.values()):
+        raise ValueError(f"{file} needs at least one entry for each of: {', '.join(ROLES)}")
+    for role, entries in choices.items():
+        for name, entry in entries.items():
+            if entry.get("provider") not in BUILDERS[role] or "label" not in entry:
+                raise ValueError(f"{file}: {role}.{name} needs a label and a provider out of {', '.join(BUILDERS[role])}")
+    return choices
+
+
+def commander(entry: dict) -> Planner | None:
+    return BUILDERS["commander"][entry["provider"]](_settings(entry))
+
+
+def high(entry: dict) -> Scout | None:
+    return BUILDERS["high"][entry["provider"]](_settings(entry))
+
+
+def low(entry: dict, scene: Scene, seed: int = 0) -> Detector:
+    """`seed` is the luck of the simulated detector; a trained one ignores it."""
+    return BUILDERS["low"][entry["provider"]](_settings(entry), scene, seed)
+
+
+def _settings(entry: dict) -> dict:
+    return {k: v for k, v in entry.items() if k != "provider"}
+
+
+def _open_model(s: dict) -> Planner:
+    return OpenModelPlanner(name=s.pop("label"), **s)
+
+
+def _trained(s: dict, scene: Scene, seed: int) -> Detector:
+    from .detector import TrainedDetector  # needs PyTorch
+
+    return TrainedDetector(s["checkpoint"], s.get("threshold", 0.5))
+
+
+BUILDERS = {
+    "commander": {"anthropic": lambda s: ClaudePlanner(s["model"], s.get("effort", "low"), name=s["label"]),
+                  "open": _open_model, "rules": lambda s: RulePlanner(), "none": lambda s: None},
+    "high": {"colour": lambda s: ColourScout(), "none": lambda s: None},
+    "low": {"simulated": lambda s, scene, seed: StubbornDetector(scene, seed), "rfdetr": _trained},
+}
+
+
+def signed_in() -> bool:
+    """Whether the Claude client finds a key or a sign-in on this computer. It does not check that it works."""
+    try:
+        import anthropic
+
+        client = anthropic.Anthropic()
+    except Exception:  # not installed, or a sign-in on disk that cannot be read
+        return False
+    return bool(client.api_key or client.auth_token or client.credentials)
+
+
+def problem(entry: dict) -> str | None:
+    """Why this model cannot be used right now, or None if nothing speaks against it."""
+    if entry["provider"] == "open":
+        try:
+            with urllib.request.urlopen(f"{entry['url'].rstrip('/')}/models", timeout=1.0) as answer:
+                served = {m["id"] for m in json.load(answer)["data"]}
+        except (OSError, ValueError, KeyError):
+            return "server not running"
+        return None if entry["model"] in served else "not downloaded"
+    if entry["provider"] == "anthropic":
+        return None if signed_in() else "nobody is signed in"
+    if entry["provider"] == "rfdetr":
+        if not Path(entry["checkpoint"]).exists():
+            return "not trained yet"
+        return None if importlib.util.find_spec("rfdetr") else "needs the detector extra"
+    return None

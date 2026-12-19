@@ -1,0 +1,20 @@
+{
+  "title": "Canoas: hardly any clues",
+  "map": "canoas",
+  "seed": 13,
+  "missing": 4,
+  "brief": "Four people from different streets have not been heard from since the water rose. We know very little about where they are. Find as many as you can.",
+  "reports": [
+    {"t": 0, "source": "Fire service", "text": "In the last flood people waited on roofs and on the embankment. The open streets are under two metres of water."},
+    {"t": 80, "source": "Pilot", "text": "Flying past, I saw something move beside the hall with the blue panels. It may have been a dog."},
+    {"t": 200, "source": "Shopkeeper", "text": "There was shouting on the avenue this morning. Or it came from the radio, I am not sure."},
+    {"t": 340, "source": "Volunteer", "text": "We can hear a whistle again and again from the curved white roof in the east."}
+  ],
+  "people": [
+    {"x": 180, "y": 1146, "pose": "lying", "wearing": "green", "about": "In the raised car park beside the blue roof"},
+    {"x": 1869, "y": 475, "pose": "standing", "wearing": "red", "about": "With the whistle, on the arched hall"},
+    {"x": 1240, "y": 127, "pose": "sitting", "wearing": "brown", "about": "On the eastern dyke. Nobody reported this one"},
+    {"x": 1345, "y": 725, "pose": "lying", "wearing": "white", "about": "On a roof south of the round garden. Nobody reported this one"}
+  ],
+  "decoys": 60
+}

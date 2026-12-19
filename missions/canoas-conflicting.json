@@ -1,0 +1,22 @@
+{
+  "title": "Canoas: conflicting reports",
+  "map": "canoas",
+  "seed": 8,
+  "missing": 5,
+  "brief": "A second flood wave came through overnight. Five people are missing: two brothers aged 9 and 12 who were last seen playing football, an elderly couple who live in the fan streets, and a fisherman who did not come home.",
+  "reports": [
+    {"t": 0, "source": "Teacher", "text": "The boys know the pitches well. When it rains they climb onto the long grey buildings next to them."},
+    {"t": 50, "source": "Resident", "text": "I am certain the two boys are at the long low building with the yard in the middle. I saw them there an hour ago."},
+    {"t": 135, "source": "Rescue base", "text": "The resident was mistaken. Those two children belong to another family and are safe."},
+    {"t": 205, "source": "Daughter", "text": "My parents called before their phone died. They are on their roof, and they could see the big trees of the traffic island just south of them."},
+    {"t": 290, "source": "Fisherman's wife", "text": "He ties up his boat by the road on top of the embankment, at the far end from your base. He wears an orange vest."}
+  ],
+  "people": [
+    {"x": 1727, "y": 693.5, "pose": "sitting", "wearing": "blue", "height": 1.5, "about": "Older brother, on the long grey building"},
+    {"x": 1734, "y": 697, "pose": "sitting", "wearing": "yellow", "height": 1.34, "about": "Younger brother, next to him"},
+    {"x": 1309, "y": 589, "pose": "sitting", "wearing": "blue", "about": "Father, on the roof north of the round garden"},
+    {"x": 1312, "y": 591.5, "pose": "lying", "wearing": "orange", "about": "Mother, next to him"},
+    {"x": 252, "y": 64, "pose": "standing", "wearing": "orange", "about": "Fisherman, on the western dyke"}
+  ],
+  "decoys": 60
+}

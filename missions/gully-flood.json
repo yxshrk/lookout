@@ -1,0 +1,20 @@
+{
+  "title": "Flash flood in the gully",
+  "map": "mitzpe-ramon",
+  "seed": 11,
+  "brief": "A flash flood came down the gully at dawn. Four campers are missing: two adults, a teenager and a grandfather. Their white car is parked at the south edge of the pine grove. Find as many of them as you can before the battery runs out.",
+  "reports": [
+    {"t": 0, "source": "Police", "text": "White car is empty and unlocked. Phones and water are still inside, so they left in a hurry."},
+    {"t": 70, "source": "Farmer", "text": "I saw two people walking along the gully about an hour ago. Orange jackets."},
+    {"t": 150, "source": "Rescue base", "text": "Ignore the farmer's sighting at the gully. Those two were our own volunteers and they are back with us."},
+    {"t": 215, "source": "Truck driver", "text": "Someone was waving beside the road where it curves north. I could not stop."},
+    {"t": 320, "source": "Family member", "text": "Grandad cannot walk far. He always rests in the shade, and he would head back the way they drove in, on the track round the western end of the trees."}
+  ],
+  "people": [
+    {"x": 279, "y": 173, "pose": "lying", "about": "Adult, hurt, a short walk east of the car"},
+    {"x": 214, "y": 88, "pose": "standing", "height": 1.62, "about": "Teenager, beside the road bend"},
+    {"x": 87, "y": 190, "pose": "sitting", "about": "Grandfather, on the west track"},
+    {"x": 331, "y": 62, "pose": "lying", "about": "Adult, on the high ground. Nobody reported this one"}
+  ],
+  "decoys": 10
+}

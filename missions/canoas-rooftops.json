@@ -1,0 +1,20 @@
+{
+  "title": "Canoas: people on the roofs",
+  "map": "canoas",
+  "seed": 5,
+  "missing": 6,
+  "brief": "The dyke failed and the neighbourhood is under water. Six people are missing. A family of three stayed behind in the apartment blocks. A night guard was at work in the largest building, just south of them. We know nothing about the other two. Find as many as you can before the battery runs out.",
+  "reports": [
+    {"t": 0, "source": "Fire service", "text": "Our boats went through the trees on the round traffic island this morning. Nobody is left there."},
+    {"t": 45, "source": "Colleague of the guard", "text": "He sent me a photo an hour ago. He is up on the roof between the solar panels, in a yellow raincoat."},
+    {"t": 110, "source": "Boat crew", "text": "We have just picked up the family from the flats. All three are safe with us."},
+    {"t": 190, "source": "Radio operator", "text": "A caller saw a man in blue waving from a big rusty metal roof, a little north of the shops."},
+    {"t": 300, "source": "Bus driver", "text": "Somebody in dark clothes was walking on the embankment, about halfway along."}
+  ],
+  "people": [
+    {"x": 361, "y": 1071, "pose": "standing", "wearing": "yellow", "about": "The guard, on the white building"},
+    {"x": 630, "y": 479, "pose": "standing", "wearing": "blue", "about": "Man on the rusty roof"},
+    {"x": 872, "y": 98, "pose": "sitting", "wearing": "black", "about": "Walker on the dyke road"}
+  ],
+  "decoys": 60
+}

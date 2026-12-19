@@ -1,0 +1,17 @@
+{
+  "title": "Missing child at the picnic stop",
+  "map": "mitzpe-ramon",
+  "seed": 12,
+  "brief": "A seven-year-old boy and his ten-year-old sister wandered off during a picnic beside the white car. They have been gone for about two hours. It is hot and they have no water.",
+  "reports": [
+    {"t": 0, "source": "Mother", "text": "They were playing hide and seek. He is frightened of strangers and will not answer if you shout."},
+    {"t": 95, "source": "Cyclist", "text": "Passed two kids on the dirt track on the south side of the trees, heading west. Maybe ninety minutes ago."},
+    {"t": 190, "source": "Volunteer", "text": "Found a small blue shoe on the track at the western end of the pines."},
+    {"t": 290, "source": "Hiker", "text": "Heard a child crying, I think from the trees, but the wind carries sound a long way here."}
+  ],
+  "people": [
+    {"x": 98, "y": 197, "pose": "sitting", "height": 1.38, "about": "The sister, waiting on the track"},
+    {"x": 72, "y": 177, "pose": "lying", "height": 1.22, "about": "The boy, hiding west of the trees"}
+  ],
+  "decoys": 12
+}

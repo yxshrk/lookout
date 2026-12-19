@@ -5,3 +5,5 @@ __pycache__/
 runs/
 data/
 .DS_Store
+.venv-agent/
+.claude/

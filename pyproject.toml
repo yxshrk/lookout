@@ -13,6 +13,8 @@ dependencies = ["numpy>=1.26", "pillow>=10.1", "defusedxml>=0.7"]
 [project.optional-dependencies]
 geotiff = ["tifffile>=2024.1", "imagecodecs>=2024.1"]
 detector = ["rfdetr[train]>=1.13,<2"]
+agent = ["langgraph>=1.3,<2", "mcp>=2.4,<3", "anthropic>=2.23,<3", "starlette>=1.0", "uvicorn>=0.50",
+         "tifffile>=2024.1", "imagecodecs>=2024.1"]
 dev = ["pytest>=8", "tifffile>=2024.1", "imagecodecs>=2024.1"]
 
 [project.scripts]
@@ -20,6 +22,9 @@ lookout = "lookout.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+lookout = ["web/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

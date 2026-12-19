@@ -1,0 +1,22 @@
+{
+  "image": "data/mitzpe-ramon/mitzpe-ramon-pines.tif",
+  "gsd": 0.01551,
+  "credit": "Mitzpe Ramon pines, Ecophysiology Group, via OpenAerialMap, CC BY 4.0",
+  "light": {"sun": 0},
+  "home": [78, 146],
+  "places": [
+    {"name": "road junction", "box": [62, 134, 94, 158], "about": "Where the western dirt track leaves the paved road. The rescue team's base."},
+    {"name": "paved road", "box": [95, 92, 205, 142], "about": "Two-lane paved road crossing the north-west of the area."},
+    {"name": "road bend", "box": [190, 55, 232, 105], "about": "Where the paved road curves north. Low shrubs along both sides."},
+    {"name": "pine grove", "box": [75, 135, 260, 190], "about": "Planted pines in rows, with gaps between the trees. The only shade for kilometres."},
+    {"name": "north grove", "box": [250, 55, 318, 150], "about": "The northern arm of the pines, older and denser."},
+    {"name": "white car", "box": [240, 158, 272, 182], "about": "A white car parked at the south edge of the pines."},
+    {"name": "west track", "box": [65, 160, 110, 205], "about": "Dirt track around the western end of the pines."},
+    {"name": "south track", "box": [110, 175, 255, 205], "about": "Dirt track running along the south side of the pines."},
+    {"name": "track loop", "box": [255, 200, 365, 248], "about": "A wide loop in the dirt track, on open ground in the south."},
+    {"name": "east track", "box": [355, 95, 410, 200], "about": "Dirt track along the eastern edge, leading down towards the gully."},
+    {"name": "gully", "box": [340, 185, 426, 256], "about": "A steep, rocky dry stream bed in the south-east corner. Flash floods run through it."},
+    {"name": "north slope", "box": [300, 10, 395, 95], "about": "Open slope north-east of the pines, the highest ground in the area."},
+    {"name": "south-west flats", "box": [15, 205, 130, 280], "about": "Flat open ground with faint vehicle tracks."}
+  ]
+}

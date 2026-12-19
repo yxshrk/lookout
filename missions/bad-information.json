@@ -1,0 +1,18 @@
+{
+  "title": "The confident witness is wrong",
+  "map": "mitzpe-ramon",
+  "seed": 13,
+  "brief": "Three hikers did not return from a day walk. Their planned route is unknown. Heavy rain is forecast, so the gully may flood within the hour.",
+  "reports": [
+    {"t": 0, "source": "Shopkeeper", "text": "They told me they were definitely going to the south-west flats to photograph birds. One hundred percent sure."},
+    {"t": 120, "source": "Friend", "text": "Just got a message sent this morning: 'Great view of the whole valley from the top, going down past the old pines after this.'"},
+    {"t": 200, "source": "Shopkeeper", "text": "Sorry, I mixed them up. The bird photographers were yesterday's customers."},
+    {"t": 300, "source": "Phone company", "text": "Last signal from one phone came from the eastern side, along the track that leads down to the gully."}
+  ],
+  "people": [
+    {"x": 345, "y": 48, "pose": "lying", "about": "On the north slope"},
+    {"x": 326, "y": 122, "pose": "standing", "about": "East of the north grove, on the way down"},
+    {"x": 389, "y": 171, "pose": "sitting", "about": "On the east track"}
+  ],
+  "decoys": 10
+}

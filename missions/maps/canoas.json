@@ -1,0 +1,32 @@
+{
+  "image": "data/canoas/drone-2024-05-26.tif",
+  "satellite": "data/canoas/satellite-flood-2024-05-07.tif",
+  "satellite_date": "7 May 2024",
+  "credit": "Mathias Velho, Canoas, Brazil, during the May 2024 flood. Drone map: São Paulo fire service (CBPMESP) via OpenAerialMap, CC BY 4.0. Satellite: Maxar Open Data Program, CC BY-NC 4.0",
+  "home": [1700, 118],
+  "no_fly": [[940, 330, 1130, 560]],
+  "bystanders": [[859.0, 100.3], [859.3, 99.6], [182.7, 1117.0], [364.4, 886.0], [364.7, 887.2],
+                 [1545.6, 182.8], [1780.1, 117.5], [1792.4, 121.3], [1878.4, 511.4]],
+  "drone": {"speed_mps": 15, "climb_mps": 6},
+  "light": {"sun": 0.35, "shadow_deg": 105, "height_deg": 38, "blur": 0.9},
+  "camera": {"width_px": 1280, "height_px": 960},
+  "rules": {"search_altitudes_m": [33, 45, 60], "look_altitudes_m": [33, 33], "wide_altitude_m": 120},
+  "places": [
+    {"name": "east end of the dyke", "box": [1640, 100, 1770, 190], "about": "Dry high ground where the dyke road comes down, with a few huts and trees. The rescue base is here."},
+    {"name": "dyke road, eastern part", "box": [1110, 95, 1640, 165], "about": "Dirt road on a grass embankment, dry, with water on both sides."},
+    {"name": "dyke road, middle part", "box": [600, 60, 1110, 130], "about": "The same embankment further west, dry."},
+    {"name": "dyke road, western part", "box": [100, 30, 600, 100], "about": "The far western end of the embankment, dry."},
+    {"name": "fan streets", "box": [1180, 170, 1600, 615], "about": "Small houses along streets that spread out like a fan, north of the round garden."},
+    {"name": "round garden", "box": [1260, 612, 1390, 705], "about": "Oval traffic island full of big trees, where the fan streets meet the main avenue."},
+    {"name": "park with football pitches", "box": [1705, 635, 1870, 750], "about": "Flooded park with two fenced pitches and trees, and long grey buildings on its west side."},
+    {"name": "arched hall", "box": [1815, 445, 1895, 500], "about": "Big hall with a curved white roof on the east side, north of the park."},
+    {"name": "main avenue", "box": [480, 580, 1250, 665], "about": "Wide flooded avenue running east to west through the middle, with shops."},
+    {"name": "rusty roof", "box": [600, 450, 685, 505], "about": "Warehouse with a large rusted red metal roof, north of the main avenue."},
+    {"name": "sports field", "box": [290, 690, 375, 855], "about": "Walled field, completely under water."},
+    {"name": "apartment blocks", "box": [275, 855, 400, 985], "about": "A dozen grey blocks of flats with flat roofs, south of the sports field."},
+    {"name": "U-shaped building", "box": [450, 865, 570, 940], "about": "Long low building around a flooded yard, east of the apartment blocks."},
+    {"name": "white building", "box": [340, 990, 435, 1115], "about": "The largest building, white, with rows of solar panels on the roof, south of the apartment blocks."},
+    {"name": "blue roof", "box": [170, 1115, 245, 1185], "about": "Hall covered in blue solar panels in the south-west, with a raised car park beside it."},
+    {"name": "southern fan streets", "box": [1180, 705, 1600, 1180], "about": "Houses along slanting streets south of the round garden."}
+  ]
+}
