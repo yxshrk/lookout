@@ -18,6 +18,8 @@ From a drone, a person is a handful of pixels. Fly low and you can see them, but
 
 A fixed sweep has to pick one altitude and live with the trade-off. The bet behind Lookout is that an agent can do better: survey high, spend battery only where something looks promising, and verify before it sends a ground team anywhere.
 
+**[The theory behind Lookout](docs/theory.md)** explains the ideas: search theory, camera geometry, how the detector works, how it is measured, and why an agent should win.
+
 ## Baseline: a fixed back-and-forth sweep
 
 All runs use 600 s of battery and 20 placements of people per setting.
@@ -70,6 +72,23 @@ mkdir -p data && curl -L -o data/mitzpe-ramon-pines.tif \
 
 The imagery is real, but it has no labelled missing people. So Lookout paints people and decoys onto open ground, never on tree canopy or outside the mapped area, so the answers are still known. Real labelled people come from HERIDAL, for the detector in milestone 2. Keep the image's licence and credit its source when you publish results.
 
+## Training the detector
+
+The detector is RF-DETR Small, fine-tuned on [HERIDAL](https://doi.org/10.5281/zenodo.5662351) (CC BY 3.0): aerial photos of people in Mediterranean wilderness. Training is in progress, so there are no accuracy results yet.
+
+```bash
+.venv/bin/pip install -e ".[detector]"
+# download heridal_keras_retinanet_voc.zip (8.3 GB) from the link above and unzip it into data/heridal/
+.venv/bin/lookout crops    # leak-free split, then 512 px crops
+.venv/bin/lookout train    # writes runs/detector/
+.venv/bin/lookout eval runs/detector/checkpoint_best_total.pth    # validation photos; picks the score cut-off
+.venv/bin/lookout eval runs/detector/checkpoint_best_total.pth --split test --threshold <from validation>
+```
+
+- **The published split leaks.** In this copy of HERIDAL, 75 of the 101 test photos are also in the training or validation lists, three of them labelled there as having nobody in them. Lookout keeps the test photos and drops all 150 look-alikes from the training side. Consecutive photos overlap too, so validation uses whole locations that are never trained on.
+- **People are tiny.** A typical person is 72 pixels long in a 4000-pixel photo. Shrinking the photo to the model's input would leave 9, so training uses crops, cut at four scales to cover different flying heights.
+- **Scoring uses whole photos**, so false alarms on empty ground count, and reports places the model never trained on separately.
+
 ## How the simulator works
 
 - **Scenes.** Synthetic wilderness with trails, rocks, tree cover, person-sized decoys and people lying, sitting or standing in clothes from bright red to olive. Every scene is reproducible from its seed. A loader for real labelled aerial photos (Pascal VOC, the format HERIDAL uses) can tile several into one larger area.
@@ -94,10 +113,13 @@ src/lookout/
   scene.py       synthetic scenes, real orthophotos, labelled-photo loader
   sim.py         drone, camera, battery and guardrails
   detect.py      detector interface and the stand-in detector
+  heridal.py     leak-free HERIDAL split and training crops
+  detector.py    training and running the real detector
+  evaluate.py    tiling, merging and average precision
   strategies.py  sweep baseline and sighting merging
   scoring.py     matching reports to people
   mission.py     running missions and benchmarks
   render.py      drawing a mission on the map
-  cli.py         lookout demo | bench | scene
+  cli.py         lookout demo | bench | scene | crops | train | eval
 tests/
 ```

@@ -12,6 +12,7 @@ dependencies = ["numpy>=1.26", "pillow>=10.1", "defusedxml>=0.7"]
 
 [project.optional-dependencies]
 geotiff = ["tifffile>=2024.1", "imagecodecs>=2024.1"]
+detector = ["rfdetr[train]>=1.13,<2"]
 dev = ["pytest>=8", "tifffile>=2024.1", "imagecodecs>=2024.1"]
 
 [project.scripts]

@@ -1,4 +1,4 @@
-"""Command line: `lookout demo`, `lookout bench`, `lookout scene`."""
+"""Command line: `lookout demo`, `bench` and `scene` fly the simulator; `crops`, `train` and `eval` make the detector."""
 
 from __future__ import annotations
 
@@ -11,11 +11,15 @@ from pathlib import Path
 from PIL import Image
 
 from .detect import SimulatedDetector
+from .heridal import SCALES, export_coco, location, make_splits
 from .mission import aggregate, benchmark, markdown_table, run_mission, save_results
 from .render import render_mission
 from .scene import Scene, generate_scene, load_orthophoto, place_people
 from .sim import DroneSpec
 from .strategies import Sweep
+
+
+HERIDAL = Path("data/heridal/heridal_keras_retinanet_voc")
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -42,8 +46,32 @@ def main(argv: list[str] | None = None) -> None:
     scene.add_argument("--seed", type=int, default=0)
     scene.add_argument("--out", type=Path, default=Path("runs/scene.png"))
 
+    crops = sub.add_parser("crops", help="split HERIDAL without leaks and cut training crops")
+    crops.add_argument("--heridal", type=Path, default=HERIDAL)
+    crops.add_argument("--out", type=Path, default=Path("data/heridal/crops"))
+
+    train = sub.add_parser("train", help="fine-tune the person detector on the crops")
+    train.add_argument("--crops", type=Path, default=Path("data/heridal/crops"))
+    train.add_argument("--epochs", type=int, default=12)
+    train.add_argument("--batch", type=int, help="crops per step; picked for the device if left out")
+    train.add_argument("--workers", type=int, default=2)
+    train.add_argument("--device", help="cuda, mps or cpu; picked automatically if left out")
+    train.add_argument("--resume", type=Path, help="newest checkpoint_<n>.ckpt of an interrupted run")
+    train.add_argument("--out", type=Path, default=Path("runs/detector"))
+
+    ev = sub.add_parser("eval", help="score a trained detector on whole HERIDAL photos at several heights")
+    ev.add_argument("checkpoint", type=Path)
+    ev.add_argument("--heridal", type=Path, default=HERIDAL)
+    ev.add_argument("--split", choices=["val", "test"], default="val")
+    ev.add_argument("--threshold", type=float, help="score cut-off; val picks one for all heights, and test requires it")
+    ev.add_argument("--scales", type=int, nargs="+", default=list(SCALES))
+    ev.add_argument("--photos", type=int, help="only this many photos, spread over the split, for a quick look")
+    ev.add_argument("--device")
+    ev.add_argument("--out", type=Path, default=Path("runs/eval"))
+
     args = parser.parse_args(argv)
-    {"demo": _demo, "bench": _bench, "scene": _scene}[args.command](args)
+    {"demo": _demo, "bench": _bench, "scene": _scene,
+     "crops": _crops, "train": _train, "eval": _eval}[args.command](args)
 
 
 def _background_args(p: argparse.ArgumentParser) -> None:
@@ -99,6 +127,49 @@ def _scene(args: argparse.Namespace) -> None:
     Image.fromarray(scene.image).reduce(4).save(args.out)
     print(f"{scene.name}: {scene.width_m:.0f} × {scene.height_m:.0f} m, "
           f"{len(scene.persons)} people, {len(scene.decoys)} decoys → {args.out}")
+
+
+def _crops(args: argparse.Namespace) -> None:
+    splits = make_splits(args.heridal)
+    stats = export_coco(args.heridal, splits, args.out)
+    (args.out / "splits.json").write_text(json.dumps(splits, indent=1))
+    print(f"left out {len(splits['dropped_copies'])} photos that are copies of test photos")
+    for split, s in stats.items():
+        print(f"{split}: {s['photos']} photos → {s['crops']} crops, {s['people']} people, {s['empty_crops']} with nobody")
+
+
+def _train(args: argparse.Namespace) -> None:
+    from .detector import train
+    print(f"best checkpoint: {train(args.crops, args.out, args.epochs, args.batch, args.device, args.resume, args.workers)}")
+
+
+def _eval(args: argparse.Namespace) -> None:
+    if args.split == "test" and args.threshold is None:
+        raise SystemExit("choose --threshold on val first; picking it on test would flatter the result")
+    from .detector import TrainedDetector, evaluate_photos
+    from .evaluate import pool
+    splits = make_splits(args.heridal)
+    trained_on = {location(i) for i in splits["train"]}
+    photos = splits[args.split]
+    if args.photos and args.photos < len(photos):
+        photos = [photos[i * len(photos) // args.photos] for i in range(args.photos)]
+    groups = {"all": photos}
+    if args.split == "test":  # GRO and MOB are the training places GOR and BLA under other names
+        groups["new places"] = [i for i in photos if location(i) not in trained_on | {"GRO", "MOB"}]
+    detector = TrainedDetector(args.checkpoint, device=args.device)
+    scored = [(group, scale, evaluate_photos(detector, args.heridal, ids, scale))
+              for group, ids in groups.items() for scale in args.scales]
+    threshold = args.threshold if args.threshold is not None else pool([e for _, _, e in scored]).best_threshold()
+    rows = []
+    print("| Photos | Shrunk | AP50 | Threshold | Found | Precision | False alarms/photo |\n|---|---|---|---|---|---|---|")
+    for group, scale, e in scored:
+        at = e.at(threshold)
+        rows.append({"photos": group, "count": e.photos, "people": e.people, "scale": scale,
+                     "ap50": e.ap(), "threshold": threshold, **at})
+        print(f"| {group} ({e.photos}) | {scale}× | {e.ap():.3f} | {threshold:.2f} | {at['recall']:.0%} of {e.people} "
+              f"| {at['precision']:.0%} | {at['false_alarms_per_photo']:.2f} |")
+    args.out.mkdir(parents=True, exist_ok=True)
+    (args.out / f"{args.split}.json").write_text(json.dumps(rows, indent=2))
 
 
 class _SavingDetector:
