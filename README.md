@@ -17,16 +17,14 @@ A fixed back-and-forth sweep ignores the reports. A person could read them, but 
 ## How it works
 
 ```mermaid
-flowchart LR
-    R["Field reports<br/>and guidance"] --> A
-    subgraph ground ["On the ground"]
-        A["<b>Agent</b><br/>reads the news, decides,<br/>gives orders, waits"]
-    end
-    A <-- "MCP: places, scores and<br/>numbers, never photos" --> C
-    subgraph drone ["On the drone"]
-        C["<b>Search maths</b><br/>where the next minute<br/>of battery is best spent"] --> F["<b>Autopilot and<br/>safety rules</b>"]
-        F --> H["<b>High-altitude model</b><br/>water, buildings,<br/>trees, dry ground"] --> C
-        F --> L["<b>Low-altitude model</b><br/>finds people"] --> C
+flowchart TB
+    R["Field reports and guidance"] --> A
+    A["<b>Agent on the ground</b><br/>reads the news, decides, gives orders, waits"]
+    A <-- "MCP: places, scores and numbers, never photos" --> C
+    subgraph drone [" "]
+        C["<b>On the drone</b><br/>search maths, autopilot and safety rules"]
+        C <--> H["<b>High-altitude model</b><br/>water, buildings, trees, dry ground"]
+        C <--> L["<b>Low-altitude model</b><br/>finds people"]
     end
 ```
 
