@@ -1,125 +1,189 @@
 # Lookout
 
-**A search-and-rescue drone agent that finds missing people in aerial imagery.**
+**An autonomous search drone. It spots people on board in real time, while an AI agent turns incoming field reports into where to look next.**
 
-You tell it: *"Missing hiker, last seen near the trail. 10 minutes of battery."* It plans a search, scans from high up, drops lower to check anything suspicious, rejects the rocks and tarps, and reports confirmed locations with photo evidence.
+![The live page: the drone's path over flooded streets, its camera, and the mission log](docs/live-page.jpg)
 
-> **Status: milestone 1 of 5.** The simulator, the baseline search and the scoring are done. The agent comes next. See [Roadmap](#roadmap).
-
-![A sweep at 40 m over real drone imagery of a pine forest in the Negev desert: flight path, photo footprints, people found (green) and false alarms (magenta)](docs/real-sweep-40m.jpg)
-
-<sub>A sweep at 40 m over real drone imagery of Mitzpe Ramon, Israel. People and decoys are painted onto the real ground so the answers are known. Imagery: "Mitzpe Ramon pines" by the Ecophysiology Group, via [OpenAerialMap](https://openaerialmap.org), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); resampled, with people, decoys and the mission overlay added.</sub>
+<sub>A simulated mission over Mathias Velho in Canoas, Brazil, during the May 2024 flood, flown here by the fixed rules. The drone has just found a man in blue that a caller reported on "a big rusty metal roof". The imagery is real and the missing people are computer-made. Drone photos: São Paulo fire service (CBPMESP) via [OpenAerialMap](https://openaerialmap.org), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Satellite picture: Maxar Open Data Program, [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Both cropped, with the mission drawn on top.</sub>
 
 ## The problem
 
-From a drone, a person is a handful of pixels. Fly low and you can see them, but one battery covers only part of the area. Fly high and you cover everything, but people shrink below what a detector can reliably pick out.
+A neighbourhood is flooded and several people are missing. There is one drone with ten minutes of battery, and more ground than it can cover. Reports keep arriving, and some are vague, outdated or wrong.
 
-![The same person on real ground from 25, 40 and 70 m](docs/real-altitude.jpg)
+**Where should the drone look next?**
 
-A fixed sweep has to pick one altitude and live with the trade-off. The bet behind Lookout is that an agent can do better: survey high, spend battery only where something looks promising, and verify before it sends a ground team anywhere.
+A fixed back-and-forth sweep ignores the reports. A person could read them, but not while also flying, watching the camera and counting the battery. Lookout splits that work: fast, exact jobs run on the drone, and an agent does the reading.
 
-**[The theory behind Lookout](docs/theory.md)** explains the ideas: search theory, camera geometry, how the detector works, how it is measured, and why an agent should win.
+## How it works
 
-## Baseline: a fixed back-and-forth sweep
-
-All runs use 600 s of battery and 20 placements of people per setting.
-
-**Real terrain**: the Mitzpe Ramon orthophoto (429 × 285 m), 45 people painted onto open ground.
-
-| Sweep altitude | People found | False alarms / mission | Precision | Area covered | Battery used |
-|---|---|---|---|---|---|
-| 25 m | 28/45 (62%) | 2.75 | 0.34 | 49% | 567 s |
-| 30 m | **30/45 (67%)** | 2.75 | 0.35 | 69% | 570 s |
-| 40 m | 25/45 (56%) | 2.60 | 0.33 | 98% | 564 s |
-| 50 m | 15/45 (33%) | 2.30 | 0.25 | 100% | 471 s |
-| 70 m | 10/45 (22%) | 2.20 | 0.19 | 100% | 345 s |
-| 90 m | 10/45 (22%) | 1.65 | 0.23 | 100% | 273 s |
-
-**Synthetic terrain**: 20 generated 400 × 300 m areas with tree cover, 50 people, some partly under canopy.
-
-| Sweep altitude | People found | False alarms / mission | Precision | Area covered | Battery used |
-|---|---|---|---|---|---|
-| 25 m | 14/50 (28%) | 2.85 | 0.20 | 53% | 570 s |
-| 30 m | **22/50 (44%)** | 2.30 | 0.32 | 71% | 570 s |
-| 40 m | 21/50 (42%) | 2.25 | 0.32 | 99% | 564 s |
-| 50 m | 16/50 (32%) | 2.50 | 0.24 | 100% | 437 s |
-| 70 m | 5/50 (10%) | 1.45 | 0.15 | 100% | 320 s |
-| 90 m | 3/50 (6%) | 0.70 | 0.18 | 100% | 256 s |
-
-Either way, the best sweep misses a third to over half of the people, and about two in three of its reports send a team to a rock, a tarp or nothing. Recall is higher on the real terrain only because nobody there is placed under trees. That is the bar the agent has to beat on the same battery.
-
-**Read these numbers with care.** The detector here is a stand-in that reads the ground truth and misses small, occluded people at a set rate (see [`detect.py`](src/lookout/detect.py)). It measures how well a *search strategy* does given a detector like that. It says nothing about real detection accuracy, which comes with the trained detector in milestone 2.
-
-## Quick start
-
-```bash
-python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
-.venv/bin/lookout demo --altitude 40 --seed 4   # one mission → runs/demo/map.png
-.venv/bin/lookout bench --altitudes 25 30 40 50 70 90   # synthetic table → runs/bench/
-.venv/bin/pytest
+```mermaid
+flowchart LR
+    R["Field reports<br/>and guidance"] --> A
+    subgraph ground ["On the ground"]
+        A["<b>Agent</b><br/>reads the news, decides,<br/>gives orders, waits"]
+    end
+    A <-- "MCP: places, scores and<br/>numbers, never photos" --> C
+    subgraph drone ["On the drone"]
+        C["<b>Search maths</b><br/>where the next minute<br/>of battery is best spent"] --> F["<b>Autopilot and<br/>safety rules</b>"]
+        F --> H["<b>High-altitude model</b><br/>water, buildings,<br/>trees, dry ground"] --> C
+        F --> L["<b>Low-altitude model</b><br/>finds people"] --> C
+    end
 ```
 
-### Flying over real map imagery
+1. **Look from high up.** The drone flies long hops at 120 m. One wide photo there shows what covers the ground, so it doesn't search open water for someone on a roof.
+2. **Go down where it pays.** Code scores every place by how many people it expects to find per second of battery, then picks the best. A fair chance next door can beat a good one far away.
+3. **Check anything doubtful.** A clear detection is reported, a weak one is ignored, and the drone goes lower for anything in between.
+4. **Change course when news arrives.** The agent reads each report, decides which places it makes more or less likely and how far to trust it, and drops reports that turn out wrong. It can also send the drone somewhere at once.
+5. **Always come home.** The drone keeps enough battery to get back, whatever the agent says.
 
-Any drone orthomosaic works as the ground, for example an openly licensed image from [OpenAerialMap](https://openaerialmap.org). Pass the image and its metres per pixel, which OpenAerialMap lists for each image. To reproduce the real-terrain results (48 MB download):
+**Once in the air, the drone never waits for the agent.** If the agent is slow, wrong or cut off, the drone carries on with the best search it can work out by itself.
+
+In "Canoas: conflicting reports", for example, a resident is certain that two missing boys are at one building. A minute and a half later, the rescue base says those were other children. The agent has to undo the resident's report and go back to an earlier tip from the boys' teacher.
+
+## Design choices
+
+| Choice | Why | What it costs |
+|---|---|---|
+| **The agent names places, code does the sums** | Language models read well and calculate badly. The agent can't make up coordinates. It picks a named place, or the ground right beside one. | It can't send the drone to a spot that is far from any named place. |
+| **Photos stay on the drone** | Spotting people has to keep up with the flight and work over a weak link. Text is small enough to send. | The agent can't check a sighting with its own eyes. |
+| **Two heights, two models** | High up, a person is a few pixels but a flooded street is obvious. Low down it is the other way round. | Climbing and descending use battery, so each high look has to earn its place. |
+| **No approval step in flight** | Waiting for a person would use up the battery. People can still send reports or call the drone back at any time. | A bad order costs search time. The safety rules make sure it can't cost the drone. |
+| **Keyword search over the notes** | There are a few dozen short texts, and a report typed in mid-flight is searchable at once. No embedding server is needed. | It misses synonyms. |
+| **Models set in one file** | [`models.toml`](models.toml) swaps the commander and both vision models without touching code, so they can be compared on the same missions. | Each model needs its own testing. |
+
+The agent is a [LangGraph](https://github.com/langchain-ai/langgraph) loop that reaches the world only through two [MCP](https://modelcontextprotocol.io) servers: one for the drone, one for reports and guidance. The commander can be Claude, an open model on your own machine or a GPU server, or a set of fixed rules with no language model. The fixed rules are the bar the others have to beat.
+
+**[The theory behind Lookout](docs/theory.md)** covers the search maths, camera geometry, detector and measuring in more depth.
+
+## Results so far
+
+**These are early flights, not a benchmark.** Each cell is one or two flights with the same map, battery and simulated detector.
+
+| Canoas mission | Drone alone | Fixed rules | Qwen3.5 4B on a laptop |
+|---|---|---|---|
+| People on the roofs | 0 of 3 | 1 of 3 | **2 of 3** |
+| Conflicting reports | 0 of 5 | 0 of 5 | **1 of 5** |
+| Hardly any clues | 1 of 4 | 1 of 4 | **2 of 4** |
+| False alarms per flight | 0 to 1 | 0 to 1 | 0 to 2 |
+
+What they suggest so far:
+
+- **Reading the reports seems to help**, even with a small model. That is the idea behind the project, but it needs many more flights to prove.
+- **The small model is slow and misreads things.** Some decisions hit the 60-second limit, and the drone carried on alone. Told that two children seen at one building belonged to another family, it once concluded that the *missing* boys were safe.
+- **Looking from high up doesn't pay off yet.** Across the first two columns, the drone found 3 of 24 people with the high-altitude step and 7 of 24 without it.
+- **The trained detector isn't ready for cities.** Partly trained, and on countryside photos only, it found 1 of 12 people and raised roughly 20 to 85 false alarms per flight: chairs, water tanks, parasols and debris. That is why it is now being trained on city photos too.
+- **Claude can take command but hasn't flown a mission yet.**
+
+The plain back-and-forth sweep has been measured over 240 missions on smaller areas. Those numbers are in [the theory page](docs/theory.md#3-the-sweep-and-its-limit).
+
+## Try it
+
+You need Python 3.11 or newer. Run everything from the project folder.
 
 ```bash
-mkdir -p data && curl -L -o data/mitzpe-ramon-pines.tif \
+git clone https://github.com/yxshrk/lookout && cd lookout
+python3 -m venv .venv && .venv/bin/pip install -e ".[agent]"
+```
+
+Download the maps for the three Canoas missions (391 MB and 70 MB):
+
+```bash
+mkdir -p data/canoas
+curl -L -o data/canoas/drone-2024-05-26.tif \
+  https://oin-hotosm-temp.s3.us-east-1.amazonaws.com/6653dbc349dd860001fae221/0/6653dbc349dd860001fae222.tif
+curl -L -o data/canoas/satellite-flood-2024-05-07.tif \
+  https://maxar-opendata.s3.amazonaws.com/events/Brazil-Flooding-May24/ard/22/213131131302/2024-05-07/10300100FACC3E00-visual.tif
+```
+
+Or start with the smaller map (48 MB), which has three missions of its own: "Flash flood in the gully", "Missing child at the picnic stop" and "The confident witness is wrong".
+
+```bash
+mkdir -p data/mitzpe-ramon
+curl -L -o data/mitzpe-ramon/mitzpe-ramon-pines.tif \
   https://oin-hotosm-temp.s3.amazonaws.com/5adc8cd791b5310010e0d58b/0/5adc8cd791b5310010e0d58c.tif
-.venv/bin/lookout demo  --background data/mitzpe-ramon-pines.tif --background-gsd 0.01551 --altitude 40 --seed 1
-.venv/bin/lookout bench --background data/mitzpe-ramon-pines.tif --background-gsd 0.01551 --altitudes 25 30 40 50 70 90
 ```
 
-The imagery is real, but it has no labelled missing people. So Lookout paints people and decoys onto open ground, never on tree canopy or outside the mapped area, so the answers are still known. Real labelled people come from HERIDAL, for the detector in milestone 2. Keep the image's licence and credit its source when you publish results.
+Then open the live page at http://127.0.0.1:8765, pick a mission and launch:
 
-## Training the detector
+```bash
+.venv/bin/lookout watch
+```
 
-The detector is RF-DETR Small, fine-tuned on [HERIDAL](https://doi.org/10.5281/zenodo.5662351) (CC BY 3.0): aerial photos of people in Mediterranean wilderness. Training is in progress, so there are no accuracy results yet.
+You can send your own reports during the flight and see what the agent makes of them. The commander menu shows what is ready to use:
+
+- **Fixed rules** work straight away.
+- **An open model** needs a local server such as [Ollama](https://ollama.com) with the model named in `models.toml`.
+- **Claude** needs `ant auth login` or an `ANTHROPIC_API_KEY`, and is billed per use.
+
+To run the tests: `.venv/bin/pip install -e ".[agent,dev]" && .venv/bin/pytest`. Tests that need a map you haven't downloaded are skipped.
+
+## The person detector
+
+The detector is RF-DETR Small, fine-tuned in two steps: first on [HERIDAL](https://doi.org/10.5281/zenodo.5662351) (people in open countryside), then on a mix of HERIDAL and [VisDrone](https://github.com/VisDrone/VisDrone-Dataset) (people in cities). **Training is still running, so there are no final accuracy numbers yet.** Until it is done, missions use a simulated detector that knows the answers and misses small people at a set rate.
 
 ```bash
 .venv/bin/pip install -e ".[detector]"
-# download heridal_keras_retinanet_voc.zip (8.3 GB) from the link above and unzip it into data/heridal/
+# unzip HERIDAL (8.3 GB) into data/heridal/ and VisDrone-DET train (1.6 GB) into data/visdrone/
 .venv/bin/lookout crops    # leak-free split, then 512 px crops
-.venv/bin/lookout train    # writes runs/detector/
-.venv/bin/lookout eval runs/detector/checkpoint_best_total.pth    # validation photos; picks the score cut-off
-.venv/bin/lookout eval runs/detector/checkpoint_best_total.pth --split test --threshold <from validation>
+.venv/bin/lookout train    # countryside, writes runs/detector/
+.venv/bin/lookout mix      # adds city crops
+.venv/bin/lookout train --crops data/mixed --start runs/detector/checkpoint_best_total.pth --epochs 5 --out runs/detector-mixed
+.venv/bin/lookout eval runs/detector-mixed/checkpoint_best_total.pth --on visdrone
 ```
 
-- **The published split leaks.** In this copy of HERIDAL, 75 of the 101 test photos are also in the training or validation lists, three of them labelled there as having nobody in them. Lookout keeps the test photos and drops all 150 look-alikes from the training side. Consecutive photos overlap too, so validation uses whole locations that are never trained on.
-- **People are tiny.** A typical person is 72 pixels long in a 4000-pixel photo. Shrinking the photo to the model's input would leave 9, so training uses crops, cut at four scales to cover different flying heights.
-- **Scoring uses whole photos**, so false alarms on empty ground count, and reports places the model never trained on separately.
+- **The published HERIDAL split leaks.** In this copy, 75 of the 101 test photos are also in the training or validation lists. Lookout keeps the test photos and drops all 150 look-alikes from the training side. Both datasets hold out whole places, because neighbouring photos show the same ground.
+- **People are tiny.** A typical person is 72 pixels long in a 4000-pixel photo. Shrinking the photo to the model's input would leave 9, so training uses crops at several scales.
+- **Scoring uses whole photos**, so false alarms on empty ground count.
 
-## How the simulator works
+## What this does not show
 
-- **Scenes.** Synthetic wilderness with trails, rocks, tree cover, person-sized decoys and people lying, sitting or standing in clothes from bright red to olive. Every scene is reproducible from its seed. A loader for real labelled aerial photos (Pascal VOC, the format HERIDAL uses) can tile several into one larger area.
-- **Camera.** A fixed 640 × 480 sensor pointing straight down. Altitude sets how much ground each pixel covers. The lowest allowed altitude is where one camera pixel equals one source pixel, so the simulator never invents detail.
-- **Battery.** Flying, climbing and taking photos all cost time. Safety limits are enforced in the simulator, not left to the pilot: stay inside the search area, and never spend the battery needed to fly home plus a reserve. Breaking one raises an error and changes nothing. The agent will get the same guarantees.
-- **Scoring.** Reports are matched one-to-one to people within 5 m, the distance at which a ground team would see them. A second report of someone already found counts as a false alarm.
+- **It is a simulation.** Flat ground, no wind, a level camera, and people who stay still.
+- **The missing people are not real.** They are 3D figures lit to match the map, so the answers are known and nobody real is placed in a disaster. A few real people were on the map when it was photographed. Spotting them counts neither for nor against the drone.
+- **The high-altitude model is a stand-in.** It uses hand-written colour rules and hasn't been trained yet.
+- **This is a research project, not rescue equipment.**
 
-Simplifications: flat ground, no wind, no camera tilt, and take-off and landing cost only climb time.
+## What's next
 
-## Roadmap
+1. Finish training the detector, and fly with it instead of the simulated one.
+2. Compare sweep, fixed rules, open models and Claude over many missions on the same battery.
+3. Train the high-altitude model on labelled flood photos.
 
-1. ~~Simulator, sweep baseline and scoring~~
-2. **Detector:** fine-tune a small person detector on real aerial SAR imagery (HERIDAL), and replace the stand-in.
-3. **Agent:** expose the drone as an MCP server (`fly_to`, `scan`, `inspect`, `battery_status`) and build planner, searcher and verifier agents in LangGraph, with human approval before any sighting is reported.
-4. **Verification:** a local vision-language model looks at close-up photos before a sighting is reported. Compare sweep, sweep + verifier and the full agent on recall, false alarms and battery.
-5. **Dashboard and demo:** live map, the agent's reasoning, and a 30-second demo.
+## Built on
+
+- **Search theory.** The chance of success is the chance someone is there times the chance of spotting them. This goes back to [Koopman's wartime work](https://www.informs.org/Explore/History-of-O.R.-Excellence/Documents/Bernard-O.-Koopman-Search-and-Screening-1946), and rescue teams still plan with it.
+- **Fly high, then go low where unsure.** [van Essen et al.](https://arxiv.org/abs/2504.02473) do this to find objects in farm fields, and [Meera et al.](https://arxiv.org/abs/1902.10182) trade coverage against sensor quality under a time limit.
+- **Reports that may be wrong.** [Wakayama and Ahmed](https://arxiv.org/abs/2110.09621) argue that people can't be treated as oracles when a robot uses what they say.
+- **Language models as readers, not planners.** [Kambhampati et al.](https://arxiv.org/abs/2402.01817) argue that they can't plan alone but help inside a framework that checks them. [LMPath](https://arxiv.org/abs/2605.13782) uses them to say where a target is likely, and leaves the path to a planner.
+- **Limits the model can't cross.** [Cleland-Huang et al.](https://arxiv.org/abs/2505.23576) put guardrails around language models on rescue drones.
+
+## Credits
+
+| What | Source | Licence |
+|---|---|---|
+| Canoas drone map | São Paulo fire service (CBPMESP) via OpenAerialMap | CC BY 4.0 |
+| Canoas satellite picture | Maxar Open Data Program | CC BY-NC 4.0, so not for commercial use |
+| Mitzpe Ramon drone map | Ecophysiology Group via OpenAerialMap | CC BY 4.0 |
+| HERIDAL photos | Božić-Štulić et al. | CC BY 3.0 |
+| VisDrone photos | AISKYEYE team, Tianjin University | None stated, so this repository includes no VisDrone photos |
 
 ## Layout
 
 ```
+models.toml        which model commands, and which ones look
+missions/          maps, missions, field reports and guidance notes
 src/lookout/
-  scene.py       synthetic scenes, real orthophotos, labelled-photo loader
-  sim.py         drone, camera, battery and guardrails
-  detect.py      detector interface and the stand-in detector
-  heridal.py     leak-free HERIDAL split and training crops
-  detector.py    training and running the real detector
-  evaluate.py    tiling, merging and average precision
-  strategies.py  sweep baseline and sighting merging
-  scoring.py     matching reports to people
-  mission.py     running missions and benchmarks
-  render.py      drawing a mission on the map
-  cli.py         lookout demo | bench | scene | crops | train | eval
+  agent.py         the LangGraph loop
+  planners.py      the agent's judgement: Claude, open models or fixed rules
+  drone_server.py  the two MCP servers
+  intel.py         field reports and keyword search
+  onboard.py       everything the drone does by itself
+  choose.py        which visit finds the most people per second
+  belief.py        where people are expected
+  scout.py         high-altitude model
+  detect.py        low-altitude model: interface and simulated detector
+  detector.py      low-altitude model: the trained one
+  heridal.py, visdrone.py, evaluate.py    training data and scoring
+  sim.py, scene.py, bigmap.py, figures.py drone, battery, maps and people
+  live.py, web/    the live page
 tests/
 ```

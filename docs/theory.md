@@ -2,7 +2,7 @@
 
 Lookout joins three fields: **search theory** (where to spend limited effort), **computer vision** (what is in this photo) and **decision-making under uncertainty** (is it worth a closer look, and when do we tell someone). This page explains the ideas, the formulas the code uses, and what each one can't tell you.
 
-Parts marked **(planned)** are designs, not results.
+Where something is designed but not yet measured, the text says so.
 
 **Contents:** [1. Search](#1-search-is-a-budget-problem) · [2. Camera](#2-what-the-camera-sees) · [3. Sweep](#3-the-sweep-and-its-limit) · [4. Detector](#4-how-the-detector-works) · [5. Tiny people](#5-why-tiny-people-are-hard) · [6. Measuring](#6-measuring-honestly) · [7. Agent](#7-why-an-agent-should-beat-a-sweep) · [8. Safety](#8-why-safety-is-not-the-agents-job) · [9. Limits](#9-what-this-does-not-show) · [10. Reading](#10-further-reading)
 
@@ -19,7 +19,15 @@ Rescue teams call these the *probability of area* and the *probability of detect
 For Lookout the budget is one battery: 600 s, of which 30 s is always held back.
 
 - A **sweep** treats every area as equally likely and gives each the same effort.
-- An **agent** can weight areas by a clue such as "last seen near the trail", then change its mind as photos come in.
+- An **agent** can weight areas by what reports say, such as "they are on their roof, north of the traffic island", then change its mind as news comes in.
+
+Lookout keeps a map of how many missing people it expects in each part of the area. Reports move people between places on that map, and every photo uses up some of what is left there. To choose where to go, ordinary code scores each possible visit:
+
+```math
+\text{worth} = \frac{\sum_{\text{ground in the photos}} \text{people expected} \times (\text{chance of spotting one} - \text{chance already used up})}{\text{seconds to climb, fly there, descend and take the photos}}
+```
+
+The best visit is the one that finds the most people *per second*, not the likeliest place. A good chance far away can be worth less than a fair one next door.
 
 ## 2. What the camera sees
 
@@ -29,7 +37,7 @@ The camera points straight down. From altitude $h$ with a horizontal field of vi
 W = 2h\tan\frac{\theta}{2} \qquad\qquad g = \frac{W}{\text{pixels across}} \qquad\qquad \text{person in pixels} = \frac{\text{person in metres}}{g}
 ```
 
-With Lookout's camera (70°, 640 × 480 pixels):
+With the simulator's standard camera (70°, 640 × 480 pixels; the Canoas missions use a sharper one, 1280 × 960):
 
 | Altitude | Ground in one photo | Ground per pixel | Someone lying down (1.7 m) | Someone standing (0.6 m from above) |
 |---|---|---|---|---|
@@ -38,6 +46,8 @@ With Lookout's camera (70°, 640 × 480 pixels):
 | 50 m | 70 × 53 m | 10.9 cm | 16 px | 5 px |
 | 70 m | 98 × 74 m | 15.3 cm | 11 px | 4 px |
 | 90 m | 126 × 95 m | 19.7 cm | 9 px | 3 px |
+
+![The same person on real ground from 25, 40 and 70 m](real-altitude.jpg)
 
 This is the tension in the whole project. Doubling the altitude covers **four times** the ground per photo, but leaves a person **half** as long and with **a quarter** of the pixels.
 
@@ -63,15 +73,29 @@ photos in each direction. For a 400 × 300 m area that is 49 photos from 50 m bu
 \text{cost} = \frac{\text{distance}}{10\ \text{m/s}} + \frac{\text{climb}}{3\ \text{m/s}} + 2\ \text{s} \times \text{photos}
 ```
 
-At 25 m the battery runs out about halfway. Measured over 20 synthetic areas:
+At 25 m the battery runs out about halfway. Measured over 20 missions per altitude on each kind of ground:
 
-| Sweep altitude | Area covered | People found |
-|---|---|---|
-| 25 m | 53% | 28% |
-| 30 m | 71% | **44%** |
-| 40 m | 99% | 42% |
-| 50 m | 100% | 32% |
-| 70 m | 100% | 10% |
+| Sweep altitude | Generated ground: covered | People found | Real map: covered | People found | Reports that were real people |
+|---|---|---|---|---|---|
+| 25 m | 53% | 42% | 49% | 58% | 33% |
+| 30 m | 71% | 58% | 69% | **73%** | 36% |
+| 40 m | 99% | **78%** | 98% | 71% | 36% |
+| 50 m | 100% | 52% | 100% | 58% | 39% |
+| 70 m | 100% | 32% | 100% | 33% | 27% |
+| 90 m | 100% | 20% | 100% | 22% | 26% |
+
+The generated areas are 400 × 300 m with 50 people in total, some partly under trees. The real map is the Mitzpe Ramon one, 429 × 285 m, with 45 people on open ground. The last column is for the real map.
+
+![A sweep at 40 m over real drone imagery: flight path, photo footprints, people found (green) and false alarms (magenta)](real-sweep-40m.jpg)
+
+<sub>One of those sweeps. Imagery: "Mitzpe Ramon pines" by the Ecophysiology Group, via [OpenAerialMap](https://openaerialmap.org), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); resampled, with people, decoys and the mission overlay added.</sub>
+
+To reproduce the table, with the map downloaded as the [README](../README.md#try-it) shows:
+
+```bash
+.venv/bin/lookout bench --altitudes 25 30 40 50 70 90
+.venv/bin/lookout bench --altitudes 25 30 40 50 70 90 --background data/mitzpe-ramon/mitzpe-ramon-pines.tif --background-gsd 0.01551
+```
 
 As a rough rule, *found ≈ share covered × chance of detection*. Low flights lose on the first factor and high flights on the second, so the best sweep is a compromise in the middle. **No single altitude escapes this trade-off.** To do better, the altitude has to change during the mission, depending on what has been seen.
 
@@ -150,9 +174,9 @@ Other photos from some test locations are still in the training set, so test res
 
 ## 7. Why an agent should beat a sweep
 
-*(planned)*
+*(The design below is built and flying in simulation. The comparison at the end is still to be done.)*
 
-**A closer look is cheap, if you choose where.** Dropping from 50 m to 25 m, taking one photo and climbing back costs about $2 \times 25/3 + 2 \approx 19$ s, plus the flight there. A 50 m sweep of a synthetic area uses 437 s, leaving about 130 s: enough for up to six or seven closer looks. Covering the *whole* area at 25 m would take about 1,100 s, nearly two batteries. So the plan is to survey high with a low cut-off that keeps weak leads, then spend what is left on the best ones.
+**A closer look is cheap, if you choose where.** Dropping from 50 m to 25 m, taking one photo and climbing back costs about $2 \times 25/3 + 2 \approx 19$ s, plus the flight there. A 50 m sweep of a generated area uses 437 s, leaving about 130 s: enough for up to six or seven closer looks. Covering the *whole* area at 25 m would take about 1,100 s, nearly two batteries. So the plan is to survey high with a low cut-off that keeps weak leads, then spend what is left on the best ones.
 
 **What a closer look is worth.** Bayes' rule says how far to trust a lead after checking it:
 
@@ -160,22 +184,26 @@ Other photos from some test locations are still in the training set, so test res
 \underbrace{\frac{P(\text{person} \mid \text{confirmed})}{P(\text{not} \mid \text{confirmed})}}_{\text{odds after}} = \underbrace{\frac{P(\text{person})}{P(\text{not})}}_{\text{odds before}} \times \underbrace{\frac{P(\text{confirmed} \mid \text{person})}{P(\text{confirmed} \mid \text{not})}}_{\text{strength of the evidence}}
 ```
 
-As an example, about one in three of the sweep's reports is a real person, which is odds of roughly 0.47. Suppose a close-up check confirms 90% of real people and wrongly confirms 10% of rocks. Those two rates are assumptions, not measurements. The odds become $0.47 \times 9 \approx 4.2$, so about **four in five** confirmed reports would be real. The price is the 10% of real people the check rejects, which is why rejected leads should be shown as "unlikely" and not deleted.
+As an example, 36% of the 40 m sweep's reports over the real map are real people, which is odds of roughly 0.56. Suppose a close-up check confirms 90% of real people and wrongly confirms 10% of rocks. Those two rates are assumptions, not measurements. The odds become $0.56 \times 9 \approx 5$, so about **five in six** confirmed reports would be real. The price is the 10% of real people the check rejects, which is why rejected leads should be shown as "unlikely" and not deleted.
 
 The second look only helps if it brings **new** evidence. Running the same detector on the same photo would repeat the same mistake. A lower altitude and a different kind of model make the errors less alike.
 
-**Three roles, and a person.**
+**Who decides what.**
 
-| Role | Question it answers | Idea behind it |
+| Part | Question it answers | Idea behind it |
 |---|---|---|
-| Planner | Where is the next minute best spent? | Probability of area (section 1) |
-| Searcher | What is down there? | Detection (sections 4 and 5) |
-| Verifier | Is this lead real? | New evidence, Bayes' rule |
-| Human | Do we send a team? | Responsibility stays with a person |
+| Agent | What does this report mean, and can I trust it? | Probability of area (section 1) |
+| Search maths | Where is the next minute best spent? | Most finds per second (section 1) |
+| High-altitude model | Could anyone be here at all? | Water, roofs, trees or dry ground |
+| Low-altitude model | Is that a person? | Detection (sections 4 and 5) |
+| Closer look | Is this sighting real? | New evidence, Bayes' rule |
+| Rescue team | Do we send someone? | Responsibility stays with people |
 
-A language model suits the planner because clues arrive as language: "she was heading for the lake", "he's wearing red". It is a poor fit for arithmetic and safety, so ordinary code handles those.
+A language model suits the first row because reports arrive as language: "they could see the big trees just south of them", "he wears an orange vest". It is a poor fit for arithmetic and safety, so ordinary code handles those.
 
-**The claim to test:** on the same battery, with the same detector, the agent finds more people with fewer false alarms than the *best* sweep, not an average one. Comparing the sweep, the sweep plus verifier, and the full agent will show which part earns its place. If the agent doesn't win, that is the result.
+The agent doesn't plan the whole flight in advance. It works in a loop: read the news, decide, give orders, wait for more news. Meanwhile the drone keeps flying the best search it can work out by itself, so a slow or wrong answer costs some search time but never stops the mission.
+
+**The claim to test:** on the same battery, with the same detector, the agent finds more people with fewer false alarms than the *best* sweep, not an average one. Comparing the sweep, the drone with fixed rules, and the drone with a language model in command will show which part earns its place. If the agent doesn't win, that is the result.
 
 ## 8. Why safety is not the agent's job
 
@@ -187,13 +215,13 @@ A language model can be wrong, or talked into things. So the limits live in the 
 
 It also enforces the altitude limits and the edge of the search area. An action that breaks a rule is refused and changes nothing. The planner can make a bad plan, but not one that strands the drone.
 
-The agent will reach the drone only through a small set of tools on an MCP server *(planned)*, so there is no path around these checks.
+The agent reaches the drone only through a small set of tools on an MCP server, so there is no path around these checks. It also can't fly the drone by hand: it names a place, and the drone works out the route, around no-fly zones where there are any.
 
 ## 9. What this does not show
 
 - **The world is simplified.** Flat ground, no wind, a level camera, and people who stay still.
-- **Painted people are not people.** Scenes over real maps use real ground but drawn figures. They test the search strategy, not the detector's eyesight.
-- **The stand-in is not a detector.** Every sweep result so far measures strategy only.
+- **Painted people are not people.** Scenes over real maps use real ground but computer-made figures. They are lit to match the map, but a detector may still find them easier or harder than real people.
+- **The stand-in is not a detector.** Every sweep and mission result so far measures strategy only, unless it says the trained detector was used.
 - **HERIDAL is one region and has gaps.** Its photos come from Mediterranean terrain, and at least one appears to contain someone unlabelled, which would count a correct detection as a false alarm. Snow, night and dense forest are untested.
 - **Shrinking a photo is not the same as climbing.** It copies the loss of pixels, but not haze, motion blur or a different angle.
 - **This is a research project, not rescue equipment.**
