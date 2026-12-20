@@ -58,6 +58,8 @@ label = "RF-DETR Small, trained on HERIDAL and VisDrone"
 provider = "rfdetr"
 checkpoint = "runs/detector-mixed/checkpoint_best_total.pth"
 threshold = 0.62                # picked on validation photos of open country, where people are as rare as on a search
+# What it really spots, measured on 312 computer-made people who are in no mission. The search maths plans with these.
+sees = [[0.036, 0.36], [0.049, 0.27], [0.066, 0.19]]  # [metres per pixel, share spotted in one photo]: from 33, 45, 60 m
 
 [low.simulated]
 label = "Simulated detector"

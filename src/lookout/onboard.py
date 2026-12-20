@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from .belief import Clue, SearchMap, spotting_chance
+from .belief import Clue, SearchMap, Sight
 from .choose import Chooser, Visit
 from .detect import Detector, clothing
 from .scout import CLASSES, UNKNOWN, Scout
@@ -94,7 +94,8 @@ class Onboard:
         """Without a `scout` the drone never flies high and never takes wide photos."""
         self.drone, self.detector, self.rules, self.scout = drone, detector, rules, scout
         self.emit = emit or (lambda kind, **data: None)
-        self.map = SearchMap(drone.scene.width_m, drone.scene.height_m, drone.scene.valid, people=missing)
+        self.map = SearchMap(drone.scene.width_m, drone.scene.height_m, drone.scene.valid, people=missing,
+                             sight=getattr(detector, "sight", Sight()))
         self.leads: list[Lead] = []
         self.photos: dict[int, Frame] = {}
         self.covers: dict[int, np.ndarray] = {}  # what the high-altitude model made of each wide photo
@@ -174,7 +175,7 @@ class Onboard:
     def why_not(self, place: str) -> str:
         box = self.choose.box(place)
         x, y = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
-        if self.map.summary(box)["searched"] > 0.5 * spotting_chance(self.drone.camera.gsd(self.altitudes[0])):
+        if self.map.summary(box)["searched"] > 0.5 * self.map.sight.chance(self.drone.camera.gsd(self.altitudes[0])):
             return "that place has already been searched"
         if self.drone.banned(x, y):
             return "that place is inside a no-fly zone"
@@ -342,7 +343,7 @@ class Onboard:
 
     def _look_for_people(self, frame: Frame, stop: Stop) -> None:
         """Stage two, low down: the person detector on every photo, and a decision about each thing it sees."""
-        self.map.add_look(frame.x, frame.y, frame.width_m, frame.height_m, spotting_chance(frame.gsd))
+        self.map.add_look(frame.x, frame.y, frame.width_m, frame.height_m, self.map.sight.chance(frame.gsd))
         high, wide = frame.image.shape[:2]
         sightings = []
         for found in self.detector.detect(frame):
@@ -475,7 +476,7 @@ class Onboard:
 
     def _worth_more_battery(self) -> bool:
         lowest = self.altitudes[0]
-        chance = spotting_chance(self.drone.camera.gsd(lowest))
+        chance = self.map.sight.chance(self.drone.camera.gsd(lowest))
         return float((self.map.weight * np.maximum(chance - self.map.seen, 0)).sum()) > 1e-3
 
     def _pose(self) -> None:

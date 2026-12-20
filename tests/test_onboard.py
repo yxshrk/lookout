@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 from conftest import blank_scene
 
+from lookout.belief import Sight, spotting_chance
 from lookout.detect import Detection, SimulatedDetector, clothing
 from lookout.figures import WEARING, Light
 from lookout.onboard import Onboard, Rules
@@ -253,3 +254,15 @@ def test_bare_ground_wears_nothing():
 def test_sensible_altitudes_are_kept_to_what_the_drone_can_do():
     onboard, _ = far_flight(rules=Rules(search_altitudes_m=(5.0, 300.0)))
     assert onboard.altitudes == [onboard.drone.min_altitude, 120]
+
+
+def test_the_search_is_planned_with_what_the_detector_can_really_see():
+    poor = Scripted(0, 0, lambda altitude: 0)
+    poor.sight = Sight(sees=((0.05, 0.3),))
+    by_eyes = {}
+    for name, eyes in (("poor", poor), ("simulated", NOBODY)):
+        onboard, events = far_flight(detector=eyes)
+        until(onboard, events, "photo")
+        by_eyes[name] = onboard.map.seen.max(), onboard.photos[max(onboard.photos)].gsd
+    assert by_eyes["poor"][0] == pytest.approx(poor.sight.chance(by_eyes["poor"][1]))
+    assert by_eyes["simulated"][0] == pytest.approx(spotting_chance(by_eyes["simulated"][1]))

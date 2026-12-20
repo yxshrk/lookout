@@ -16,6 +16,7 @@ import tomllib
 import urllib.request
 from pathlib import Path
 
+from .belief import Sight
 from .detect import Detector, StubbornDetector
 from .planners import ClaudePlanner, OpenModelPlanner, Planner, RulePlanner
 from .scene import Scene
@@ -61,7 +62,8 @@ def _open_model(s: dict) -> Planner:
 def _trained(s: dict, scene: Scene, seed: int) -> Detector:
     from .detector import TrainedDetector  # needs PyTorch
 
-    return TrainedDetector(s["checkpoint"], s.get("threshold", 0.5))
+    sight = Sight(tuple((float(size), float(share)) for size, share in s.get("sees", ())))
+    return TrainedDetector(s["checkpoint"], s.get("threshold", 0.5), sight=sight)
 
 
 BUILDERS = {

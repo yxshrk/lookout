@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from lookout.belief import Clue, SearchMap, spotting_chance
+from lookout.belief import Clue, SearchMap, Sight, spotting_chance
 from lookout.scout import CLASSES, UNKNOWN
 
 
@@ -101,6 +101,13 @@ def test_a_photo_uses_up_the_chance_there_and_a_repeat_adds_nothing():
     m.add_look(50, 50, 40, 30, 0.8)
     assert m.gain(50, 50, 40, 30, 0.8) == pytest.approx(0) and 0 < m.gain(50, 50, 40, 30, 0.9) < first / 5
     assert m.searched == pytest.approx(first)
+
+
+def test_measured_sight_replaces_the_stand_in_and_fades_past_what_was_measured():
+    assert Sight().chance(0.06) == spotting_chance(0.06)
+    sight = Sight(sees=((0.04, 0.4), (0.08, 0.2)))
+    assert [sight.chance(g) for g in (0.02, 0.04, 0.06, 0.08)] == pytest.approx([0.4, 0.4, 0.3, 0.2])
+    assert sight.chance(0.16) == pytest.approx(0.05)
 
 
 def test_many_gains_at_once_match_adding_up_the_cells():

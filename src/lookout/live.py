@@ -29,7 +29,6 @@ from starlette.routing import Route
 
 from . import models
 from .agent import fly_mission
-from .belief import spotting_chance
 from .bigmap import TiledGround
 from .drone_server import MissionControl
 from .onboard import Onboard
@@ -74,7 +73,8 @@ class Flight:
     def emit(self, kind: str, **data) -> None:
         if kind == "photo":
             frame = self.onboard.photos[data["id"]]
-            data["chance"] = 0 if data["why"] == "wide" else spotting_chance(frame.gsd)
+            sight, best = self.onboard.map.sight, self.drone.camera.gsd(self.onboard.altitudes[0])
+            data["chance"] = 0 if data["why"] == "wide" else min(sight.chance(frame.gsd) / sight.chance(best), 1)
             self.photos[f"{frame.index:03d}.jpg"] = jpeg(frame.image, 78)
             if data["why"] == "wide":
                 self.photos[f"{frame.index:03d}-cover.png"] = painted(self.onboard.covers[frame.index])

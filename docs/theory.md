@@ -29,6 +29,30 @@ Lookout keeps a map of how many missing people it expects in each part of the ar
 
 The best visit is the one that finds the most people *per second*, not the likeliest place. A good chance far away can be worth less than a fair one next door.
 
+### What one look is worth
+
+That sum is only as good as the chance of spotting someone, and it has to be **measured for the detector that is flying**. For the trained detector this used 312 computer-made people on the Canoas map, none of them in a mission, each photographed from three heights and four positions:
+
+| Height | Assumed before | Spotted in one photo | After a second photo from another spot | After four |
+|---|---|---|---|---|
+| 33 m | 98% | **36%** | 45% | 51% |
+| 45 m | 89% | **27%** | 34% | 39% |
+| 60 m | 74% | **19%** | 26% | 34% |
+
+To see whether the measured rates help, the old and new maths flew the same random missions over the Canoas map, replaying the recorded hits and misses. Each had five missing people. The clues went straight onto the map, with no agent reading reports and no false alarms:
+
+| 183 missions of each kind | Found with the old rates | Found with the measured rates |
+|---|---|---|
+| Three reports name the right place, one is wrong | 158 of 915 | **181 of 915** |
+| Three reports name the nearest place, usually not the right one, and one is wrong | 23 of 915 | 22 of 915 |
+| No reports | 26 of 915 | 28 of 915 |
+
+So it helps when the reports are good: 0.13 more people per mission (95% range 0.05 to 0.20). Otherwise it changes nothing. The larger limits are elsewhere. Even with good reports the drone got low over only half of the missing people on one battery, and the detector spotted about two in five of those.
+
+**Second looks were tried and left out.** They add little, because some people are never spotted from a given height however often the drone looks. A rule that gave repeats their measured worth found 140 people over 369 flights, against 143 without it, and covered less ground. So the best look at a place counts, not the number of looks.
+
+The computer-made people are not unusually hard to see for a city. Real people covering the same number of pixels, in city validation photos, were spotted about 49%, 34% and 23% of the time at sizes matching those three heights. In open countryside it was about 80%, 64% and 68%, so there the measured rates would be too gloomy.
+
 ## 2. What the camera sees
 
 The camera points straight down. From altitude $h$ with a horizontal field of view $\theta$, a photo covers a strip of ground $W$ metres wide, and each pixel covers $g$ metres (the *ground sampling distance*):
@@ -220,7 +244,7 @@ The agent reaches the drone only through a small set of tools on an MCP server, 
 ## 9. What this does not show
 
 - **The world is simplified.** Flat ground, no wind, a level camera, and people who stay still.
-- **Painted people are not people.** Scenes over real maps use real ground but computer-made figures. They are lit to match the map, but the trained detector misses many of them. From 45 m it saw 42% of 60 figures lying down, 28% of those sitting and 25% of those standing. Training on city photos made this worse while making it better on real photos of both kinds.
+- **Painted people are not people.** Scenes over real maps use real ground but computer-made figures. They are lit to match the map, but the trained detector misses many of them. From 45 m it spots 27% of them in one photo, about the same whether they lie, sit or stand. Training on city photos made this worse while making it better on real photos of both kinds.
 - **The stand-in is not a detector.** Every sweep and mission result so far measures strategy only, unless it says the trained detector was used.
 - **HERIDAL is one region and has gaps.** Its photos come from Mediterranean terrain, and at least one appears to contain someone unlabelled, which would count a correct detection as a false alarm. Snow, night and dense forest are untested.
 - **Shrinking a photo is not the same as climbing.** It copies the loss of pixels, but not haze, motion blur or a different angle.

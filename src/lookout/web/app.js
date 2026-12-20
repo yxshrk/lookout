@@ -55,7 +55,8 @@ function card(e) {
     return li;
   };
   const at = e.where || `(${Math.round(e.x)}, ${Math.round(e.y)})`, look = e.wearing ? `, wearing ${e.wearing}` : "";
-  const value = v => `${v.finds.toFixed(2)} finds in ${Math.round(v.seconds)} s = ${(60 * v.finds / v.seconds).toFixed(2)} a minute`;
+  const few = n => n < .005 ? "under 0.01" : n.toFixed(2);
+  const value = v => `${few(v.finds)} finds in ${Math.round(v.seconds)} s = ${few(60 * v.finds / v.seconds)} a minute`;
   switch (e.kind) {
     case "start": return build("report", "Brief", e.brief);
     case "report": return build("report", e.source, e.text);
@@ -70,7 +71,7 @@ function card(e) {
     case "task":
       if (e.wide) return null;
       return build("drone", e.by === "agent" ? "Drone takes the order" : "Why here", `${e.name}: expects ${value(e)} of battery.`,
-                   e.others.length ? `Next best: ${e.others.map(o => `${o.name}, ${(60 * o.finds / o.seconds).toFixed(2)} a minute`).join("; ")}` : "");
+                   e.others.length ? `Next best: ${e.others.map(o => `${o.name}, ${few(60 * o.finds / o.seconds)} a minute`).join("; ")}` : "");
     case "photo":
       if (e.why !== "wide") return null;
       return build("drone", "High-altitude model", Object.entries(e.cover).filter(([, v]) => v >= .05).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${percent(v)} ${k}`).join(", "));

@@ -20,8 +20,7 @@ import numpy as np
 
 from .scout import CLASSES, LIKELY
 
-# Chance of spotting a person, by how many pixels long they are. These are the simulated detector's figures:
-# replace them with ones measured on validation photos when using a trained detector.
+# The simulated detector's chance of spotting a person, by how many pixels long they are.
 HALF_SPOTTED_PX, SLOPE_PX = 10.0, 2.5
 PERSON_SIZES_M = (1.7, 0.9, 0.6)  # lying, sitting, standing, seen from above
 
@@ -31,6 +30,20 @@ TRUST = {"low": 0.15, "medium": 0.4, "high": 0.7}  # how much of a person a clue
 def spotting_chance(metres_per_px: float) -> float:
     return sum(1 / (1 + math.exp(-(size / metres_per_px - HALF_SPOTTED_PX) / SLOPE_PX))
                for size in PERSON_SIZES_M) / len(PERSON_SIZES_M)
+
+
+@dataclass(frozen=True)
+class Sight:
+    """What a person detector can see. The default fits the simulated detector; a trained one needs measuring."""
+
+    sees: tuple[tuple[float, float], ...] = ()  # (metres per pixel, share of people spotted in one photo), sharpest first
+
+    def chance(self, metres_per_px: float) -> float:
+        if not self.sees:
+            return spotting_chance(metres_per_px)
+        sizes, shares = zip(*self.sees)
+        blurrier = max(metres_per_px / sizes[-1], 1.0)  # past the last measurement a person just covers fewer pixels
+        return float(np.interp(metres_per_px, sizes, shares)) / blurrier**2
 
 
 @dataclass(frozen=True)
@@ -46,10 +59,10 @@ class Clue:
 
 class SearchMap:
     def __init__(self, width_m: float, height_m: float, valid: np.ndarray | None = None, cell_m: float = 5.0,
-                 people: float = 1.0) -> None:
+                 people: float = 1.0, sight: Sight = Sight()) -> None:
         """`valid` marks the ground that belongs to the search area, at any resolution; None means all of it.
-        `people` is how many are missing."""
-        self.width_m, self.height_m, self.people = width_m, height_m, people
+        `people` is how many are missing, and `sight` what the detector looking for them can see."""
+        self.width_m, self.height_m, self.people, self.sight = width_m, height_m, people, sight
         nx, ny = max(1, round(width_m / cell_m)), max(1, round(height_m / cell_m))
         self.shape = ny, nx
         self._x, self._y = (np.arange(nx) + 0.5) * width_m / nx, (np.arange(ny) + 0.5) * height_m / ny

@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+from .belief import Sight
 from .detect import Detection
 from .evaluate import Boxes, Evaluation, detect_tiled, evaluate
 from .heridal import CROP, Box
@@ -60,12 +61,12 @@ class TrainedDetector:
     """Runs a fine-tuned checkpoint on images of any size, in overlapping tiles."""
 
     def __init__(self, checkpoint: str | Path, threshold: float = 0.5, device: str | None = None,
-                 overlap: int = 128, batch: int = 8) -> None:
+                 overlap: int = 128, batch: int = 8, sight: Sight = Sight()) -> None:
         device = device or best_device()
         from rfdetr import RFDETRSmall
 
         self.model = RFDETRSmall(pretrain_weights=str(checkpoint), num_classes=1, device=device)
-        self.threshold = threshold
+        self.threshold, self.sight = threshold, sight
         self.overlap = overlap
         self.batch = batch
 

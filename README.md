@@ -70,18 +70,19 @@ With the **trained** detector in its place:
 
 | Canoas mission | Drone alone | Fixed rules | Qwen3.5 4B, two flights |
 |---|---|---|---|
-| People on the roofs | 0 of 3 | 1 of 3 | 1 and 0 of 3 |
+| People on the roofs | 0 of 3 | 1 of 3 | 0 and 0 of 3 |
 | Conflicting reports | 0 of 5 | 0 of 5 | 0 and 0 of 5 |
-| Hardly any clues | 0 of 4 | 0 of 4 | 1 and 0 of 4 |
-| False alarms per flight | 7 | 0 to 12 | 0 to 2 |
+| Hardly any clues | 0 of 4 | 0 of 4 | 0 and 0 of 4 |
+| False alarms per flight | 7 | 0 to 7 | 0 to 5 |
 
 What they suggest so far:
 
-- **Reading the reports seems to help**, even with a small model, when the detector is the simulated one. With the trained detector that advantage is gone so far. It needs many more flights to prove either way.
+- **Reading the reports seems to help**, even with a small model, when the detector is the simulated one. With the trained detector that advantage is gone so far: the small model found nobody in these six flights, and 2 of 24 in six earlier ones. It needs many more flights to prove either way.
 - **The small model is slow and misreads things.** Some decisions hit the 60-second limit, and the drone carried on alone. Told that two children seen at one building belonged to another family, it once concluded that the *missing* boys were safe.
 - **Looking from high up doesn't pay off yet.** In the first two columns of the first table, the drone found 3 of 24 people with the high-altitude step and 7 of 24 without it.
-- **Training on city photos cut false alarms from 240 to 19** over three flights with fixed rules. The countryside-only detector mistook chairs, water tanks and debris for people.
-- **The drone trusts one look too much.** The search maths assumes a photo from 45 m shows 89% of the people in it. The trained detector spotted about 32% of the computer-made ones, so the drone moves on from places it hasn't really cleared.
+- **Training on city photos cut false alarms from 240 to 19** over three flights with fixed rules, before the change below. The countryside-only detector mistook chairs, water tanks and debris for people.
+- **Planning with the detector's real success rate helps.** The search maths used to assume a photo from 45 m shows 89% of the people in it. Measured on 312 computer-made people, the trained detector spots 27%. Over 183 random missions with mostly correct reports, planning with the measured rates found 181 of 915 people instead of 158. With misplaced reports or none it made no difference ([how that was tested](docs/theory.md#what-one-look-is-worth)), and it found nobody new in the three missions above.
+- **The detector and the battery are the real limits.** Even with correct reports, the drone gets low over about half of the missing people, and the detector spots about two in five of those.
 - **Claude can take command but hasn't flown a mission yet.**
 
 The plain back-and-forth sweep has been measured over 240 missions on smaller areas. Those numbers are in [the theory page](docs/theory.md#3-the-sweep-and-its-limit).
@@ -169,16 +170,15 @@ The trained weights are not in this repository. Without them, missions use a sim
 ## What this does not show
 
 - **It is a simulation.** Flat ground, no wind, a level camera, and people who stay still.
-- **The missing people are not real.** They are 3D figures lit to match the map, so the answers are known and nobody real is placed in a disaster. The trained detector misses many of them: from 45 m it saw about a third of 180.
+- **The missing people are not real.** They are 3D figures lit to match the map, so the answers are known and nobody real is placed in a disaster. The trained detector misses many of them: one photo from 45 m shows it 27% of 312.
 - **Real residents are on the map too.** 151 of them are marked so far, and spotting one counts neither for nor against the drone. Any who are still unmarked count as false alarms.
 - **The high-altitude model is a stand-in.** It uses hand-written colour rules and hasn't been trained yet.
 - **This is a research project, not rescue equipment.**
 
 ## What's next
 
-1. Measure what the trained detector can really see from each height. The search maths still uses the simulated detector's numbers, so it moves on too soon.
-2. Compare sweep, fixed rules, open models and Claude over many missions on the same battery.
-3. Train the high-altitude model on labelled flood photos.
+1. Compare sweep, fixed rules, open models and Claude over many missions on the same battery.
+2. Train the high-altitude model on labelled flood photos.
 
 ## Built on
 

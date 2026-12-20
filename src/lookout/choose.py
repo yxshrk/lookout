@@ -23,7 +23,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .belief import SearchMap, spotting_chance
+from .belief import SearchMap
 from .sim import Box, Drone, Point
 from .strategies import lawnmower
 
@@ -165,7 +165,7 @@ class Chooser:
         d, guesses = self.drone, []
         for altitude, (names, spots, starts, sizes, centres, across) in self._table.items():
             wide, high = d.camera.footprint(altitude)
-            gains = self.map.gains(spots, wide, high, spotting_chance(d.camera.gsd(altitude)))
+            gains = self.map.gains(spots, wide, high, self.map.sight.chance(d.camera.gsd(altitude)))
             kept = gains >= WORTH_KEEPING * np.repeat(np.maximum.reduceat(gains, starts), sizes)
             finds = np.add.reduceat(gains * kept, starts)
             photos = np.add.reduceat(kept.astype(int), starts)
@@ -186,7 +186,7 @@ class Chooser:
 
     def _exact(self, name: str, altitude: float) -> Visit | None:
         d, spots = self.drone, self._spots[name][altitude]
-        size, chance = d.camera.footprint(altitude), spotting_chance(d.camera.gsd(altitude))
+        size, chance = d.camera.footprint(altitude), self.map.sight.chance(d.camera.gsd(altitude))
         if not len(spots):
             return None
         gains = self.map.gains(spots, *size, chance)
