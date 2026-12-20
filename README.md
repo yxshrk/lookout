@@ -55,7 +55,9 @@ The agent is a [LangGraph](https://github.com/langchain-ai/langgraph) loop that 
 
 ## Results so far
 
-**These are early flights, not a benchmark.** Each cell is one or two flights with the same map, battery and simulated detector.
+**These are early flights, not a benchmark.** Each cell is one or two flights with the same map and battery.
+
+With a **simulated** detector, which shows how well each commander chooses where to look:
 
 | Canoas mission | Drone alone | Fixed rules | Qwen3.5 4B on a laptop |
 |---|---|---|---|
@@ -64,12 +66,22 @@ The agent is a [LangGraph](https://github.com/langchain-ai/langgraph) loop that 
 | Hardly any clues | 1 of 4 | 1 of 4 | **2 of 4** |
 | False alarms per flight | 0 to 1 | 0 to 1 | 0 to 2 |
 
+With the **trained** detector in its place:
+
+| Canoas mission | Drone alone | Fixed rules | Qwen3.5 4B, two flights |
+|---|---|---|---|
+| People on the roofs | 0 of 3 | 1 of 3 | 1 and 0 of 3 |
+| Conflicting reports | 0 of 5 | 0 of 5 | 0 and 0 of 5 |
+| Hardly any clues | 0 of 4 | 0 of 4 | 1 and 0 of 4 |
+| False alarms per flight | 7 | 0 to 12 | 0 to 2 |
+
 What they suggest so far:
 
-- **Reading the reports seems to help**, even with a small model. That is the idea behind the project, but it needs many more flights to prove.
+- **Reading the reports seems to help**, even with a small model, when the detector is the simulated one. With the trained detector that advantage is gone so far. It needs many more flights to prove either way.
 - **The small model is slow and misreads things.** Some decisions hit the 60-second limit, and the drone carried on alone. Told that two children seen at one building belonged to another family, it once concluded that the *missing* boys were safe.
-- **Looking from high up doesn't pay off yet.** Across the first two columns, the drone found 3 of 24 people with the high-altitude step and 7 of 24 without it.
-- **The trained detector isn't ready for cities.** Partly trained, and on countryside photos only, it found 1 of 12 people and raised roughly 20 to 85 false alarms per flight: chairs, water tanks, parasols and debris. That is why it is now being trained on city photos too.
+- **Looking from high up doesn't pay off yet.** In the first two columns of the first table, the drone found 3 of 24 people with the high-altitude step and 7 of 24 without it.
+- **Training on city photos cut false alarms from 240 to 19** over three flights with fixed rules. The countryside-only detector mistook chairs, water tanks and debris for people.
+- **The drone trusts one look too much.** The search maths assumes a photo from 45 m shows 89% of the people in it. The trained detector spotted about 32% of the computer-made ones, so the drone moves on from places it hasn't really cleared.
 - **Claude can take command but hasn't flown a mission yet.**
 
 The plain back-and-forth sweep has been measured over 240 missions on smaller areas. Those numbers are in [the theory page](docs/theory.md#3-the-sweep-and-its-limit).
@@ -117,7 +129,28 @@ To run the tests: `.venv/bin/pip install -e ".[agent,dev]" && .venv/bin/pytest`.
 
 ## The person detector
 
-The detector is RF-DETR Small, fine-tuned in two steps: first on [HERIDAL](https://doi.org/10.5281/zenodo.5662351) (people in open countryside), then on a mix of HERIDAL and [VisDrone](https://github.com/VisDrone/VisDrone-Dataset) (people in cities). **Training is still running, so there are no final accuracy numbers yet.** Until it is done, missions use a simulated detector that knows the answers and misses small people at a set rate.
+The detector is RF-DETR Small, fine-tuned in two steps: first on [HERIDAL](https://doi.org/10.5281/zenodo.5662351) (people in open countryside), then on a mix of HERIDAL and [VisDrone](https://github.com/VisDrone/VisDrone-Dataset) (people in cities). Training took about 17 hours on a MacBook.
+
+**On test photos it had never seen**, with one score cut-off chosen beforehand on validation photos:
+
+| Test photos | People found | Reports that were right | False alarms per photo | AP50 |
+|---|---|---|---|---|
+| Countryside, all 101 | 91% of 337 | 86% | 0.50 | 0.90 |
+| Countryside, only the 38 from new places | 89% of 124 | 83% | 0.58 | 0.87 |
+| City, 517 | 43% of 10,256 | 93% | 0.62 | 0.71 |
+
+The cut-off is strict because missing people are rare, so most of the ground is a chance for a false alarm. City photos are crowded and their people smaller, and at this cut-off it misses many of them.
+
+**On the real Canoas map**, a place and a flood it never trained on, seen from 45 m with no computer-made people nearby:
+
+| Detector | Things flagged | What they were |
+|---|---|---|
+| Countryside photos only | 1,791 | in a random sample of what only it flagged, 4 of 199 were clearly people |
+| Countryside and city photos | 168 | 86 clearly people, 45 unclear, 37 clearly not |
+
+Those labels come from two independent readings by an AI model that saw neither the scores nor which detector made each detection. "Clearly" means both agreed. No person has checked them yet.
+
+The trained weights are not in this repository. Without them, missions use a simulated detector that knows the answers and misses small people at a set rate.
 
 ```bash
 .venv/bin/pip install -e ".[detector]"
@@ -136,13 +169,14 @@ The detector is RF-DETR Small, fine-tuned in two steps: first on [HERIDAL](https
 ## What this does not show
 
 - **It is a simulation.** Flat ground, no wind, a level camera, and people who stay still.
-- **The missing people are not real.** They are 3D figures lit to match the map, so the answers are known and nobody real is placed in a disaster. A few real people were on the map when it was photographed. Spotting them counts neither for nor against the drone.
+- **The missing people are not real.** They are 3D figures lit to match the map, so the answers are known and nobody real is placed in a disaster. The trained detector misses many of them: from 45 m it saw about a third of 180.
+- **Real residents are on the map too.** 151 of them are marked so far, and spotting one counts neither for nor against the drone. Any who are still unmarked count as false alarms.
 - **The high-altitude model is a stand-in.** It uses hand-written colour rules and hasn't been trained yet.
 - **This is a research project, not rescue equipment.**
 
 ## What's next
 
-1. Finish training the detector, and fly with it instead of the simulated one.
+1. Measure what the trained detector can really see from each height. The search maths still uses the simulated detector's numbers, so it moves on too soon.
 2. Compare sweep, fixed rules, open models and Claude over many missions on the same battery.
 3. Train the high-altitude model on labelled flood photos.
 

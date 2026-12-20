@@ -53,12 +53,12 @@ provider = "none"
 
 # ---- The low-altitude model finds people.
 
+[low.rfdetr]
+label = "RF-DETR Small, trained on HERIDAL and VisDrone"
+provider = "rfdetr"
+checkpoint = "runs/detector-mixed/checkpoint_best_total.pth"
+threshold = 0.62                # picked on validation photos of open country, where people are as rare as on a search
+
 [low.simulated]
 label = "Simulated detector"
 provider = "simulated"
-
-[low.rfdetr]
-label = "RF-DETR trained on HERIDAL"
-provider = "rfdetr"
-checkpoint = "runs/detector/checkpoint_best_total.pth"
-threshold = 0.4

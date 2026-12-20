@@ -29,14 +29,16 @@ class Score:
 
 
 def score_reports(reports: list[Report], persons: list[Target], radius_m: float = 5.0,
-                  bystanders: Sequence[tuple[float, float]] = ()) -> Score:
+                  bystanders: Sequence[tuple[float, float]] = (), bystander_m: float = 2.0) -> Score:
     """Match reports to people one-to-one, closest pairs first. A report counts
     only if it is within `radius_m` of a person: close enough that a ground
     team sent there would see them. A second report of an already-found
     person is a false alarm, because it would send a team for nothing.
 
     `bystanders` are people who happened to be there when the map was
-    photographed. Seeing them is right, but they are not who is missing."""
+    photographed. Seeing them is right, but they are not who is missing. A
+    report must land within `bystander_m` of one: in a busy street, anything
+    looser would excuse real mistakes."""
     pairs = sorted(
         (math.hypot(r.x - p.x, r.y - p.y), ri, pi)
         for ri, r in enumerate(reports)
@@ -52,6 +54,6 @@ def score_reports(reports: list[Report], persons: list[Target], radius_m: float 
         used_p.add(pi)
         matches.append((ri, pi))
     others = [ri for ri, r in enumerate(reports)
-              if ri not in used_r and any(math.dist((r.x, r.y), b) <= radius_m for b in bystanders)]
+              if ri not in used_r and any(math.dist((r.x, r.y), b) <= bystander_m for b in bystanders)]
     return Score(total=len(persons), found=len(matches), false_alarms=len(reports) - len(matches) - len(others),
                  matches=sorted(matches), bystanders=others)

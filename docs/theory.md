@@ -99,7 +99,7 @@ To reproduce the table, with the map downloaded as the [README](../README.md#try
 
 As a rough rule, *found ≈ share covered × chance of detection*. Low flights lose on the first factor and high flights on the second, so the best sweep is a compromise in the middle. **No single altitude escapes this trade-off.** To do better, the altitude has to change during the mission, depending on what has been seen.
 
-These numbers use a stand-in detector that knows the answers and misses small people at a set rate. The shape of the trade-off is the point. The exact percentages will change with the trained detector.
+These numbers use a stand-in detector that knows the answers and misses small people at a set rate. The shape of the trade-off is the point. The exact percentages would differ with the trained detector.
 
 ## 4. How the detector works
 
@@ -220,7 +220,7 @@ The agent reaches the drone only through a small set of tools on an MCP server, 
 ## 9. What this does not show
 
 - **The world is simplified.** Flat ground, no wind, a level camera, and people who stay still.
-- **Painted people are not people.** Scenes over real maps use real ground but computer-made figures. They are lit to match the map, but a detector may still find them easier or harder than real people.
+- **Painted people are not people.** Scenes over real maps use real ground but computer-made figures. They are lit to match the map, but the trained detector misses many of them. From 45 m it saw 42% of 60 figures lying down, 28% of those sitting and 25% of those standing. Training on city photos made this worse while making it better on real photos of both kinds.
 - **The stand-in is not a detector.** Every sweep and mission result so far measures strategy only, unless it says the trained detector was used.
 - **HERIDAL is one region and has gaps.** Its photos come from Mediterranean terrain, and at least one appears to contain someone unlabelled, which would count a correct detection as a false alarm. Snow, night and dense forest are untested.
 - **Shrinking a photo is not the same as climbing.** It copies the loss of pixels, but not haze, motion blur or a different angle.

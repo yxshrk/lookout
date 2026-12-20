@@ -79,7 +79,8 @@ def test_people_on_the_ground_can_report_and_call_it_back(client):
     assert client.post("/api/report", json={"text": "too late"}).status_code == 409
 
 
-def test_bad_requests_and_other_websites_are_turned_away(client):
+def test_bad_requests_and_other_websites_are_turned_away(client, monkeypatch):
+    monkeypatch.setattr("lookout.models.problem", lambda entry: "not trained yet" if entry["provider"] == "rfdetr" else None)
     assert client.post("/api/start", json={**START, "mission": "../secret"}).status_code == 400
     assert client.post("/api/start", json={**START, "commander": "x"}).status_code == 400
     assert client.post("/api/start", json={**START, "low": "rfdetr"}).status_code == 409  # known, but not ready

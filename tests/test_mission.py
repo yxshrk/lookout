@@ -36,6 +36,9 @@ def test_people_who_were_there_anyway_are_neither_found_nor_false():
     s = score_reports([report(1, 0), report(50, 1), report(90, 0)], people, bystanders=[(50, 0), (200, 0)])
     assert (s.found, s.false_alarms, s.bystanders) == (1, 1, [1])
     # somebody missing right beside a passer-by still counts as found
+    s = score_reports([report(53, 0)], people, bystanders=[(50, 0)])
+    assert (s.false_alarms, s.bystanders) == (1, []), "three metres from a passer-by is not the passer-by"
+
     s = score_reports([report(1, 0)], people, bystanders=[(1, 0)])
     assert (s.found, s.false_alarms, s.bystanders) == (1, 0, [])
 
