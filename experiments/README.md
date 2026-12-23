@@ -33,4 +33,4 @@ are too big for this repository (the README says how to get or make them), and f
 - The scripts were tidied up after the measurements. Each one was checked to print the same numbers from the same record
   as the script that made it.
 - `flights.jsonl` was flown on commit `f8425e3`. The rule for closing a case was tightened after that; it judges
-  all 14 closing calls in these flights the same way.
+  all 13 closing calls in these flights the same way.
