@@ -8,6 +8,7 @@ within 1.5 m, and the same photo of the bare map has no such box there.
     python -m experiments.drawn.measure score                   prints the table and writes it to measure.txt
 """
 
+import itertools
 import json
 import math
 import random
@@ -92,6 +93,9 @@ def score() -> None:
         low, high = np.percentile(draws, [5, 95])
         poses = "   ".join(f"{pose} {rate([r for r in rows if r['pose'] == pose], h):.0%}" for pose in SHARES)
         out.append(f"  {h} m: {rate(rows, h):.0%} ({low:.0%} to {high:.0%})   {poses}")
+    clean = [r["33"] for r in rows if "-" not in r["33"]]
+    chance = [np.mean([any(looks[k] == "1" for k in chosen) for looks in clean for chosen in itertools.combinations(range(4), n)]) for n in range(1, 5)]
+    out.append("  33 m, spotted in at least one of 1, 2, 3 or 4 photos from shifted spots: " + ", ".join(f"{c:.0%}" for c in chance))
     text = "\n".join(out) + "\n"
     (HERE / "measure.txt").write_text(text)
     sys.stdout.write(text)

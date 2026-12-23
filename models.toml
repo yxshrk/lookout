@@ -79,7 +79,7 @@ provider = "rfdetr"
 checkpoint = "runs/detector-mixed/checkpoint_best_total.pth"
 threshold = 0.62                # picked on validation photos of open country, where people are as rare as on a search
 # What it really spots: measured on 35 real residents of the Canoas map, counted by Claude Fable 5.2 in 84 squares drawn
-# at random (docs/architecture.md, section 17). The search maths plans with these. Until 22 December 2026 it planned
+# at random (docs/design-log.md, section 17). The search maths plans with these. Until 22 December 2026 it planned
 # with [[0.036, 0.36], [0.049, 0.27], [0.066, 0.19]], measured on 312 computer-made people, who are spotted more.
 sees = [[0.036, 0.15], [0.049, 0.09], [0.066, 0.04]]  # [metres per pixel, share spotted in one photo]: from 33, 45, 60 m
 
@@ -87,7 +87,7 @@ sees = [[0.036, 0.15], [0.049, 0.09], [0.066, 0.04]]  # [metres per pixel, share
 label = "Simulated detector"
 provider = "simulated"
 
-# ---- The judge takes a second look at spots the low-altitude model was unsure about (docs/architecture.md, part D).
+# ---- The judge takes a second look at spots the low-altitude model was unsure about (docs/architecture.md, section 5).
 # Only cut-outs of 4 x 4 m round those spots leave the drone, never a whole photo.
 
 [judge.claude-sonnet]
@@ -97,7 +97,7 @@ model = "claude-sonnet-5-5"
 effort = "low"
 floor = 0.20                    # spots the detector scored from here up to its own cut-off (0.62 above) are judged
 # With this judge and the RF-DETR entry above, measured on the same 35 real residents as its `sees`: share spotted in
-# one photo from 33, 45 and 60 m (docs/architecture.md, section 17, "The band below the cut-off").
+# one photo from 33, 45 and 60 m (docs/design-log.md, section 17, "The band below the cut-off").
 sees = [[0.036, 0.35], [0.049, 0.17], [0.066, 0.15]]
 # One sighting of somebody who is not missing in this many photos (5 without the judge): in check 2's photos of the
 # bare map the judge said person to 1.4 more spots a photo for every one the detector reported on its own.

@@ -187,7 +187,7 @@ def test_the_form_for_a_step_offers_only_what_exists():
             form.model_validate(ok | {part: [line]})
 
 
-# ----------------------------------------------------------- a part of a place (architecture, section 15)
+# ----------------------------------------------------------- a part of a place (docs/design-log.md, section 15)
 
 ROAD = "dyke road, western part"
 

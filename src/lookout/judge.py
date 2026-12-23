@@ -1,4 +1,4 @@
-"""The second look (architecture section 15, part D): spots the detector was unsure about, cut out and judged.
+"""The second look (docs/design-log.md, section 15, part D): spots the detector was unsure about, cut out and judged.
 
 The detector has already looked at the whole photo. Each spot it scored between the judge's floor and 0.62 is cut out,
 4 x 4 m of ground round it, and up to 24 of them, highest scores first, go on one numbered sheet. A model that can see

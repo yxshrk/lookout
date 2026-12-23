@@ -14,6 +14,7 @@ import numpy as np
 HERE = Path(__file__).parent
 MAIN = ("sonnet", "perfect", "rules", "qwen", "alone")
 PAIRS = [("sonnet", "qwen"), ("sonnet", "rules"), ("sonnet", "alone"), ("qwen", "rules"), ("qwen", "alone"), ("perfect", "sonnet")]
+GIVEN_UP = 6  # failed tries: three steps in a row, two tries each, after which the drone is left on its own (agent.py)
 CLUES = ("clear", "late", "brief", "corrected", "hearsay", "clothes", "unknown")
 
 
@@ -41,7 +42,7 @@ def report(flights: list[dict]) -> str:
            f"code: {', '.join(codes)}" + ("   WARNING: not all flown on the same code" if len(codes) > 1 else ""), ""]
     out.append(f"{'':9}{'mentioned, in':>15}{'found':>10}{'within':>8}{'not mentioned,':>16}{'false alarms':>14}{'refused':>12}{'failed':>8}"
                f"{'wrong':>7}{'s a':>7}{'$ a':>8}")
-    out.append(f"{'':9}{'a low photo':>15}{'(2 m)':>10}{'5 m':>8}{'in a low photo':>16}{'a flight':>14}{'lines':>12}{'steps':>8}"
+    out.append(f"{'':9}{'a low photo':>15}{'(2 m)':>10}{'5 m':>8}{'in a low photo':>16}{'a flight':>14}{'lines':>12}{'tries':>8}"
                f"{'safe':>7}{'step':>7}{'flight':>8}")
     for arm in MAIN:
         mine = [by[arm][m] for m in common]
@@ -69,6 +70,19 @@ def report(flights: list[dict]) -> str:
             mean, low, high = paired([value(by[a][m]) for m in common], [value(by[b][m]) for m in common], rng)
             out.append(f"    {a + ' - ' + b:18}{mean * scale:+7.2f}{unit}  ({low * scale:+.2f} to {high * scale:+.2f}{unit})  "
                        f"{'shown' if low > 0 or high < 0 else 'not shown'}")
+    # not one of the rules set before the flights: added when one commander turned out to have been lost before take-off
+    lost = {m: arm for arm in MAIN for m in common if by[arm][m]["failed_steps"] >= GIVEN_UP}
+    if lost:
+        kept = [m for m in common if m not in lost]
+        out += ["", "Added after the flights. The drone was left on its own after three steps without an answer on "
+                + ", ".join(f"{m} ({arm})" for m, arm in lost.items()) + ". Without that:"]
+        for arm in MAIN:
+            mine = [by[arm][m] for m in kept]
+            out.append(f"  {arm:9}{sum(count(f, 'photographed', True) for f in mine):>3} of {sum(count(f, 'mentioned') for f in mine)} mentioned, in a low photo"
+                       f"{sum(count(f, 'found') for f in mine):>5} of {sum(len(f['people']) for f in mine)} found")
+        for title, value, scale, unit in (("share of mentioned", share, 100, "%"), ("people found", lambda f: count(f, "found"), 1, "")):
+            mean, low, high = paired([value(by["sonnet"][m]) for m in kept], [value(by["qwen"][m]) for m in kept], rng)
+            out.append(f"  sonnet - qwen, {title}: {mean * scale:+.2f}{unit}  ({low * scale:+.2f} to {high * scale:+.2f}{unit})")
     out += ["", f"Claude cost ${sum(f['dollars'] + f['judge_dollars'] for f in flights):.2f} for all {len(flights)} flights."]
     return "\n".join(out) + "\n"
 

@@ -31,27 +31,25 @@ The best visit is the one that finds the most people *per second*, not the likel
 
 ### What one look is worth
 
-That sum is only as good as the chance of spotting someone, and it has to be **measured for the detector that is flying**. For the trained detector this used 312 computer-made people on the Canoas map, none of them in a mission, each photographed from three heights and four positions:
+That sum is only as good as the chance of spotting someone, and it has to be **measured for the detector that is flying**, on people like the ones it will meet. Lookout measured it on real people: 35 residents on the Canoas map, counted in 84 squares that were picked without looking at what the detector had found. One photo each:
 
-| Height | Assumed before | Spotted in one photo | After a second photo from another spot | After four |
-|---|---|---|---|---|
-| 33 m | 98% | **36%** | 45% | 51% |
-| 45 m | 89% | **27%** | 34% | 39% |
-| 60 m | 74% | **19%** | 26% | 34% |
+| Height | Detector alone | With the second look | Computer-made people, detector alone |
+|---|---|---|---|
+| 33 m | 11 to **15%** | 30 to **35%** | 21% |
+| 45 m | 4 to **9%** | 11 to **17%** | 18% |
+| 60 m | 4 to **4%** | 13 to **15%** | 15% |
 
-To see whether the measured rates help, the old and new maths flew the same random missions over the Canoas map, replaying the recorded hits and misses. Each had five missing people. The clues went straight onto the map, with no agent reading reports and no false alarms:
+The lower number counts only what the answer key calls a person, and the higher one also counts "cannot tell". The drone plans with the bold numbers. The second look is Claude judging cut-outs of the spots the detector was half sure about.
 
-| 183 missions of each kind | Found with the old rates | Found with the measured rates |
-|---|---|---|
-| Three reports name the right place, one is wrong | 158 of 915 | **181 of 915** |
-| Three reports name the nearest place, usually not the right one, and one is wrong | 23 of 915 | 22 of 915 |
-| No reports | 26 of 915 | 28 of 915 |
+Three things to know about this table:
 
-So it helps when the reports are good: 0.13 more people per mission (95% range 0.05 to 0.20). Otherwise it changes nothing. The larger limits are elsewhere. Even with good reports the drone got low over only half of the missing people on one battery, and the detector spotted about two in five of those.
+- **The key was made by an AI**, Claude Fable 5.2, not by a person.
+- **35 people is a small sample.** One person more or less moves a number by about three points.
+- **The computer-made people are easier to spot than the real ones.** The missing people in the missions are computer-made, so mission results are kinder than reality. An earlier test with the figures as they were first drawn, beside real people in ordinary aerial photos, found the opposite. Which people, and which photos, matter a lot.
 
-**Second looks were tried and left out.** They add little, because some people are never spotted from a given height however often the drone looks. A rule that gave repeats their measured worth found 140 people over 369 flights, against 143 without it, and covered less ground. So the best look at a place counts, not the number of looks.
+**A second photo from the same height adds little**, because some people are never spotted however often the drone looks. Of the computer-made people, 21% were spotted in one photo from 33 m, 27% in at least one of two photos from slightly different spots, and 32% in at least one of four. The search map gives repeat looks exactly that worth, so the drone soon moves on.
 
-The computer-made people are not unusually hard to see for a city. Real people covering the same number of pixels, in city validation photos, were spotted about 49%, 34% and 23% of the time at sizes matching those three heights. In open countryside it was about 80%, 64% and 68%, so there the measured rates would be too gloomy.
+The scripts and records are in [`experiments/residents`](../experiments/residents) and [`experiments/drawn`](../experiments/drawn).
 
 ## 2. What the camera sees
 
@@ -101,18 +99,18 @@ At 25 m the battery runs out about halfway. Measured over 20 missions per altitu
 
 | Sweep altitude | Generated ground: covered | People found | Real map: covered | People found | Reports that were real people |
 |---|---|---|---|---|---|
-| 25 m | 53% | 42% | 49% | 58% | 33% |
-| 30 m | 71% | 58% | 69% | **73%** | 36% |
-| 40 m | 99% | **78%** | 98% | 71% | 36% |
-| 50 m | 100% | 52% | 100% | 58% | 39% |
-| 70 m | 100% | 32% | 100% | 33% | 27% |
-| 90 m | 100% | 20% | 100% | 22% | 26% |
+| 25 m | 53% | 46% | 49% | 53% | 32% |
+| 30 m | 71% | 52% | 69% | **76%** | 37% |
+| 40 m | 99% | **76%** | 98% | 67% | 34% |
+| 50 m | 100% | 50% | 100% | 62% | 42% |
+| 70 m | 100% | 26% | 100% | 31% | 27% |
+| 90 m | 100% | 10% | 100% | 7% | 10% |
 
 The generated areas are 400 × 300 m with 50 people in total, some partly under trees. The real map is the Mitzpe Ramon one, 429 × 285 m, with 45 people on open ground. The last column is for the real map.
 
 ![A sweep at 40 m over real drone imagery: flight path, photo footprints, people found (green) and false alarms (magenta)](real-sweep-40m.jpg)
 
-<sub>One of those sweeps. Imagery: "Mitzpe Ramon pines" by the Ecophysiology Group, via [OpenAerialMap](https://openaerialmap.org), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); resampled, with people, decoys and the mission overlay added.</sub>
+<sub>One such sweep. Imagery: "Mitzpe Ramon pines" by the Ecophysiology Group, via [OpenAerialMap](https://openaerialmap.org), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); resampled, with people, decoys and the mission overlay added.</sub>
 
 To reproduce the table, with the map downloaded as the [README](../README.md#try-it) shows:
 
@@ -182,7 +180,7 @@ In a rescue the two errors are not equal. A miss may cost a life. A false alarm 
 
 **Average precision (AP50).** Lowering the score cut-off finds more people and raises more false alarms. AP50 is the area under the precision–recall curve across every cut-off, so it judges the detector without choosing one. Lookout also reports recall and false alarms per photo at one chosen cut-off, because that is how a detector is actually used.
 
-**Missions are scored on the ground, not in pixels.** A report counts if it is within 5 m of a person, close enough for a team to see them. A second report of the same person counts as a false alarm.
+**Missions are scored on the ground, not in pixels.** A report counts as a find if it is within 2 m of a missing person, so the drone's box was really on them. A second report of the same person counts as a false alarm.
 
 **A reference point.** The paper that introduced HERIDAL reports finding 88.9% of people at 34.8% precision. It is useful context, but not a like-for-like target, because the method, the split and the matching rules may all differ from the ones here.
 
@@ -194,11 +192,16 @@ A test only means something if the model has never seen the answers. The publish
 2. Validate on whole locations that are never trained on, because consecutive photos show the same ground slightly shifted.
 3. Choose the score cut-off on validation photos only. `lookout eval --split test` refuses to run without one.
 
-Other photos from some test locations are still in the training set, so test results are also reported separately for new places. That is the fairer guide to how the detector would do somewhere it has never been.
+**Those rules are not enough.** They remove copied photos, but a test photo can still show the same ground as another photo from a slightly different position. Matching image features between photos suggests that 49 of the 101 test photos share ground with a training photo, and 21 more with a validation photo ([script](../experiments/detector/shared_ground.py)).
+
+| Test photos | People | Found |
+|---|---|---|
+| All 101 | 337 | 91% |
+| **The 31 that share no ground with training or validation** | 169 | **86%** |
+
+The 31 are the fairer guide to how the detector would do somewhere it has never been. `lookout eval` also prints a score for "new places", the 38 test photos from places it never trained on. That is still too kind, because 21 of them show ground that was used to pick the model and the cut-off.
 
 ## 7. Why an agent should beat a sweep
-
-*(The design below is built and flying in simulation. The comparison at the end is still to be done.)*
 
 **A closer look is cheap, if you choose where.** Dropping from 50 m to 25 m, taking one photo and climbing back costs about $2 \times 25/3 + 2 \approx 19$ s, plus the flight there. A 50 m sweep of a generated area uses 437 s, leaving about 130 s: enough for up to six or seven closer looks. Covering the *whole* area at 25 m would take about 1,100 s, nearly two batteries. So the plan is to survey high with a low cut-off that keeps weak leads, then spend what is left on the best ones.
 
@@ -208,30 +211,34 @@ Other photos from some test locations are still in the training set, so test res
 \underbrace{\frac{P(\text{person} \mid \text{confirmed})}{P(\text{not} \mid \text{confirmed})}}_{\text{odds after}} = \underbrace{\frac{P(\text{person})}{P(\text{not})}}_{\text{odds before}} \times \underbrace{\frac{P(\text{confirmed} \mid \text{person})}{P(\text{confirmed} \mid \text{not})}}_{\text{strength of the evidence}}
 ```
 
-As an example, 36% of the 40 m sweep's reports over the real map are real people, which is odds of roughly 0.56. Suppose a close-up check confirms 90% of real people and wrongly confirms 10% of rocks. Those two rates are assumptions, not measurements. The odds become $0.56 \times 9 \approx 5$, so about **five in six** confirmed reports would be real. The price is the 10% of real people the check rejects, which is why rejected leads should be shown as "unlikely" and not deleted.
+As an example, 34% of the 40 m sweep's reports over the real map are real people, which is odds of roughly 0.5. Suppose a close-up check confirms 90% of real people and wrongly confirms 10% of rocks. Those two rates are assumptions, not measurements. The odds become $0.5 \times 9 = 4.5$, so about **four in five** confirmed reports would be real. The price is the 10% of real people the check rejects, which is why rejected leads should be shown as "unlikely" and not deleted.
 
-The second look only helps if it brings **new** evidence. Running the same detector on the same photo would repeat the same mistake. A lower altitude and a different kind of model make the errors less alike.
+A check only helps if it brings **new** evidence. Running the same detector on the same photo would repeat the same mistake. A lower altitude or a different kind of model makes the errors less alike. Lookout uses both: it can go lower, and it sends cut-outs of half-sure spots to Claude, which has learned from very different pictures.
+
+**How the second look does.** On the flood map, Claude called 80% of the cut-outs that show a real person a person, and about 7% of the cut-outs that show something else ([key](../experiments/judge/key.txt)). So "Claude says person" multiplies the odds by about $0.80 / 0.07 \approx 11$. That is strong evidence, but there are many more things than people. If one half-sure spot in ten is a person, the odds go from 1 to 9 up to 11 to 9, a little better than even.
 
 **Who decides what.**
 
 | Part | Question it answers | Idea behind it |
 |---|---|---|
-| Agent | What does this report mean, and can I trust it? | Probability of area (section 1) |
+| Commander (Claude) | What does this report mean, and can I trust it? | Probability of area (section 1) |
 | Search maths | Where is the next minute best spent? | Most finds per second (section 1) |
 | High-altitude model | Could anyone be here at all? | Water, roofs, trees or dry ground |
 | Low-altitude model | Is that a person? | Detection (sections 4 and 5) |
-| Closer look | Is this sighting real? | New evidence, Bayes' rule |
-| Rescue team | Do we send someone? | Responsibility stays with people |
+| Second look (Claude) | Is this half-sure spot a person? | New evidence, Bayes' rule |
+| Rescue team | Who has been rescued? Do we send someone? | Responsibility stays with people |
 
 A language model suits the first row because reports arrive as language: "they could see the big trees just south of them", "he wears an orange vest". It is a poor fit for arithmetic and safety, so ordinary code handles those.
 
-The agent doesn't plan the whole flight in advance. It works in a loop: read the news, decide, give orders, wait for more news. Meanwhile the drone keeps flying the best search it can work out by itself, so a slow or wrong answer costs some search time but never stops the mission.
+The agent doesn't plan the flight at all. It works in a loop: wait for news, read it, bring the record of who is missing and where they might be up to date, and wait again. Code turns that record into the map of section 1. Meanwhile the drone keeps flying the best search it can work out by itself, so a slow or wrong answer costs some search time but never stops the mission.
 
-**The claim to test:** on the same battery, with the same detector, the agent finds more people with fewer false alarms than the *best* sweep, not an average one. Comparing the sweep, the drone with fixed rules, and the drone with a language model in command will show which part earns its place. If the agent doesn't win, that is the result.
+**Does it hold?** The claim is that with the same battery and the same detector, reading the reports well gets the drone to more people. On the first seven of fifty test missions it does. The drone got a low photo of 15 of the 19 people a report had placed with Claude Sonnet reading, 9 with keyword rules, 5 with a small language model and 2 with nobody reading. Claude matched a script that knows what every report means, so better reading had nothing left to win there. What is left to win is in the seeing: the drone found 11 of all 26 missing people.
+
+Seven missions is a pilot, and a plain sweep has not flown them. The full table, with ranges, is in [`experiments/benchmark`](../experiments/benchmark/score.txt).
 
 ## 8. Why safety is not the agent's job
 
-A language model can be wrong, or talked into things. So the limits live in the drone, below anything that gives it orders. Before every action the simulator checks:
+A language model can be wrong, or talked into things. So the limits live in the drone, below anything the agent can reach. Before every action the simulator checks:
 
 ```math
 \text{battery after the action} \;\geq\; \underbrace{\frac{\text{distance home}}{10} + \frac{\text{altitude}}{3}}_{\text{getting back}} + \underbrace{30\ \text{s}}_{\text{reserve}}
@@ -239,13 +246,13 @@ A language model can be wrong, or talked into things. So the limits live in the 
 
 It also enforces the altitude limits and the edge of the search area. An action that breaks a rule is refused and changes nothing. The planner can make a bad plan, but not one that strands the drone.
 
-The agent reaches the drone only through a small set of tools on an MCP server, so there is no path around these checks. It also can't fly the drone by hand: it names a place, and the drone works out the route, around no-fly zones where there are any.
+The agent reaches the drone only through a small set of tools on an MCP server, so there is no path around these checks. None of those tools flies the drone: the agent names people and places, and the drone works out where to go and the route, around no-fly zones where there are any. It also cannot rule a place out on its own say-so: that needs a report as its source. And it cannot call a missing person safe unless the rescue team's own records show that person as rescued in the report it cites. How this is built is in [architecture.md](architecture.md).
 
 ## 9. What this does not show
 
 - **The world is simplified.** Flat ground, no wind, a level camera, and people who stay still.
-- **Painted people are not people.** Scenes over real maps use real ground but computer-made figures. They are lit to match the map, but the trained detector misses many of them. From 45 m it spots 27% of them in one photo, about the same whether they lie, sit or stand. Training on city photos made this worse while making it better on real photos of both kinds.
-- **The stand-in is not a detector.** Every sweep and mission result so far measures strategy only, unless it says the trained detector was used.
+- **Painted people are not people.** Scenes over real maps use real ground but computer-made figures. They are lit to match the map, and the detector spots them more often than real people there (section 1). Shown side by side, another AI model picked out the drawn person 70% of the time, mostly by the shadow.
+- **The stand-in is not a detector.** The sweep results in section 3 measure strategy only. The mission results use the trained detector.
 - **HERIDAL is one region and has gaps.** Its photos come from Mediterranean terrain, and at least one appears to contain someone unlabelled, which would count a correct detection as a false alarm. Snow, night and dense forest are untested.
 - **Shrinking a photo is not the same as climbing.** It copies the loss of pixels, but not haze, motion blur or a different angle.
 - **This is a research project, not rescue equipment.**

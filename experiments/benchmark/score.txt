@@ -2,7 +2,7 @@
 code: 35d1ddd07c65dd58
 
            mentioned, in     found  within  not mentioned,  false alarms     refused  failed  wrong    s a     $ a
-             a low photo     (2 m)     5 m  in a low photo      a flight       lines   steps   safe   step  flight
+             a low photo     (2 m)     5 m  in a low photo      a flight       lines   tries   safe   step  flight
 sonnet          15 of 19   11 of 26     12          1 of 7            5.0     7 of 75       0      0    3.5    0.22
 perfect         15 of 19   11 of 26     12          0 of 7            5.9     1 of 47       0      0    0.0    0.05
 rules            9 of 19    8 of 26      8          0 of 7            5.7     0 of 20       0      0    0.0    0.05
@@ -32,5 +32,14 @@ First commander minus second, a mission: mean and 90% range. Shown only if the r
     qwen - rules        -0.57  (-1.43 to +0.14)  not shown
     qwen - alone        +0.29  (+0.00 to +0.57)  not shown
     perfect - sonnet    +0.00  (+0.00 to +0.00)  not shown
+
+Added after the flights. The drone was left on its own after three steps without an answer on heldout-7004 (qwen). Without that:
+  sonnet    13 of 17 mentioned, in a low photo   10 of 22 found
+  perfect   13 of 17 mentioned, in a low photo   10 of 22 found
+  rules      9 of 17 mentioned, in a low photo    8 of 22 found
+  qwen       5 of 17 mentioned, in a low photo    4 of 22 found
+  alone      2 of 17 mentioned, in a low photo    2 of 22 found
+  sonnet - qwen, share of mentioned: +34.72%  (+13.89 to +58.33%)
+  sonnet - qwen, people found: +1.00  (+0.00 to +2.00)
 
 Claude cost $3.50 for all 36 flights.

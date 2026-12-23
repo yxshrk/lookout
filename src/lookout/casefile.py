@@ -14,7 +14,7 @@ rescue team's, not the agent's.
 A target can also name a part of its place to search first. The part belongs
 to the target and is not a place of its own, so changing it moves the search
 inside the place without adding a second target, and it needs a reason each
-time: a report, a sighting, or a visit to that place (architecture, section 15).
+time: a report, a sighting, or a visit to that place (docs/design-log.md, section 15).
 """
 
 from __future__ import annotations

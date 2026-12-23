@@ -31,7 +31,7 @@ STRENGTH = {"likely": 0.7, "possible": 0.4}  # how much of a person one report m
 CLEARED_KEEPS = 0.1  # of what a place had, once a report says it is empty: reports can be wrong
 PART_SHARE = 0.8  # of a target's share, what goes to the part of the place it names; the rest stays, as a part can be wrong
 # What looking at the same ground again brings in all, next to one look. Measured from 33 m with the trained
-# detector on 312 computer-made people (section 17 of docs/architecture.md): one photo spots 21% of them, two from
+# detector on 312 computer-made people (docs/design-log.md, section 17): one photo spots 21% of them, two from
 # shifted positions 27%, three 30%, four 32%. Nothing is assumed beyond four; on real people it is not measured.
 MORE_LOOKS = np.array([0.0, 1.0, 1.25, 1.39, 1.49])
 
