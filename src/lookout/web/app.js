@@ -9,6 +9,7 @@ const STATUS = {confirmed: "found", unsure: "unsure", open: "drone", rejected: "
 const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 const percent = v => `${Math.round(v * 100)}%`;
 
+const where = window.replay ?? {photos: "api/photos", ground: "api/ground"};  // a page of recorded flights has files instead (replay.py)
 let events = [], stream = null, ground = {}, photos = new Map(), colours = {};
 let now = 0, follow = true, playing = true, flying = false, rate = 4;
 let shown = 0, state = null;
@@ -308,7 +309,7 @@ const file = id => `${String(id).padStart(3, "0")}.jpg`;
 
 function photo(name, then) {
   let img = photos.get(name);
-  if (!img) { img = new Image(); img.src = `api/photos/${name}`; photos.set(name, img); }
+  if (!img) { img = new Image(); img.src = `${where.photos}/${name}`; photos.set(name, img); }
   if (img.complete && img.naturalWidth) then(img);
   else img.addEventListener("load", () => then(img), {once: true});
 }
@@ -385,7 +386,7 @@ function listen() {
   for (const which of ["map", "satellite"]) {
     const img = new Image(), mine = ground;
     img.onload = () => mine[which] = img;
-    img.src = `api/ground/${which}.jpg?${Date.now()}`;
+    img.src = `${where.ground}/${which}.jpg?${Date.now()}`;
   }
   setFlying(true);
   stream = new EventSource("api/events");

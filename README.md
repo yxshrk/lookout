@@ -228,6 +228,7 @@ src/lookout/
   judge.py         the second look: cut-outs of doubtful spots, judged by Claude
   heridal.py, visdrone.py, floodnet.py, evaluate.py    training data and scoring
   sim.py, scene.py, bigmap.py, figures.py    drone, battery, maps and drawn people
+  replay.py        recorded flights as a page of plain files
   scenarios.py, heldout.py, scoring.py       missions, how the test ones are made, what counts as found
   situations.py    the commander's own test set, without a flight
   live.py, web/    the live page
