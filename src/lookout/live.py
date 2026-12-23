@@ -61,7 +61,7 @@ class Flight:
         self.drone = Drone(scene, scenario.spec, scenario.camera, scenario.home, scenario.no_fly)
         self.onboard = Onboard(self.drone, models.low(chosen["low"], scene, scenario.seed), scenario.rules, self.emit,
                                models.high(chosen["high"]), missing=scenario.missing, judge=models.judge(chosen["judge"]))
-        self.onboard.case.confirms = scenario.rescues.__contains__  # the ground team knows whom it has rescued
+        self.onboard.case.confirms = scenario.rescued  # the ground team knows whom it has rescued
         self.planner = models.commander(chosen["commander"])
         if isinstance(self.planner, KeyReader):  # the perfect reader reads this mission's own key
             self.planner.key = scenario.key or {}

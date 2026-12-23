@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from lookout.scenarios import available, load
+from lookout.scenarios import available, in_records, load, rescue_records
 from lookout.sim import Drone
 
 ROOT = Path(__file__).parent.parent
@@ -88,3 +88,12 @@ def test_every_report_in_the_flood_missions_is_true_to_the_map(name):
         garden = boxes["round garden"]
         assert all(garden[0] <= people[i]["x"] <= garden[2] and 0 < garden[1] - people[i]["y"] < 60 for i in (2, 3))
         assert people[4]["x"] < min(p["x"] for p in people[:4]) and chart["home"][0] > 1500  # the far end from the base
+
+
+def test_the_ground_teams_records_say_who_was_rescued_and_how_many():
+    records = rescue_records(json.loads((ROOT / "missions/canoas-rooftops.json").read_text()))
+    (report, record), = records.items()
+    assert record == ("family", 3) and in_records(records, report, "Family of three from the flats", 3)
+    assert not in_records(records, report, "couple", 2) and not in_records(records, report + 1, "family", 3)
+    assert not in_records(records, report, "family and couple", 5)
+    assert not in_records({1: ("mother and son", 2)}, 1, "fisherman's son", 1)

@@ -191,9 +191,10 @@ class Casefile:
         self._reasons: dict[tuple[str, str, str], set[str]] = {}  # (person, place, source) -> what has chosen its part
         self._ground: list[GroundReading] = []
         self._cleared: list[Cleared] = []
-        # Only the ground team can close a case. `confirms` says whether their records show a report's rescue as real;
-        # every call the agent makes is kept, confirmed or not: (person, source, confirmed).
-        self.confirms: Callable[[int], bool] = lambda report: False
+        # Only the ground team can close a case. `confirms` says whether their records show this very person, and this
+        # many of them, rescued in a report; every call the agent makes is kept, confirmed or not: (person, source, confirmed).
+        self.confirms: Callable[[int, str, int], bool] = lambda report, person, how_many: False
+        self._closed_by: dict[str, str] = {}  # report -> whose case it closed: one rescue closes one case
         self.safe_calls: list[tuple[str, str, bool]] = []
 
     def add_report(self, number: int, sender: str, text: str) -> None:
@@ -284,7 +285,7 @@ class Casefile:
                 refused.append(f"Change to {change.person!r} refused: {problem}")
             elif change.status == "safe" and not self._confirmed(change):
                 refused.append(f"{change.person!r} stays missing: only the ground team can close a case, and their records "
-                               f"do not show a rescue in report {source_key(change.source)}. The search goes on.")
+                               f"do not show all {self._how_many(change)} rescued in report {source_key(change.source)}. The search goes on.")
                 if change.how_many is not None or change.wears:
                     self._people.append(change.model_copy(update={"status": None, "person": change.person.strip(),
                                                                   "source": source_key(change.source)}))
@@ -365,11 +366,16 @@ class Casefile:
     def _known(self, key: str) -> bool:
         return key in self.sightings or (key.isdigit() and int(key) in self.reports)
 
+    def _how_many(self, change: PersonChange) -> int:
+        old = next((p for p in self.people if p.name.lower() == change.person.strip().lower()), None)
+        return change.how_many or (old.how_many if old else 1)
+
     def _confirmed(self, change: PersonChange) -> bool:
         """The ground team's answer to a call that somebody is safe, which is kept."""
-        key = source_key(change.source)
-        confirmed = key.isdigit() and self.confirms(int(key))
-        self.safe_calls.append((change.person.strip(), key, confirmed))
+        key, who = source_key(change.source), change.person.strip()
+        confirmed = (key.isdigit() and self.confirms(int(key), who, self._how_many(change))
+                     and self._closed_by.setdefault(key, who.lower()) == who.lower())
+        self.safe_calls.append((who, key, confirmed))
         return confirmed
 
     def _source_problem(self, text: str, only_a_report_can: str | None = None) -> str | None:

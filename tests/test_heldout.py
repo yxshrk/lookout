@@ -1,6 +1,7 @@
 """The held-out missions: made by code, frozen before any flight, fair, and with a key that the case file takes whole."""
 
 import json
+from functools import partial
 from pathlib import Path
 
 import pytest
@@ -8,6 +9,7 @@ import pytest
 from lookout import heldout
 from lookout.casefile import Casefile, answer_for, place_names
 from lookout.planners import KeyReader
+from lookout.scenarios import in_records, rescue_records
 
 ROOT = Path(__file__).parent.parent
 SET = ROOT / "missions" / "heldout"
@@ -33,7 +35,7 @@ def test_the_set_comes_from_the_seeds_and_every_mission_is_fair():
 def read_with_the_key(mission: dict) -> tuple[Casefile, list[str]]:
     """Every report in order, answered by the perfect reader through the same form and checks a model gets."""
     case = Casefile(mission["missing"], place_names(p["name"] for p in CHART["places"]))
-    case.confirms = {i for i, r in enumerate(mission["reports"], 1) if r.get("rescue")}.__contains__
+    case.confirms = partial(in_records, rescue_records(mission))
     reader = KeyReader({0: mission["brief_key"], **{i: r["key"] for i, r in enumerate(mission["reports"], 1)}})
     case.add_report(0, "Brief", mission["brief"])
     refused = []

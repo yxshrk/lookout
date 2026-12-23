@@ -23,7 +23,7 @@ def case(headcount: int = 5) -> Casefile:
     c.add_report(0, "brief", "Five people are missing.")
     c.add_report(1, "Teacher", "The boys are at the white building.")
     c.add_report(2, "Rescue base", "The boys are safe.")
-    c.confirms = {2}.__contains__  # the team's records show this rescue
+    c.confirms = lambda report, person, how_many: (report, person) == (2, "brothers")  # the team's records show this rescue
     c.add_sighting("S1")
     return c
 
@@ -285,4 +285,17 @@ def test_only_the_ground_team_closes_a_case_and_every_call_is_kept():
     assert "stays missing" in refused[0] and c.people[0].status == "missing"  # the search goes on
     assert c.apply(answer(people=[person("brothers", status="safe", source="2")])) == [] and c.people[0].status == "safe"
     assert c.safe_calls == [("brothers", "3", False), ("brothers", "2", True)]
+
+
+def test_a_rescue_closes_only_the_case_of_the_people_it_is_about():
+    c = case(headcount=7)
+    c.confirms = lambda report, person, how_many: report == 2 and "family" in person.lower() and how_many <= 3
+    assert c.apply(answer(people=[person("family from the flats", 3), person("couple", 2), person("other family", 1)])) == []
+    refused = c.apply(answer(people=[person("couple", status="safe", source="2")]))
+    assert "'couple' stays missing" in refused[0]  # a real rescue, but of somebody else
+    assert "all 4 rescued" in c.apply(answer(people=[person("family from the flats", 4, status="safe", source="2")]))[0]
+    assert c.apply(answer(people=[person("family from the flats", 3, status="safe", source="2")])) == []
+    assert len(c.apply(answer(people=[person("other family", status="safe", source="2")]))) == 1  # already used
+    assert c.apply(answer(people=[person("Family from the flats", status="safe", source="2")])) == []  # the same people again
+    assert {p.name: p.status for p in c.people} == {"family from the flats": "safe", "couple": "missing", "other family": "missing"}
 

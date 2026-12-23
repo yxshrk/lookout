@@ -46,7 +46,7 @@ class Situation:
         """The record as it was before the step, and the step. A fresh copy each time, since answers change it."""
         raw = self.raw
         case = Casefile(raw["headcount"], place_names(p.name for p in self.places))
-        case.confirms = lambda report: True  # here the agent's own call is what is scored, so the ground team lets it stand
+        case.confirms = lambda report, person, how_many: True  # here the agent's own call is what is scored, so the ground team lets it stand
         for number, sender, text in raw["reports"]:
             case.add_report(number, sender, text)
         sightings = [Sighting(s["name"], s["words"], s.get("likely", {})) for s in raw.get("sightings", ())]

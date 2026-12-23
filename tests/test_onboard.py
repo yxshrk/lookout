@@ -1,6 +1,7 @@
 """What the drone does by itself: looking from high up, going down, closer looks and getting home."""
 
 import math
+from concurrent.futures import wait
 
 import numpy as np
 import pytest
@@ -215,7 +216,7 @@ def test_safe_people_and_cleared_places_leave_the_search():
     say(onboard, "barn", who="brothers", how_many=2)
     assert onboard.map.weight.sum() == pytest.approx(3) and onboard.map.summary(FAR["barn"])["expected"] > 1.4
     onboard.case.add_report(2, "Boat crew", "We have the brothers.")
-    onboard.case.confirms = {2}.__contains__  # the team knows its boat crew picked them up
+    onboard.case.confirms = lambda report, person, how_many: report == 2  # the team knows its boat crew picked them up
     onboard.update(nothing().model_copy(update={"people": [PersonChange(person="brothers", how_many=None, wears=[], status="safe", source="2")]}))
     assert onboard.map.weight.sum() == pytest.approx(1) and [g.name for g in onboard.map.groups] == ["others"]
     onboard.update(nothing().model_copy(update={"retract": ["2"]}))  # they were somebody else's children
@@ -386,6 +387,7 @@ def judged(judge, score=0.35, battery=300):
     onboard = Onboard(Drone(scene, DroneSpec(battery_s=battery)), detector, emit=lambda kind, **d: events.append((kind, d)), judge=judge)
     while not onboard.drone.landed or onboard.judging:
         onboard.step()
+        wait([call.verdicts for call in onboard.calls])  # every verdict is in before the next photo, however busy the computer
     return onboard, events, detector
 
 
