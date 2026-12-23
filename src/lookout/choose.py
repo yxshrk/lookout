@@ -248,9 +248,3 @@ class Chooser:
     def is_surveyed(self, box: Box) -> bool:
         x, y = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
         return any(x0 <= x <= x1 and y0 <= y <= y1 for x0, y0, x1, y1 in self.surveyed)
-
-    def wide_route(self, box: Box, most: int = 4) -> list[Point]:
-        """Where to take wide photos so that they show the whole place."""
-        spots = lawnmower(box[2] - box[0], box[3] - box[1], self.drone.camera.footprint(self.wide_m), 0.0)
-        spots = [(box[0] + x, box[1] + y) for x, y in spots]
-        return [p for p in spots if not self.drone.banned(*p)][:most]

@@ -1,13 +1,12 @@
 """Person detectors: anything that turns a Frame into scored boxes.
 
-The trained detector comes in a later milestone. Until then,
-SimulatedDetector stands in for it so search strategies can be compared
-now. It reads the ground truth and misbehaves the way small-object
-detectors do: people a few pixels tall are usually missed, people under
-canopy are harder, person-sized decoys sometimes fire, and the background
-produces occasional low-scoring false alarms. Its numbers say how well a
-strategy searches given a detector like this; they say nothing about how
-good a real detector is.
+The trained detector is in detector.py. SimulatedDetector stands in for it
+in tests and plain sweeps, where running a real model would be slow. It reads
+the ground truth and misbehaves the way small-object detectors do: people a
+few pixels tall are usually missed, people under canopy are harder,
+person-sized decoys sometimes fire, and the background produces occasional
+low-scoring false alarms. Its numbers say how well a strategy searches given a
+detector like this; they say nothing about how good a real detector is.
 """
 
 from __future__ import annotations
