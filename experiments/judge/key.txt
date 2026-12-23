@@ -1,0 +1,4 @@
+93 spots Sonnet ever called a person: Fable says 68 are, 21 are not, 4 cannot tell. The same answer to 5 of 5 repeats.
+  from 0.20: called a person 28 of about 385 cut-outs of other things (7.3%), and 126 of 158 cut-outs of real people (80%)
+  from 0.30: called a person 12 of about 141 cut-outs of other things (8.5%), and 66 of 87 cut-outs of real people (76%)
+  from 0.40: called a person 4 of about 55 cut-outs of other things (7.3%), and 39 of 51 cut-outs of real people (76%)

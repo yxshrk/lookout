@@ -1,0 +1,677 @@
+{
+ "1": {
+  "stratum": "D",
+  "x0": 1300.0,
+  "y0": 460.0,
+  "cells": []
+ },
+ "2": {
+  "stratum": "R",
+  "x0": 100.0,
+  "y0": 520.0,
+  "cells": []
+ },
+ "3": {
+  "stratum": "D",
+  "x0": 220.0,
+  "y0": 320.0,
+  "cells": []
+ },
+ "4": {
+  "stratum": "D",
+  "x0": 1600.0,
+  "y0": 500.0,
+  "cells": []
+ },
+ "5": {
+  "stratum": "R",
+  "x0": 1660.0,
+  "y0": 200.0,
+  "cells": []
+ },
+ "6": {
+  "stratum": "D",
+  "x0": 1880.0,
+  "y0": 880.0,
+  "cells": [
+   {
+    "cell": "D1",
+    "people": 1,
+    "doing": "walking along the muddy street"
+   }
+  ]
+ },
+ "8": {
+  "stratum": "R",
+  "x0": 660.0,
+  "y0": 200.0,
+  "cells": []
+ },
+ "7": {
+  "stratum": "D",
+  "x0": 1080.0,
+  "y0": 500.0,
+  "cells": []
+ },
+ "9": {
+  "stratum": "D",
+  "x0": 1260.0,
+  "y0": 940.0,
+  "cells": []
+ },
+ "11": {
+  "stratum": "R",
+  "x0": 1140.0,
+  "y0": 140.0,
+  "cells": [
+   {
+    "cell": "B3",
+    "people": 1,
+    "doing": "wading through floodwater, leaving a wake"
+   }
+  ]
+ },
+ "10": {
+  "stratum": "D",
+  "x0": 420.0,
+  "y0": 1080.0,
+  "cells": [
+   {
+    "cell": "C1",
+    "people": 1,
+    "doing": "sitting in boat at stern, red item"
+   },
+   {
+    "cell": "D2",
+    "people": 1,
+    "doing": "wading at bow of boat, pushing it"
+   }
+  ]
+ },
+ "0": {
+  "stratum": "D",
+  "x0": 1380.0,
+  "y0": 1180.0,
+  "cells": [
+   {
+    "cell": "A3",
+    "people": 1,
+    "doing": "walking on the road at the left edge, long shadow"
+   }
+  ]
+ },
+ "15": {
+  "stratum": "D",
+  "x0": 1940.0,
+  "y0": 1080.0,
+  "cells": [
+   {
+    "cell": "B2",
+    "people": 2,
+    "doing": "crouching in narrow alley beside wall"
+   }
+  ]
+ },
+ "12": {
+  "stratum": "D",
+  "x0": 1880.0,
+  "y0": 960.0,
+  "cells": [
+   {
+    "cell": "A3",
+    "people": 1,
+    "doing": "standing on the muddy street, dark clothing"
+   },
+   {
+    "cell": "B3",
+    "people": 2,
+    "doing": "walking along the muddy street"
+   }
+  ]
+ },
+ "16": {
+  "stratum": "D",
+  "x0": 1360.0,
+  "y0": 440.0,
+  "cells": []
+ },
+ "18": {
+  "stratum": "D",
+  "x0": 540.0,
+  "y0": 60.0,
+  "cells": []
+ },
+ "17": {
+  "stratum": "R",
+  "x0": 1000.0,
+  "y0": 460.0,
+  "cells": []
+ },
+ "19": {
+  "stratum": "D",
+  "x0": 320.0,
+  "y0": 1120.0,
+  "cells": []
+ },
+ "20": {
+  "stratum": "R",
+  "x0": 300.0,
+  "y0": 800.0,
+  "cells": []
+ },
+ "21": {
+  "stratum": "D",
+  "x0": 880.0,
+  "y0": 80.0,
+  "cells": []
+ },
+ "22": {
+  "stratum": "D",
+  "x0": 1640.0,
+  "y0": 700.0,
+  "cells": []
+ },
+ "13": {
+  "stratum": "D",
+  "x0": 1640.0,
+  "y0": 740.0,
+  "cells": [
+   {
+    "cell": "A2",
+    "people": 1,
+    "doing": "possibly crouching beside a large white sack at the sand pile (uncertain)"
+   }
+  ]
+ },
+ "23": {
+  "stratum": "R",
+  "x0": 1020.0,
+  "y0": 880.0,
+  "cells": []
+ },
+ "14": {
+  "stratum": "R",
+  "x0": 1600.0,
+  "y0": 380.0,
+  "cells": [
+   {
+    "cell": "B1",
+    "people": 1,
+    "doing": "standing on the rooftop near the top edge; uncertain, the head may fall just outside the square"
+   }
+  ]
+ },
+ "24": {
+  "stratum": "D",
+  "x0": 780.0,
+  "y0": 500.0,
+  "cells": []
+ },
+ "27": {
+  "stratum": "D",
+  "x0": 1620.0,
+  "y0": 500.0,
+  "cells": []
+ },
+ "26": {
+  "stratum": "R",
+  "x0": 600.0,
+  "y0": 520.0,
+  "cells": []
+ },
+ "25": {
+  "stratum": "D",
+  "x0": 640.0,
+  "y0": 820.0,
+  "cells": [
+   {
+    "cell": "C2",
+    "people": 1,
+    "doing": "sitting or crouching on the roof"
+   }
+  ]
+ },
+ "30": {
+  "stratum": "D",
+  "x0": 1620.0,
+  "y0": 820.0,
+  "cells": []
+ },
+ "29": {
+  "stratum": "R",
+  "x0": 960.0,
+  "y0": 220.0,
+  "cells": []
+ },
+ "28": {
+  "stratum": "D",
+  "x0": 1900.0,
+  "y0": 160.0,
+  "cells": []
+ },
+ "31": {
+  "stratum": "D",
+  "x0": 1860.0,
+  "y0": 820.0,
+  "cells": []
+ },
+ "34": {
+  "stratum": "D",
+  "x0": 140.0,
+  "y0": 300.0,
+  "cells": []
+ },
+ "32": {
+  "stratum": "R",
+  "x0": 1600.0,
+  "y0": 580.0,
+  "cells": []
+ },
+ "35": {
+  "stratum": "R",
+  "x0": 1600.0,
+  "y0": 1160.0,
+  "cells": [
+   {
+    "cell": "A4",
+    "people": 1,
+    "doing": "crouching or sitting on the roof"
+   }
+  ]
+ },
+ "33": {
+  "stratum": "D",
+  "x0": 560.0,
+  "y0": 700.0,
+  "cells": [
+   {
+    "cell": "D1",
+    "people": 1,
+    "doing": "standing or wading in floodwater beside debris pile, dark clothes, long shadow"
+   }
+  ]
+ },
+ "37": {
+  "stratum": "D",
+  "x0": 1220.0,
+  "y0": 500.0,
+  "cells": []
+ },
+ "36": {
+  "stratum": "D",
+  "x0": 1400.0,
+  "y0": 620.0,
+  "cells": []
+ },
+ "39": {
+  "stratum": "D",
+  "x0": 320.0,
+  "y0": 1240.0,
+  "cells": [
+   {
+    "cell": "D1",
+    "people": 1,
+    "doing": "standing at road edge near curb"
+   }
+  ]
+ },
+ "38": {
+  "stratum": "R",
+  "x0": 380.0,
+  "y0": 1240.0,
+  "cells": [
+   {
+    "cell": "C3",
+    "people": 1,
+    "doing": "standing on the pavement near the kerb"
+   }
+  ]
+ },
+ "40": {
+  "stratum": "D",
+  "x0": 1160.0,
+  "y0": 240.0,
+  "cells": []
+ },
+ "42": {
+  "stratum": "D",
+  "x0": 2000.0,
+  "y0": 500.0,
+  "cells": []
+ },
+ "43": {
+  "stratum": "D",
+  "x0": 1560.0,
+  "y0": 260.0,
+  "cells": []
+ },
+ "44": {
+  "stratum": "R",
+  "x0": 1040.0,
+  "y0": 660.0,
+  "cells": []
+ },
+ "45": {
+  "stratum": "D",
+  "x0": 1280.0,
+  "y0": 1220.0,
+  "cells": [
+   {
+    "cell": "D3",
+    "people": 1,
+    "doing": "crouching on rooftop slab among debris"
+   }
+  ]
+ },
+ "41": {
+  "stratum": "R",
+  "x0": 1800.0,
+  "y0": 180.0,
+  "cells": [
+   {
+    "cell": "B3",
+    "people": 1,
+    "doing": "sitting in a small boat"
+   },
+   {
+    "cell": "C3",
+    "people": 1,
+    "doing": "wading beside the boat's bow, pulling it"
+   },
+   {
+    "cell": "A4",
+    "people": 2,
+    "doing": "one wading in floodwater, one at a boat on the bottom edge"
+   },
+   {
+    "cell": "A3",
+    "people": 1,
+    "doing": "wading in deep water, only head visible"
+   }
+  ]
+ },
+ "47": {
+  "stratum": "R",
+  "x0": 220.0,
+  "y0": 440.0,
+  "cells": []
+ },
+ "46": {
+  "stratum": "D",
+  "x0": 1300.0,
+  "y0": 420.0,
+  "cells": [
+   {
+    "cell": "D4",
+    "people": 1,
+    "doing": "crouching at roof edge, dark clothes (uncertain)"
+   }
+  ]
+ },
+ "49": {
+  "stratum": "D",
+  "x0": 1340.0,
+  "y0": 860.0,
+  "cells": []
+ },
+ "50": {
+  "stratum": "R",
+  "x0": 80.0,
+  "y0": 560.0,
+  "cells": []
+ },
+ "48": {
+  "stratum": "D",
+  "x0": 1280.0,
+  "y0": 880.0,
+  "cells": []
+ },
+ "51": {
+  "stratum": "D",
+  "x0": 1780.0,
+  "y0": 1080.0,
+  "cells": []
+ },
+ "52": {
+  "stratum": "D",
+  "x0": 1600.0,
+  "y0": 880.0,
+  "cells": []
+ },
+ "54": {
+  "stratum": "D",
+  "x0": 520.0,
+  "y0": 520.0,
+  "cells": []
+ },
+ "55": {
+  "stratum": "D",
+  "x0": 680.0,
+  "y0": 580.0,
+  "cells": []
+ },
+ "53": {
+  "stratum": "R",
+  "x0": 1300.0,
+  "y0": 700.0,
+  "cells": []
+ },
+ "56": {
+  "stratum": "R",
+  "x0": 120.0,
+  "y0": 580.0,
+  "cells": []
+ },
+ "57": {
+  "stratum": "D",
+  "x0": 460.0,
+  "y0": 280.0,
+  "cells": []
+ },
+ "58": {
+  "stratum": "D",
+  "x0": 1460.0,
+  "y0": 260.0,
+  "cells": []
+ },
+ "59": {
+  "stratum": "R",
+  "x0": 460.0,
+  "y0": 520.0,
+  "cells": []
+ },
+ "61": {
+  "stratum": "D",
+  "x0": 1300.0,
+  "y0": 400.0,
+  "cells": []
+ },
+ "60": {
+  "stratum": "D",
+  "x0": 1940.0,
+  "y0": 1220.0,
+  "cells": []
+ },
+ "62": {
+  "stratum": "R",
+  "x0": 1140.0,
+  "y0": 800.0,
+  "cells": []
+ },
+ "65": {
+  "stratum": "R",
+  "x0": 1540.0,
+  "y0": 1240.0,
+  "cells": []
+ },
+ "66": {
+  "stratum": "D",
+  "x0": 1100.0,
+  "y0": 180.0,
+  "cells": []
+ },
+ "64": {
+  "stratum": "D",
+  "x0": 1580.0,
+  "y0": 940.0,
+  "cells": [
+   {
+    "cell": "C4",
+    "people": 1,
+    "doing": "standing by gate in red top"
+   },
+   {
+    "cell": "D3",
+    "people": 2,
+    "doing": "standing by pile of belongings on sidewalk"
+   },
+   {
+    "cell": "D4",
+    "people": 1,
+    "doing": "standing on sidewalk near debris pile"
+   }
+  ]
+ },
+ "67": {
+  "stratum": "D",
+  "x0": 1320.0,
+  "y0": 540.0,
+  "cells": []
+ },
+ "68": {
+  "stratum": "R",
+  "x0": 140.0,
+  "y0": 440.0,
+  "cells": []
+ },
+ "69": {
+  "stratum": "D",
+  "x0": 240.0,
+  "y0": 760.0,
+  "cells": []
+ },
+ "70": {
+  "stratum": "D",
+  "x0": 280.0,
+  "y0": 900.0,
+  "cells": []
+ },
+ "71": {
+  "stratum": "R",
+  "x0": 560.0,
+  "y0": 100.0,
+  "cells": []
+ },
+ "63": {
+  "stratum": "D",
+  "x0": 1480.0,
+  "y0": 1040.0,
+  "cells": [
+   {
+    "cell": "B4",
+    "people": 1,
+    "doing": "crouching among debris on damaged roof"
+   },
+   {
+    "cell": "C4",
+    "people": 1,
+    "doing": "standing on damaged roof by debris"
+   }
+  ]
+ },
+ "72": {
+  "stratum": "D",
+  "x0": 1320.0,
+  "y0": 360.0,
+  "cells": []
+ },
+ "74": {
+  "stratum": "R",
+  "x0": 80.0,
+  "y0": 440.0,
+  "cells": []
+ },
+ "73": {
+  "stratum": "D",
+  "x0": 1920.0,
+  "y0": 1020.0,
+  "cells": []
+ },
+ "75": {
+  "stratum": "D",
+  "x0": 400.0,
+  "y0": 580.0,
+  "cells": []
+ },
+ "78": {
+  "stratum": "D",
+  "x0": 2020.0,
+  "y0": 520.0,
+  "cells": []
+ },
+ "79": {
+  "stratum": "D",
+  "x0": 800.0,
+  "y0": 80.0,
+  "cells": [
+   {
+    "cell": "C4",
+    "people": 2,
+    "doing": "walking along the muddy dirt road"
+   }
+  ]
+ },
+ "76": {
+  "stratum": "D",
+  "x0": 1880.0,
+  "y0": 980.0,
+  "cells": [
+   {
+    "cell": "A3",
+    "people": 1,
+    "doing": "standing in debris-strewn yard, blue top"
+   }
+  ]
+ },
+ "80": {
+  "stratum": "R",
+  "x0": 80.0,
+  "y0": 720.0,
+  "cells": []
+ },
+ "81": {
+  "stratum": "D",
+  "x0": 920.0,
+  "y0": 300.0,
+  "cells": []
+ },
+ "82": {
+  "stratum": "D",
+  "x0": 700.0,
+  "y0": 940.0,
+  "cells": []
+ },
+ "83": {
+  "stratum": "R",
+  "x0": 1800.0,
+  "y0": 980.0,
+  "cells": []
+ },
+ "77": {
+  "stratum": "R",
+  "x0": 420.0,
+  "y0": 760.0,
+  "cells": [
+   {
+    "cell": "A2",
+    "people": 1,
+    "doing": "possibly lying or crouching on roof, uncertain (could be a dog)"
+   },
+   {
+    "cell": "B2",
+    "people": 1,
+    "doing": "possibly sitting on roof among belongings, uncertain"
+   }
+  ]
+ }
+}

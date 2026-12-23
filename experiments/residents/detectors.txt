@@ -1,0 +1,20 @@
+35 people counted in 84 squares. In one photo: share spotted (people), and boxes on things that are not people.
+p: sign test against the version that flies, on the people only one of the two spotted.
+
+Boxes Fable called a person
+  same number of boxes published   0.504   33 m  20% ( 5)   1 wrong p=1.00   45 m   2% ( 1)   1 wrong p=1.00   60 m   2% ( 1)   1 wrong p=1.00
+  same number of boxes countryside 0.835   33 m  11% ( 4)   3 wrong p=1.00   45 m   7% ( 2)   4 wrong p=1.00   60 m   0% ( 0)   0 wrong p=0.50
+  same number of boxes final       0.621   33 m  11% ( 4)   0 wrong          45 m   4% ( 2)   0 wrong          60 m   4% ( 2)   0 wrong
+  same number of boxes overnight   0.580   33 m  11% ( 4)   0 wrong p=1.00   45 m   0% ( 0)   0 wrong p=0.50   60 m   4% ( 2)   0 wrong
+  own cut-off          countryside 0.400   33 m  39% (14)  52 wrong p=0.00   45 m  43% (15)  72 wrong p=0.00   60 m  37% (13)  61 wrong p=0.00
+  own cut-off          final       0.620   33 m  11% ( 4)   0 wrong          45 m   4% ( 2)   0 wrong          60 m   4% ( 2)   0 wrong
+  own cut-off          overnight   0.629   33 m   7% ( 3)   0 wrong p=1.00   45 m   0% ( 0)   0 wrong p=0.50   60 m   4% ( 2)   0 wrong
+
+Counting cannot tell as a person
+  same number of boxes published   0.504   33 m  20% ( 5)   1 wrong p=1.00   45 m   2% ( 1)   1 wrong p=0.38   60 m   2% ( 1)   1 wrong p=1.00
+  same number of boxes countryside 0.835   33 m  11% ( 4)   3 wrong p=0.69   45 m   7% ( 2)   4 wrong p=0.62   60 m   0% ( 0)   0 wrong p=0.50
+  same number of boxes final       0.621   33 m  15% ( 6)   0 wrong          45 m   9% ( 4)   0 wrong          60 m   4% ( 2)   0 wrong
+  same number of boxes overnight   0.580   33 m  15% ( 6)   0 wrong p=1.00   45 m   4% ( 2)   0 wrong p=0.50   60 m   4% ( 2)   0 wrong
+  own cut-off          countryside 0.400   33 m  48% (18)  52 wrong p=0.00   45 m  57% (20)  72 wrong p=0.00   60 m  41% (15)  61 wrong p=0.00
+  own cut-off          final       0.620   33 m  15% ( 6)   0 wrong          45 m   9% ( 4)   0 wrong          60 m   4% ( 2)   0 wrong
+  own cut-off          overnight   0.629   33 m  11% ( 5)   0 wrong p=1.00   45 m   4% ( 2)   0 wrong p=0.50   60 m   4% ( 2)   0 wrong

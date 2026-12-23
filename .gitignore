@@ -7,3 +7,6 @@ data/
 .DS_Store
 .venv-agent/
 .claude/
+# pictures the experiments make again: they show real people
+experiments/**/*.jpg
+experiments/**/*.png

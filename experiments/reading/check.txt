@@ -1,0 +1,5 @@
+90 answers to 30 calls
+  the person is in a place the agent named:       67%
+  the person is within 25 m of the ground named:  70%
+  a part of the place was named:                  38%
+  when the place was right, so was the part:      85% of 26
