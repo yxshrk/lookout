@@ -298,6 +298,18 @@ def test_a_closed_case_keeps_the_size_that_was_confirmed():
     assert c.others == 3 and c.people[0].how_many == 2  # taking report 3 back does not make four people safe
 
 
+def test_a_rescued_group_does_not_grow_when_a_report_between_is_taken_back():
+    c = case(headcount=5)
+    c.confirms = lambda report, person, how_many: how_many <= 2
+    c.add_report(3, "Neighbour", "One of the brothers is still out there, so it is not over.")
+    c.apply(answer(people=[person("brothers", 2)]))
+    assert c.apply(answer(people=[person("brothers", status="safe", source="2")])) == []
+    c.apply(answer(people=[person("brothers", status="missing", source="3")]))
+    c.apply(answer(people=[person("brothers", 4, source="0")]))
+    c.apply(answer(retract=["3"]))  # nothing reopened the case now, so the four were never confirmed
+    assert c.people[0].status == "safe" and c.people[0].how_many == 2 and c.others == 3
+
+
 def test_a_rescue_closes_only_the_case_of_the_people_it_is_about():
     c = case(headcount=7)
     c.confirms = lambda report, person, how_many: report == 2 and "family" in person.lower() and how_many <= 3

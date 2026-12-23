@@ -224,8 +224,10 @@ class Casefile:
                 people[key] = Person(change.person, change.how_many or 1, tuple(change.wears), change.status or "missing")
             elif key in people and stands:
                 old = people[key]
-                people[key] = Person(old.name, change.how_many or old.how_many, tuple(change.wears) or old.wears,
-                                     change.status or old.status)
+                size = change.how_many or old.how_many
+                if old.status == "safe" and change.status != "missing":
+                    size = min(size, old.how_many)  # whichever reports are taken back, a rescued group never grows
+                people[key] = Person(old.name, size, tuple(change.wears) or old.wears, change.status or old.status)
         return list(people.values())
 
     @property
