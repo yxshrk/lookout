@@ -96,9 +96,10 @@ In the mission "Canoas: conflicting reports", for example, a resident is certain
 
 The commander is one agent: a [LangGraph](https://github.com/langchain-ai/langgraph) loop that reaches the search through an [MCP](https://modelcontextprotocol.io) server with three tools. It can wait for news, update the search, and look up the team's guidance notes before take-off. Each step is one call to the model, and the answer is a form.
 
-- **[How it is built](docs/architecture.md)** has the map, the messages, the arithmetic and the rules.
+- **[How it works inside](docs/architecture.md)** has the map, the messages, the arithmetic and the rules.
 - **[The theory behind it](docs/theory.md)** covers search theory, camera geometry, the detector and measuring.
-- **[The design log](docs/design-log.md)** shows how it got here: what was tried, the pass marks set beforehand, and what failed.
+- **[How it was built](docs/development.md)** tells the story in six stages, from the first simulator to the benchmark.
+- **[The design log](docs/design-log.md)** is the full record: what was tried, the pass marks set beforehand, and what failed.
 
 ## Try it
 
@@ -234,6 +235,6 @@ src/lookout/
   live.py, web/    the live page
 evals/             37 written situations with fixed answers, for testing a commander
 experiments/       the script and the record behind every number above
-docs/              how it is built, the theory, and the design log
+docs/              how it works inside, the theory, how it was built, and the design log
 tests/
 ```
