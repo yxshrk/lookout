@@ -4,10 +4,11 @@ The drone looks at the ground in two ways. It flies long hops high up, and on
 arrival takes one wide photo, which the high-altitude model (scout.py) turns
 into what covers the ground: water, buildings, trees, dry ground. Then it goes
 down, and the low-altitude model (detect.py) looks for people in each photo. A
-fixed rule acts on the result: ignore a low score, report a high one, and go
-lower still for anything in between. The safety rules keep enough battery to
-get home. With a judge set (judge.py), spots the detector was unsure of are cut
-out and sent for a second look; the drone does not wait for the verdict.
+fixed rule acts on the result: ignore a low score, report a high one, and take
+a closer look at anything in between, unless the photo was already taken from
+as low as closer looks go. The safety rules keep enough battery to get home.
+With a judge set (judge.py), spots the detector was unsure of are cut out and
+sent for a second look; the drone does not wait for the verdict.
 
 None of this waits for the agent. The agent (agent.py) reads the reports and
 writes who is missing and where they might be (casefile.py). That changes the
@@ -575,12 +576,6 @@ class Onboard:
         places = self.choose.places
         return min(places, key=lambda n: (away(places[n]), (places[n][2] - places[n][0]) * (places[n][3] - places[n][1])), default="")
 
-    def describe(self, lead: Lead) -> str:
-        """Where someone is and what they look like, in words a report could be matched with."""
-        cover = self.map.cover_at(lead.x, lead.y)
-        return ", ".join(filter(None, (f"at ({lead.x:.0f}, {lead.y:.0f})", self.where(lead.x, lead.y),
-                                       cover and f"on {cover}", lead.wearing and f"wearing {lead.wearing}")))
-
     def _tell(self, lead: Lead) -> None:
         self.emit("lead", id=lead.id, x=lead.x, y=lead.y, score=lead.score, status=lead.status, note=lead.note,
                   photo=lead.photo_id, wearing=lead.wearing, where=self.where(lead.x, lead.y))
@@ -597,19 +592,6 @@ class Onboard:
 
     def reported(self) -> list[Lead]:
         return [v for v in self.leads if v.status in ("confirmed", "unsure")]
-
-    def doing(self) -> str:
-        if self.drone.landed:
-            return "landed"
-        if self.homeward:
-            return f"flying home: {self.homeward}"
-        if self._stop and self._stop.why == "check":
-            return "taking a closer look at a possible person"
-        if self.task:
-            t = self.task
-            what = "photographing from high up" if t.wide else "searching"
-            return f"{what}: {self.label(t.name)}, {t.taken} of {t.photos} photos taken"
-        return "choosing where to go next"
 
     def where(self, x: float, y: float) -> str:
         """The named place a point is in, or the nearest one."""

@@ -121,7 +121,7 @@ than are missing is refused.
    | Score | What happens |
    |---|---|
    | over 0.70 | A person seen. It goes to the rescue team and into the map at once |
-   | 0.62 to 0.70 | The drone goes lower and takes a closer look before it counts |
+   | 0.62 to 0.70 | Seen from 45 or 60 m: the drone goes down to 33 m for a closer look, and the spot counts only if it is seen again. Seen from 33 m, as low as the Canoas map's detail allows: it counts at once |
    | 0.20 to 0.62 | Cut out and sent to the judge, at most 24 a photo. "Person" makes it a sighting, marked as unsure. Anything else is dropped |
    | under 0.20 | Dropped |
 
