@@ -28,11 +28,15 @@ class Score:
         return self.found / reported if reported else 1.0
 
 
-def score_reports(reports: list[Report], persons: list[Target], radius_m: float = 5.0,
+FIND_M = 2.0  # a report this close lands on the person: a drawn person is about 0.5 x 1.7 m, a report is where the box was
+
+
+def score_reports(reports: list[Report], persons: list[Target], radius_m: float = FIND_M,
                   bystanders: Sequence[tuple[float, float]] = (), bystander_m: float = 2.0) -> Score:
     """Match reports to people one-to-one, closest pairs first. A report counts
-    only if it is within `radius_m` of a person: close enough that a ground
-    team sent there would see them. A second report of an already-found
+    only if it is within `radius_m` of a person, which by default means the
+    drone's box was on them: a looser rule would credit a box on the shrub
+    beside them. A second report of an already-found
     person is a false alarm, because it would send a team for nothing.
 
     `bystanders` are people who happened to be there when the map was

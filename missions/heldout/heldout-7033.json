@@ -1,0 +1,165 @@
+{
+ "title": "Canoas, held out: 7033",
+ "map": "canoas",
+ "seed": 7033,
+ "missing": 6,
+ "brief": "The dyke failed and the neighbourhood is under water. Six people are missing. Two friends stayed behind on the curved roof of the big hall in the east. We know nothing about the other 4. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "friends",
+    "how_many": 2,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [
+   {
+    "person": "friends",
+    "place": "arched hall",
+    "strength": "likely"
+   }
+  ],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Radio operator",
+   "text": "We have picked up some other children in the apartment blocks. They are safe with us.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 86,
+   "source": "Volunteer",
+   "text": "A neighbour thinks a family of three may have gone at the long low building around the flooded yard.",
+   "key": {
+    "people": [
+     {
+      "person": "family",
+      "how_many": 3,
+      "wears": [],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "family",
+      "place": "U-shaped building",
+      "strength": "possible"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 186,
+   "source": "Church helper",
+   "text": "The night guard is on the white building.",
+   "key": {
+    "people": [
+     {
+      "person": "guard",
+      "how_many": 1,
+      "wears": [],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "guard",
+      "place": "white building",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 273,
+   "source": "Relative",
+   "text": "A relative called back about the guard: they are wearing orange.",
+   "key": {
+    "people": [
+     {
+      "person": "guard",
+      "how_many": 1,
+      "wears": [
+       "orange"
+      ],
+      "status": null
+     }
+    ],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 363.5,
+   "y": 1072.0,
+   "pose": "lying",
+   "wearing": "orange",
+   "about": "guard at white building (clothes)",
+   "group": "guard",
+   "mentioned": true
+  },
+  {
+   "x": 479.6,
+   "y": 899.1,
+   "pose": "standing",
+   "wearing": "black",
+   "about": "family at U-shaped building (hearsay)",
+   "group": "family",
+   "mentioned": true
+  },
+  {
+   "x": 477.4,
+   "y": 902.5,
+   "pose": "sitting",
+   "wearing": "orange",
+   "about": "family at U-shaped building (hearsay)",
+   "group": "family",
+   "mentioned": true
+  },
+  {
+   "x": 481.0,
+   "y": 901.3,
+   "pose": "standing",
+   "wearing": "orange",
+   "about": "family at U-shaped building (hearsay)",
+   "group": "family",
+   "mentioned": true
+  },
+  {
+   "x": 1846.1,
+   "y": 468.4,
+   "pose": "standing",
+   "wearing": "yellow",
+   "about": "friends at arched hall (brief)",
+   "group": "friends",
+   "mentioned": true
+  },
+  {
+   "x": 1844.7,
+   "y": 466.6,
+   "pose": "sitting",
+   "wearing": "red",
+   "about": "friends at arched hall (brief)",
+   "group": "friends",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

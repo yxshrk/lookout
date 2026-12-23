@@ -1,8 +1,9 @@
 """Puts the models named in models.toml into their three places.
 
-    commander   reads reports and decides where to look     planners.py
+    commander   reads the reports: who is missing, and where  planners.py
     high        says what covers the ground, from high up    scout.py
     low         finds people, from low down                  detect.py
+    judge       a second look at spots `low` was unsure of   judge.py
 
 Each place takes anything with the right method, so models can be swapped and
 compared one at a time while everything else stays the same.
@@ -18,12 +19,12 @@ from pathlib import Path
 
 from .belief import Sight
 from .detect import Detector, StubbornDetector
-from .planners import ClaudePlanner, OpenModelPlanner, Planner, RulePlanner
+from .planners import ClaudePlanner, KeyReader, OpenModelPlanner, Planner, RuleReader
 from .scene import Scene
-from .scout import ColourScout, Scout
+from .scout import ByDetail, ColourScout, Scout
 
 FILE = Path("models.toml")
-ROLES = ("commander", "high", "low")
+ROLES = ("commander", "high", "low", "judge")
 
 
 def read(file: Path = FILE) -> dict[str, dict[str, dict]]:
@@ -51,6 +52,18 @@ def low(entry: dict, scene: Scene, seed: int = 0) -> Detector:
     return BUILDERS["low"][entry["provider"]](_settings(entry), scene, seed)
 
 
+def judge(entry: dict):
+    """A judge for unsure spots, or None."""
+    return BUILDERS["judge"][entry["provider"]](_settings(entry))
+
+
+def _claude_judge(s: dict):
+    from .judge import ClaudeJudge
+
+    return ClaudeJudge(s["model"], s.get("effort", "low"), floor=s.get("floor", 0.20),
+                       sight=Sight(tuple((float(size), float(share)) for size, share in s["sees"])), others_in=s["others_in"])
+
+
 def _settings(entry: dict) -> dict:
     return {k: v for k, v in entry.items() if k != "provider"}
 
@@ -66,11 +79,19 @@ def _trained(s: dict, scene: Scene, seed: int) -> Detector:
     return TrainedDetector(s["checkpoint"], s.get("threshold", 0.5), sight=sight)
 
 
+def _ground(s: dict) -> Scout:
+    from .ground import GroundScout  # needs PyTorch
+
+    trained = GroundScout.load(s["checkpoint"])
+    return ByDetail(trained, ColourScout(), s["limit"]) if "limit" in s else trained
+
+
 BUILDERS = {
     "commander": {"anthropic": lambda s: ClaudePlanner(s["model"], s.get("effort", "low"), name=s["label"]),
-                  "open": _open_model, "rules": lambda s: RulePlanner(), "none": lambda s: None},
-    "high": {"colour": lambda s: ColourScout(), "none": lambda s: None},
+                  "open": _open_model, "rules": lambda s: RuleReader(), "key": lambda s: KeyReader(), "none": lambda s: None},
+    "high": {"colour": lambda s: ColourScout(), "ground": _ground, "none": lambda s: None},
     "low": {"simulated": lambda s, scene, seed: StubbornDetector(scene, seed), "rfdetr": _trained},
+    "judge": {"anthropic": _claude_judge, "none": lambda s: None},
 }
 
 
@@ -96,7 +117,7 @@ def problem(entry: dict) -> str | None:
         return None if entry["model"] in served else "not downloaded"
     if entry["provider"] == "anthropic":
         return None if signed_in() else "nobody is signed in"
-    if entry["provider"] == "rfdetr":
+    if entry["provider"] in ("rfdetr", "ground"):
         if not Path(entry["checkpoint"]).exists():
             return "not trained yet"
         return None if importlib.util.find_spec("rfdetr") else "needs the detector extra"

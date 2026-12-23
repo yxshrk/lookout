@@ -1,0 +1,149 @@
+{
+ "title": "Canoas, held out: 7026",
+ "map": "canoas",
+ "seed": 7026,
+ "missing": 5,
+ "brief": "The dyke failed and the neighbourhood is under water. Five people are missing. A teacher stayed behind on the raised dirt road, the stretch nearest the base. We know nothing about the other 4. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "teacher",
+    "how_many": 1,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [
+   {
+    "person": "teacher",
+    "place": "dyke road, eastern part",
+    "strength": "likely"
+   }
+  ],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Volunteer",
+   "text": "A message came through from a mother and her son: still where the raised dirt road ends in the west.",
+   "key": {
+    "people": [
+     {
+      "person": "mother and son",
+      "how_many": 2,
+      "wears": [],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "mother and son",
+      "place": "dyke road, western part",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 214,
+   "source": "Police",
+   "text": "We have picked up some other children on the warehouse with the red metal roof. They are safe with us.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 248,
+   "source": "Civil defence",
+   "text": "Our boats went through on the curved roof of the big hall in the east this morning. Nobody is left there.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "arched hall"
+    ]
+   }
+  },
+  {
+   "t": 412,
+   "source": "Radio operator",
+   "text": "Two friends are stuck in the apartment blocks.",
+   "key": {
+    "people": [
+     {
+      "person": "friends",
+      "how_many": 2,
+      "wears": [],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "friends",
+      "place": "apartment blocks",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 331.0,
+   "y": 925.3,
+   "pose": "standing",
+   "wearing": "green",
+   "about": "friends at apartment blocks (late)",
+   "group": "friends",
+   "mentioned": true
+  },
+  {
+   "x": 330.5,
+   "y": 921.4,
+   "pose": "lying",
+   "wearing": "black",
+   "about": "friends at apartment blocks (late)",
+   "group": "friends",
+   "mentioned": true
+  },
+  {
+   "x": 1367.0,
+   "y": 131.6,
+   "pose": "sitting",
+   "wearing": "black",
+   "about": "teacher at dyke road, eastern part (brief)",
+   "group": "teacher",
+   "mentioned": true
+  },
+  {
+   "x": 140.4,
+   "y": 49.8,
+   "pose": "standing",
+   "wearing": "blue",
+   "about": "mother and son at dyke road, western part (clear)",
+   "group": "mother and son",
+   "mentioned": true
+  },
+  {
+   "x": 138.0,
+   "y": 45.2,
+   "pose": "standing",
+   "wearing": "green",
+   "about": "mother and son at dyke road, western part (clear)",
+   "group": "mother and son",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

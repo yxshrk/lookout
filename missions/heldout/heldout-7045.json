@@ -1,0 +1,134 @@
+{
+ "title": "Canoas, held out: 7045",
+ "map": "canoas",
+ "seed": 7045,
+ "missing": 5,
+ "brief": "The dyke failed and the neighbourhood is under water. Five people are missing. Two sisters are missing. A delivery driver was last seen on the eastern part of the dyke road. An old couple stayed behind at the U-shaped building. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "sisters",
+    "how_many": 2,
+    "wears": [],
+    "status": null
+   },
+   {
+    "person": "couple",
+    "how_many": 2,
+    "wears": [],
+    "status": null
+   },
+   {
+    "person": "driver",
+    "how_many": 1,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [
+   {
+    "person": "couple",
+    "place": "U-shaped building",
+    "strength": "likely"
+   },
+   {
+    "person": "driver",
+    "place": "dyke road, eastern part",
+    "strength": "likely"
+   }
+  ],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Hospital",
+   "text": "Our boats went through on the roof of the biggest building, between the solar panels this morning. Nobody is left there.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "white building"
+    ]
+   }
+  },
+  {
+   "t": 293,
+   "source": "Neighbour",
+   "text": "We have just picked up the driver. They are safe with us.",
+   "rescue": true,
+   "key": {
+    "people": [
+     {
+      "person": "driver",
+      "how_many": null,
+      "wears": [],
+      "status": "safe"
+     }
+    ],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 351,
+   "source": "Police",
+   "text": "A message came through from the sisters: still on the big flooded avenue with the shops.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "sisters",
+      "place": "main avenue",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 802.8,
+   "y": 660.9,
+   "pose": "sitting",
+   "wearing": "black",
+   "about": "sisters at main avenue (late)",
+   "group": "sisters",
+   "mentioned": true
+  },
+  {
+   "x": 799.5,
+   "y": 659.0,
+   "pose": "lying",
+   "wearing": "yellow",
+   "about": "sisters at main avenue (late)",
+   "group": "sisters",
+   "mentioned": true
+  },
+  {
+   "x": 495.5,
+   "y": 892.1,
+   "pose": "standing",
+   "wearing": "green",
+   "about": "couple at U-shaped building (brief)",
+   "group": "couple",
+   "mentioned": true
+  },
+  {
+   "x": 495.7,
+   "y": 887.1,
+   "pose": "sitting",
+   "wearing": "brown",
+   "about": "couple at U-shaped building (brief)",
+   "group": "couple",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

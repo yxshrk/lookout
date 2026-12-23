@@ -1,0 +1,53 @@
+36 flights; 7 missions flown by all five commanders: heldout-7001 to heldout-7007
+code: 35d1ddd07c65dd58
+
+           mentioned, in     found  within  not mentioned,  false alarms     refused  failed  wrong    s a     $ a
+             a low photo     (2 m)     5 m  in a low photo      a flight       lines   tries   safe   step  flight
+sonnet          15 of 19   11 of 26     12          1 of 7            5.0     7 of 75       0      0    3.5    0.22
+perfect         15 of 19   11 of 26     12          0 of 7            5.9     1 of 47       0      0    0.0    0.05
+rules            9 of 19    8 of 26      8          0 of 7            5.7     0 of 20       0      0    0.0    0.05
+qwen             5 of 19    4 of 26      4          0 of 7            5.7    36 of 179      6      2   24.5    0.05
+alone            2 of 19    2 of 26      2          0 of 7            5.4     0 of 0        0      0    0.0    0.10
+
+Missing people in a low photo, by kind of clue
+               clear       late      brief  corrected    hearsay    clothes    unknown
+sonnet       4 of 6     6 of 6     2 of 2     3 of 3     0 of 0     0 of 2     1 of 7
+perfect      4 of 6     6 of 6     2 of 2     3 of 3     0 of 0     0 of 2     0 of 7
+rules        2 of 6     5 of 6     1 of 2     1 of 3     0 of 0     0 of 2     0 of 7
+qwen         1 of 6     3 of 6     1 of 2     0 of 3     0 of 0     0 of 2     0 of 7
+alone        0 of 6     2 of 6     0 of 2     0 of 3     0 of 0     0 of 2     0 of 7
+
+Lines that take something out of the search, against the mission's key (added after the flights)
+                 a place called empty         a report taken back
+sonnet                   0 of 6 wrong                0 of 2 wrong
+perfect                  0 of 6 wrong                0 of 2 wrong
+rules                    0 of 0 wrong                0 of 0 wrong
+qwen                   14 of 19 wrong                0 of 1 wrong
+alone                    0 of 0 wrong                0 of 0 wrong
+
+First commander minus second, a mission: mean and 90% range. Shown only if the range leaves out zero.
+  share of mentioned people in a low photo
+    sonnet - qwen      +44.05%  (+20.24 to +69.05%)  shown
+    sonnet - rules     +39.29%  (+14.29 to +67.86%)  shown
+    sonnet - alone     +76.19%  (+55.95 to +96.43%)  shown
+    qwen - rules        -4.76%  (-30.95 to +28.57%)  not shown
+    qwen - alone       +32.14%  (+3.57 to +60.71%)  shown
+    perfect - sonnet    +0.00%  (+0.00 to +0.00%)  not shown
+  people found
+    sonnet - qwen       +1.00  (+0.14 to +1.86)  shown
+    sonnet - rules      +0.43  (+0.14 to +0.71)  shown
+    sonnet - alone      +1.29  (+0.57 to +2.00)  shown
+    qwen - rules        -0.57  (-1.43 to +0.14)  not shown
+    qwen - alone        +0.29  (+0.00 to +0.57)  not shown
+    perfect - sonnet    +0.00  (+0.00 to +0.00)  not shown
+
+Added after the flights. The drone was left on its own after three steps without an answer on heldout-7004 (qwen). Without that:
+  sonnet    13 of 17 mentioned, in a low photo   10 of 22 found
+  perfect   13 of 17 mentioned, in a low photo   10 of 22 found
+  rules      9 of 17 mentioned, in a low photo    8 of 22 found
+  qwen       5 of 17 mentioned, in a low photo    4 of 22 found
+  alone      2 of 17 mentioned, in a low photo    2 of 22 found
+  sonnet - qwen, share of mentioned: +34.72%  (+13.89 to +58.33%)
+  sonnet - qwen, people found: +1.00  (+0.00 to +2.00)
+
+Claude cost $3.50 for all 36 flights.

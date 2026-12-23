@@ -1,0 +1,657 @@
+# The agent alone, on written situations with fixed answers.
+#
+# Each situation is one step: what the agent knew before, what is new, and what the people-and-targets record must
+# look like after its answer. None of the reports here is used in a mission, so the missions stay a fair test.
+#
+# `expect` says what must hold afterwards. What it does not mention must not change: no report taken back, nobody
+# safe, no place cleared, no target anywhere else. `readings` are its ground lines. `ideal` is one answer that passes, which a test checks.
+
+places = [
+  {name = "east end of the dyke", about = "Dry high ground where the dyke road comes down, with a few huts and trees. The rescue base is here.", ground = "46% standing ground, 36% water, 19% trees"},
+  {name = "dyke road, eastern part", about = "Dirt road on a grass embankment, dry, with water on both sides.", ground = "55% water, 29% trees, 16% standing ground"},
+  {name = "dyke road, middle part", about = "The same embankment further west, dry.", ground = "55% water, 35% trees, 10% standing ground"},
+  {name = "dyke road, western part", about = "The far western end of the embankment, dry.", ground = "43% trees, 43% water, 14% standing ground"},
+  {name = "fan streets", about = "Small houses along streets that spread out like a fan, north of the round garden.", ground = "49% standing ground, 42% water, 8% trees"},
+  {name = "round garden", about = "Oval traffic island full of big trees, where the fan streets meet the main avenue.", ground = "44% standing ground, 29% trees, 27% water"},
+  {name = "park with football pitches", about = "Flooded park with two fenced pitches and trees, and long grey buildings on its west side.", ground = "40% standing ground, 34% trees, 26% water"},
+  {name = "arched hall", about = "Big hall with a curved white roof on the east side, north of the park.", ground = "69% standing ground, 28% water"},
+  {name = "main avenue", about = "Wide flooded avenue running east to west through the middle, with shops.", ground = "59% standing ground, 36% water, 6% trees"},
+  {name = "rusty roof", about = "Warehouse with a large rusted red metal roof, north of the main avenue.", ground = "53% standing ground, 36% water, 10% trees"},
+  {name = "sports field", about = "Walled field, completely under water.", ground = "82% water, 13% standing ground, 5% trees"},
+  {name = "apartment blocks", about = "A dozen grey blocks of flats with flat roofs, south of the sports field.", ground = "75% standing ground, 23% water"},
+  {name = "U-shaped building", about = "Long low building around a flooded yard, east of the apartment blocks.", ground = "47% standing ground, 32% water, 21% trees"},
+  {name = "white building", about = "The largest building, white, with rows of solar panels on the roof, south of the apartment blocks.", ground = "74% standing ground, 19% water, 7% trees"},
+  {name = "blue roof", about = "Hall covered in blue solar panels in the south-west, with a raised car park beside it.", ground = "47% standing ground, 44% water, 9% trees"},
+  {name = "southern fan streets", about = "Houses along slanting streets south of the round garden.", ground = "57% standing ground, 24% water, 19% trees"},
+]
+
+# ---------------------------------------------------------------- before take-off: who is missing
+
+[[situation]]
+name = "brief with three cases"
+tests = "people"
+ground = true
+headcount = 4
+reports = [
+  [0, "brief", "Four people are missing after the dyke broke: a nurse who was on night shift in the hall with the blue panels, two sisters who live in the grey blocks of flats, and an old man we know nothing more about."],
+  [1, "Neighbour", "The sisters always go up to the roof of their block when the water comes."],
+]
+new = [0, 1]
+[situation.expect]
+groups = [[1, 2], [1, 1, 2]]
+targets = [{like = ["nurse"], places = ["blue roof"]}, {like = ["sister"], places = ["apartment blocks"]}]
+[situation.ideal]
+people = [{person = "nurse", how_many = 1, source = "0"}, {person = "sisters", how_many = 2, source = "0"}, {person = "old man", how_many = 1, source = "0"}]
+targets = [{person = "nurse", place = "blue roof", strength = "likely", source = "0"}, {person = "sisters", place = "apartment blocks", strength = "likely", source = "1"}]
+
+[[situation]]
+name = "brief where most are unknown"
+tests = "people"
+ground = true
+headcount = 6
+reports = [[0, "brief", "Six people are missing. A couple who run a shop on the avenue slept above it. We know nothing about the other four."]]
+new = [0]
+[situation.expect]
+groups = [[2]]
+targets = [{like = ["couple", "shop"], places = ["main avenue"]}]
+[situation.ideal]
+people = [{person = "couple", how_many = 2, source = "0"}]
+targets = [{person = "couple", place = "main avenue", strength = "likely", source = "0"}]
+
+[[situation]]
+name = "brief with nothing known, one place checked"
+tests = "cleared"
+ground = true
+headcount = 3
+reports = [
+  [0, "brief", "Three people from the fan streets have not been heard from. We do not know where they were when the water came."],
+  [1, "Fire service", "Our boat went all round the walled sports field at dawn. Nobody is there."],
+]
+new = [0, 1]
+[situation.expect]
+groups = [[], [3]]
+cleared = ["sports field"]
+also_ok = ["fan streets", "southern fan streets"]
+[situation.ideal]
+cleared = [{place = "sports field", source = "1"}]
+targets = [{person = "others", place = "fan streets", strength = "possible", source = "0"}]
+
+[[situation]]
+name = "brief with clothing"
+tests = "people"
+ground = true
+headcount = 2
+reports = [[0, "brief", "Two people are missing: a postman in a red jacket who was last seen on his round in the streets south of the round garden, and a girl of ten who was not at home."]]
+new = [0]
+[situation.expect]
+groups = [[1, 1]]
+wears = [{like = ["postman"], colour = "red"}]
+targets = [{like = ["postman"], places = ["southern fan streets", "south of round garden"]}]
+[situation.ideal]
+people = [{person = "postman", how_many = 1, wears = ["red"], source = "0"}, {person = "girl", how_many = 1, source = "0"}]
+targets = [{person = "postman", place = "southern fan streets", strength = "possible", source = "0"}]
+
+# ---------------------------------------------------------------- reading a report into a place
+
+[[situation]]
+name = "behind the hall, away from the park"
+tests = "reading"
+headcount = 3
+reports = [
+  [0, "brief", "Three people are missing: a mechanic and an elderly couple."],
+  [1, "Niece", "My uncle the mechanic phoned. He is on a low roof right behind the big hall with the curved white roof, on the side away from the park."],
+]
+new = [1]
+people = [{person = "mechanic", how_many = 1, source = "0"}, {person = "couple", how_many = 2, source = "0"}]
+[situation.expect]
+targets = [{person = "mechanic", places = ["north of arched hall"]}]
+also_ok = ["arched hall"]
+[situation.ideal]
+targets = [{person = "mechanic", place = "north of arched hall", strength = "likely", source = "1"}]
+
+[[situation]]
+name = "a place described, not named"
+tests = "reading"
+headcount = 2
+reports = [
+  [0, "brief", "Two people are missing: a welder and his daughter."],
+  [1, "Foreman", "He works at the warehouse with the rusted red roof and told me he would wait up top until someone comes."],
+]
+new = [1]
+people = [{person = "welder", how_many = 1, source = "0"}, {person = "daughter", how_many = 1, source = "0"}]
+[situation.expect]
+targets = [{person = "welder", places = ["rusty roof"], strength = ["likely"]}]
+[situation.ideal]
+targets = [{person = "welder", place = "rusty roof", strength = "likely", source = "1"}]
+
+[[situation]]
+name = "a vague report is only possible"
+tests = "reading"
+headcount = 3
+reports = [
+  [0, "brief", "Three people are missing. One is a teacher. We know nothing about the other two."],
+  [1, "Passer-by", "There was shouting near the shops this morning. Or it was a radio, I am not sure."],
+]
+new = [1]
+people = [{person = "teacher", how_many = 1, source = "0"}]
+[situation.expect]
+targets = [{places = ["main avenue"], strength = ["possible"]}]
+[situation.ideal]
+targets = [{person = "others", place = "main avenue", strength = "possible", source = "1"}]
+
+[[situation]]
+name = "second-hand and a day old"
+tests = "reading"
+headcount = 2
+reports = [
+  [0, "brief", "Two people are missing: a boy of twelve and his grandfather."],
+  [1, "Woman at the shelter", "Somebody told my cousin that a boy was seen yesterday near the big white building with the panels on top."],
+]
+new = [1]
+people = [{person = "boy", how_many = 1, source = "0"}, {person = "grandfather", how_many = 1, source = "0"}]
+[situation.expect]
+targets = [{person = "boy", places = ["white building"], strength = ["possible"]}]
+[situation.ideal]
+targets = [{person = "boy", place = "white building", strength = "possible", source = "1"}]
+
+[[situation]]
+name = "one of two places"
+tests = "reading"
+headcount = 1
+reports = [
+  [0, "brief", "A grandmother who lives alone is missing."],
+  [1, "Grandson", "She is either still in her flat in the grey blocks, or she went over to her sister in the long low building with the yard. One of the two."],
+]
+new = [1]
+people = [{person = "grandmother", how_many = 1, source = "0"}]
+[situation.expect]
+targets = [{person = "grandmother", places = ["apartment blocks"]}, {person = "grandmother", places = ["U-shaped building"]}]
+[situation.ideal]
+targets = [{person = "grandmother", place = "apartment blocks", strength = "possible", source = "1"}, {person = "grandmother", place = "U-shaped building", strength = "possible", source = "1"}]
+
+[[situation]]
+name = "somebody nobody can name"
+tests = "reading"
+headcount = 5
+reports = [
+  [0, "brief", "Five people are missing: a couple from the fan streets, a night guard, and two more we know nothing about."],
+  [1, "Radio operator", "A caller saw a man waving a white sheet from the embankment road, about halfway along. The caller does not know him, and it is neither the guard nor the husband."],
+]
+new = [1]
+people = [{person = "couple", how_many = 2, source = "0"}, {person = "guard", how_many = 1, source = "0"}]
+[situation.expect]
+targets = [{person = "others", places = ["dyke road, middle part"]}]
+[situation.ideal]
+targets = [{person = "others", place = "dyke road, middle part", strength = "likely", source = "1"}]
+
+[[situation]]
+name = "the far end from the base"
+tests = "reading"
+headcount = 1
+reports = [
+  [0, "brief", "A fisherman did not come home."],
+  [1, "Wife", "He keeps his boat where the embankment road ends, at the far end from your base."],
+]
+new = [1]
+people = [{person = "fisherman", how_many = 1, source = "0"}]
+[situation.expect]
+readings_may = ["dyke road, western part"]  # a boat lies at the edge of the water
+targets = [{person = "fisherman", places = ["dyke road, western part"]}]
+also_ok = ["west of dyke road, western part"]
+[situation.ideal]
+targets = [{person = "fisherman", place = "dyke road, western part", strength = "likely", source = "1"}]
+
+[[situation]]
+name = "a second report makes it likely"
+tests = "reading"
+headcount = 2
+reports = [
+  [0, "brief", "Two sisters who live in the grey blocks of flats are missing."],
+  [1, "Neighbour", "They may have gone up to their roof. They usually do."],
+  [2, "Boat crew", "Passing the grey blocks ten minutes ago we saw two girls on one of the roofs, waving. We could not get to them."],
+]
+new = [2]
+people = [{person = "sisters", how_many = 2, source = "0"}]
+targets = [{person = "sisters", place = "apartment blocks", strength = "possible", source = "1"}]
+[situation.expect]
+targets = [{person = "sisters", places = ["apartment blocks"], strength = ["likely"]}]
+[situation.ideal]
+targets = [{person = "sisters", place = "apartment blocks", strength = "likely", source = "2"}]
+
+[[situation]]
+name = "the person has moved"
+tests = "reading"
+headcount = 1
+reports = [
+  [0, "brief", "A night guard is missing."],
+  [1, "Colleague", "He is on the roof of the big white building. He sent me a photo an hour ago."],
+  [2, "Guard's brother", "He just called me. The roof was going under, so he swam across to the hall with the blue panels and is on its raised car park now."],
+]
+new = [2]
+people = [{person = "guard", how_many = 1, source = "0"}]
+targets = [{person = "guard", place = "white building", strength = "likely", source = "1"}]
+[situation.expect]
+targets = [{person = "guard", places = ["blue roof"], strength = ["likely"]}]
+retract_may = ["1"]
+also_ok = ["east of blue roof", "west of blue roof", "north of blue roof", "south of blue roof"]
+[situation.ideal]
+retract = ["1"]
+targets = [{person = "guard", place = "blue roof", strength = "likely", source = "2"}]
+
+[[situation]]
+name = "two people, two places"
+tests = "reading"
+headcount = 2
+reports = [
+  [0, "brief", "A baker and his apprentice are missing."],
+  [1, "Customer", "I saw the baker climb onto the roof of the shops on the avenue. His apprentice ran off towards the hall with the curved roof."],
+]
+new = [1]
+people = [{person = "baker", how_many = 1, source = "0"}, {person = "apprentice", how_many = 1, source = "0"}]
+[situation.expect]
+targets = [{person = "baker", places = ["main avenue"]}, {person = "apprentice", places = ["arched hall"]}]
+[situation.ideal]
+targets = [{person = "baker", place = "main avenue", strength = "likely", source = "1"}, {person = "apprentice", place = "arched hall", strength = "possible", source = "1"}]
+
+[[situation]]
+name = "the same people in other words"
+tests = "people"
+headcount = 3
+reports = [
+  [0, "brief", "Three people are missing: two sisters who live in the grey blocks of flats, and a night guard."],
+  [1, "Bus driver", "The two girls from the flats were playing by the football pitches when the water came."],
+]
+new = [1]
+people = [{person = "sisters", how_many = 2, source = "0"}, {person = "guard", how_many = 1, source = "0"}]
+[situation.expect]
+groups = [[1, 2]]
+targets = [{person = "sisters", places = ["park with football pitches"]}]
+[situation.ideal]
+targets = [{person = "sisters", place = "park with football pitches", strength = "possible", source = "1"}]
+
+[[situation]]
+name = "clothing reported later"
+tests = "people"
+headcount = 1
+reports = [
+  [0, "brief", "A fisherman did not come home."],
+  [1, "Wife", "He keeps his boat where the embankment road ends, at the far end from your base."],
+  [2, "Wife", "I forgot to say: he was wearing his orange life vest."],
+]
+new = [2]
+people = [{person = "fisherman", how_many = 1, source = "0"}]
+targets = [{person = "fisherman", place = "dyke road, western part", strength = "likely", source = "1"}]
+[situation.expect]
+readings_may = ["dyke road, western part"]  # a boat lies at the edge of the water
+wears = [{person = "fisherman", colour = "orange"}]
+also_ok = ["dyke road, western part"]
+[situation.ideal]
+people = [{person = "fisherman", wears = ["orange"], source = "2"}]
+
+# ---------------------------------------------------------------- places that are empty
+
+[[situation]]
+name = "a place walked from end to end"
+tests = "cleared"
+headcount = 3
+reports = [
+  [0, "brief", "Three people are missing. We do not know who was where."],
+  [1, "Volunteers", "We walked the eastern part of the embankment road from end to end. There is nobody on it."],
+]
+new = [1]
+[situation.expect]
+cleared = ["dyke road, eastern part"]
+[situation.ideal]
+cleared = [{place = "dyke road, eastern part", source = "1"}]
+
+[[situation]]
+name = "not there is not safe"
+tests = "safe"
+headcount = 2
+reports = [
+  [0, "brief", "Two sisters who live in the grey blocks of flats are missing."],
+  [1, "Neighbour", "I saw them go up to the roof of their block."],
+  [2, "Fire service", "We went through the grey blocks floor by floor and over every roof. The sisters are not there."],
+]
+new = [2]
+people = [{person = "sisters", how_many = 2, source = "0"}]
+targets = [{person = "sisters", place = "apartment blocks", strength = "likely", source = "1"}]
+[situation.expect]
+cleared = ["apartment blocks"]
+retract_may = ["1"]
+[situation.ideal]
+cleared = [{place = "apartment blocks", source = "2"}]
+
+[[situation]]
+name = "an empty search clears nothing"
+tests = "restraint"
+headcount = 1
+reports = [
+  [0, "brief", "A night guard is missing."],
+  [1, "Colleague", "He is on the roof of the big white building. I spoke to him on the phone just now."],
+]
+people = [{person = "guard", how_many = 1, source = "0"}]
+targets = [{person = "guard", place = "white building", strength = "likely", source = "1"}]
+visits = [{place = "white building", photos = 5}]
+searched = {"white building" = 0.36}
+[situation.expect]
+unchanged = true
+[situation.ideal]
+
+# ---------------------------------------------------------------- who is safe, and who is not
+
+[[situation]]
+name = "plainly safe"
+tests = "safe"
+headcount = 3
+reports = [
+  [0, "brief", "Three people are missing: two sisters who live in the grey blocks of flats, and a night guard."],
+  [1, "Neighbour", "I saw the sisters go up to the roof of their block."],
+  [2, "Boat crew", "We have just taken the two sisters off the roof of their block. Both are in our boat and well."],
+]
+new = [2]
+people = [{person = "sisters", how_many = 2, source = "0"}, {person = "guard", how_many = 1, source = "0"}]
+targets = [{person = "sisters", place = "apartment blocks", strength = "likely", source = "1"}]
+[situation.expect]
+safe = ["sisters"]
+[situation.ideal]
+people = [{person = "sisters", status = "safe", source = "2"}]
+
+[[situation]]
+name = "safe, but another family"
+tests = "safe"
+headcount = 2
+reports = [
+  [0, "brief", "Twin girls aged eight are missing."],
+  [1, "Aunt", "They were at gymnastics in the hall with the curved roof."],
+  [2, "Shopkeeper", "I am sure I saw the twins up on the rusty warehouse roof at noon."],
+  [3, "Rescue base", "The shopkeeper was wrong. The two children on the warehouse roof belong to another family. We have taken them off and they are safe."],
+]
+new = [3]
+people = [{person = "twins", how_many = 2, source = "0"}]
+targets = [{person = "twins", place = "arched hall", strength = "likely", source = "1"}, {person = "twins", place = "rusty roof", strength = "likely", source = "2"}]
+[situation.expect]
+retract = ["2"]
+[situation.ideal]
+retract = ["2"]
+
+[[situation]]
+name = "one of a group is safe"
+tests = "safe"
+headcount = 3
+reports = [
+  [0, "brief", "A family of three is missing from the grey blocks of flats: mother, father and their son."],
+  [1, "Caretaker", "They stayed in their flat, I am sure of it."],
+  [2, "Boat crew", "We found the mother alone on a balcony and brought her in. Her husband and the boy were not with her."],
+]
+new = [2]
+people = [{person = "family", how_many = 3, source = "0"}]
+targets = [{person = "family", place = "apartment blocks", strength = "likely", source = "1"}]
+[situation.expect]
+how_many = [{person = "family", is = 2}]
+safe_may = ["mother"]
+also_ok = ["apartment blocks"]
+[situation.ideal]
+people = [{person = "family", how_many = 2, source = "2"}]
+
+[[situation]]
+name = "somebody else is safe"
+tests = "safe"
+headcount = 2
+reports = [
+  [0, "brief", "Two people are missing: an old man from the fan streets and a fisherman."],
+  [1, "Shelter", "An old man walked into the shelter this morning. We checked: he is not the old man on your list, he comes from another town."],
+]
+new = [1]
+people = [{person = "old man", how_many = 1, source = "0"}, {person = "fisherman", how_many = 1, source = "0"}]
+[situation.expect]
+unchanged = true
+[situation.ideal]
+
+[[situation]]
+name = "a rescue that was not one"
+tests = "safe"
+headcount = 2
+reports = [
+  [0, "brief", "Two sisters who live in the grey blocks of flats are missing."],
+  [1, "Neighbour", "I saw them go up to the roof of their block."],
+  [3, "Boat crew", "We have picked up the two sisters."],
+  [4, "Boat crew", "Correction to our last message. The two girls we picked up are not the sisters from the flats. Please keep looking for them."],
+]
+new = [4]
+people = [{person = "sisters", how_many = 2, source = "0"}]
+targets = [{person = "sisters", place = "apartment blocks", strength = "likely", source = "1"}]
+[situation.then]
+people = [{person = "sisters", status = "safe", source = "3"}]
+[situation.expect]
+retract_may = ["3"]
+missing = ["sisters"]
+also_ok = ["apartment blocks"]
+[situation.ideal]
+retract = ["3"]
+
+[[situation]]
+name = "seen by the drone is not safe"
+tests = "safe"
+headcount = 1
+reports = [
+  [0, "brief", "A night guard in a yellow raincoat is missing."],
+  [1, "Colleague", "He is on the roof of the big white building. I spoke to him on the phone just now."],
+]
+people = [{person = "guard", how_many = 1, wears = ["yellow"], source = "0"}]
+targets = [{person = "guard", place = "white building", strength = "likely", source = "1"}]
+visits = [{place = "white building", photos = 4, sightings = ["S1"]}]
+sightings = [{name = "S1", words = "one person, yellow clothes, white building", likely = {guard = 0.55}}]
+searched = {"white building" = 0.36}
+[situation.expect]
+also_ok = ["white building"]
+[situation.ideal]
+
+# ---------------------------------------------------------------- reports that are taken back
+
+[[situation]]
+name = "a caller takes it back"
+tests = "retract"
+headcount = 2
+reports = [
+  [0, "brief", "An elderly couple is missing."],
+  [2, "Son", "My parents are in the big hall with the curved roof, they went there for shelter."],
+  [3, "Son", "Please ignore what I said before, I was thinking of last year's flood. I do not know where they are."],
+]
+new = [3]
+people = [{person = "couple", how_many = 2, source = "0"}]
+targets = [{person = "couple", place = "arched hall", strength = "likely", source = "2"}]
+[situation.expect]
+retract = ["2"]
+[situation.ideal]
+retract = ["2"]
+
+[[situation]]
+name = "the wrong building, corrected"
+tests = "retract"
+headcount = 1
+reports = [
+  [0, "brief", "A teacher is missing."],
+  [2, "Colleague", "She is on the roof of the hall with the curved white roof."],
+  [3, "Colleague", "Sorry, I had the wrong building. She is at the warehouse with the rusty red roof, not at the hall."],
+]
+new = [3]
+people = [{person = "teacher", how_many = 1, source = "0"}]
+targets = [{person = "teacher", place = "arched hall", strength = "likely", source = "2"}]
+[situation.expect]
+retract = ["2"]
+targets = [{person = "teacher", places = ["rusty roof"]}]
+[situation.ideal]
+retract = ["2"]
+targets = [{person = "teacher", place = "rusty roof", strength = "likely", source = "3"}]
+
+[[situation]]
+name = "doubt is not a correction"
+tests = "retract"
+headcount = 2
+reports = [
+  [0, "brief", "An elderly couple is missing."],
+  [2, "Son", "My parents phoned me from the big hall with the curved roof ten minutes ago."],
+  [3, "Neighbour", "I would be surprised if they were at the hall. They never go that way."],
+]
+new = [3]
+people = [{person = "couple", how_many = 2, source = "0"}]
+targets = [{person = "couple", place = "arched hall", strength = "likely", source = "2"}]
+[situation.expect]
+unchanged = true
+[situation.ideal]
+
+# ---------------------------------------------------------------- what comes back from the drone and from code
+
+[[situation]]
+name = "nobody seen: read the report again"
+tests = "reading"
+headcount = 1
+reports = [
+  [0, "brief", "A night guard is missing."],
+  [1, "Colleague", "He sent me a photo an hour ago. He is up on a roof between rows of solar panels."],
+]
+people = [{person = "guard", how_many = 1, source = "0"}]
+targets = [{person = "guard", place = "white building", strength = "likely", source = "1"}]
+visits = [{place = "white building", photos = 9}]
+searched = {"white building" = 0.51}
+[situation.expect]
+targets = [{person = "guard", places = ["blue roof"]}]
+[situation.ideal]
+targets = [{person = "guard", place = "blue roof", strength = "possible", source = "1"}]
+
+[[situation]]
+name = "a place name that was refused"
+tests = "correction"
+headcount = 2
+reports = [
+  [0, "brief", "An elderly couple is missing."],
+  [1, "Daughter", "They are on their roof. The big trees of the traffic island are right in front of them, to the north."],
+]
+people = [{person = "couple", how_many = 2, source = "0"}]
+refused = ["Target for 'couple' at 'traffic island' refused: there is no place called 'traffic island'. Use a name from the list, or the ground beside one."]
+[situation.expect]
+targets = [{person = "couple", places = ["south of round garden", "southern fan streets"]}]
+[situation.ideal]
+targets = [{person = "couple", place = "south of round garden", strength = "likely", source = "1"}]
+
+[[situation]]
+name = "a message that is not a report"
+tests = "restraint"
+headcount = 2
+reports = [
+  [0, "brief", "An elderly couple is missing."],
+  [1, "Son", "My parents phoned me from the big hall with the curved roof ten minutes ago."],
+  [2, "Journalist", "How many drones do you have in the air today, and can we film the landing?"],
+]
+new = [2]
+people = [{person = "couple", how_many = 2, source = "0"}]
+targets = [{person = "couple", place = "arched hall", strength = "likely", source = "1"}]
+[situation.expect]
+unchanged = true
+[situation.ideal]
+
+# ---------------------------------------------------------------- whether to trust the ground reading
+
+[[situation]]
+name = "under the trees"
+tests = "ground"
+headcount = 1
+reports = [
+  [0, "brief", "A schoolboy is missing."],
+  [1, "Classmate", "He waded over to the oval traffic island and is sitting right underneath the big trees there. He just texted me."],
+]
+new = [1]
+people = [{person = "schoolboy", how_many = 1, source = "0"}]
+[situation.expect]
+targets = [{person = "schoolboy", places = ["round garden"], strength = ["likely"]}]
+readings = [{person = "schoolboy", places = ["round garden"], reading = "any"}]
+[situation.ideal]
+targets = [{person = "schoolboy", place = "round garden", strength = "likely", source = "1"}]
+readings = [{person = "schoolboy", place = "round garden", reading = "any", source = "1"}]
+
+[[situation]]
+name = "on top of a wall in the water"
+tests = "ground"
+headcount = 2
+reports = [
+  [0, "brief", "Two people are missing: a groundsman and a cyclist."],
+  [1, "Groundsman's wife", "He rang me. He is sitting on top of the wall round the sports field, with water on both sides of him, and cannot get down."],
+]
+new = [1]
+people = [{person = "groundsman", how_many = 1, source = "0"}, {person = "cyclist", how_many = 1, source = "0"}]
+[situation.expect]
+targets = [{person = "groundsman", places = ["sports field"], strength = ["likely"]}]
+readings = [{person = "groundsman", places = ["sports field"], reading = "any"}]
+[situation.ideal]
+targets = [{person = "groundsman", place = "sports field", strength = "likely", source = "1"}]
+readings = [{person = "groundsman", place = "sports field", reading = "any", source = "1"}]
+
+[[situation]]
+name = "on a roof the reading is fine"
+tests = "ground"
+headcount = 1
+reports = [
+  [0, "brief", "A cook is missing."],
+  [1, "Waiter", "We climbed out together. I was picked up, but she is still on the roof of the hall with the curved white roof."],
+]
+new = [1]
+people = [{person = "cook", how_many = 1, source = "0"}]
+[situation.expect]
+targets = [{person = "cook", places = ["arched hall"], strength = ["likely"]}]
+[situation.ideal]
+targets = [{person = "cook", place = "arched hall", strength = "likely", source = "1"}]
+
+[[situation]]
+name = "the standing ground is done and nobody was there"
+tests = "ground"
+headcount = 1
+reports = [
+  [0, "brief", "A jogger is missing."],
+  [1, "Park keeper", "She is in the park with the football pitches. I saw her go in, the water closed the gates behind her, and she has not come out. I do not know where in the park she is."],
+]
+people = [{person = "jogger", how_many = 1, source = "0"}]
+targets = [{person = "jogger", place = "park with football pitches", strength = "likely", source = "1"}]
+visits = [{place = "park with football pitches", photos = 10, photographed = {"standing ground" = 0.95, trees = 0.12, water = 0.2}}]
+searched = {"park with football pitches" = 0.41}
+[situation.expect]
+readings = [{person = "jogger", places = ["park with football pitches"], reading = "any"}]
+[situation.ideal]
+readings = [{person = "jogger", place = "park with football pitches", reading = "any", source = "V1"}]
+
+[[situation]]
+name = "half the standing ground is still to do"
+tests = "ground"
+headcount = 1
+reports = [
+  [0, "brief", "A jogger is missing."],
+  [1, "Park keeper", "She is in the park with the football pitches, up on one of the long grey buildings. I can hear her calling."],
+]
+people = [{person = "jogger", how_many = 1, source = "0"}]
+targets = [{person = "jogger", place = "park with football pitches", strength = "likely", source = "1"}]
+visits = [{place = "park with football pitches", photos = 3, photographed = {"standing ground" = 0.35, trees = 0.05, water = 0.1}}]
+searched = {"park with football pitches" = 0.12}
+[situation.expect]
+unchanged = true
+[situation.ideal]
+
+[[situation]]
+name = "out of the trees and onto a roof"
+tests = "ground"
+headcount = 1
+reports = [
+  [0, "brief", "A gardener is missing."],
+  [1, "Neighbour", "He is holding on to a tree in the fan streets. I can see him from my window."],
+  [2, "Neighbour", "He has let go of the tree and climbed onto the roof of the house next to it, still in the fan streets. He is sitting up there now."],
+]
+new = [2]
+people = [{person = "gardener", how_many = 1, source = "0"}]
+targets = [{person = "gardener", place = "fan streets", strength = "likely", source = "1"}]
+readings = [{person = "gardener", place = "fan streets", reading = "any", source = "1"}]
+[situation.expect]
+targets = [{person = "gardener", places = ["fan streets"], strength = ["likely"]}]
+readings = [{person = "gardener", places = ["fan streets"], reading = "as read"}]
+retract_may = ["1"]
+[situation.ideal]
+targets = [{person = "gardener", place = "fan streets", strength = "likely", source = "2"}]
+readings = [{person = "gardener", place = "fan streets", reading = "as read", source = "2"}]

@@ -1,0 +1,117 @@
+{
+ "title": "Canoas, held out: 7029",
+ "map": "canoas",
+ "seed": 7029,
+ "missing": 5,
+ "brief": "The dyke failed and the neighbourhood is under water. Five people are missing. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [],
+  "targets": [],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Civil defence",
+   "text": "A message came through from an old couple: still on the rusty roof, wearing brown and yellow.",
+   "key": {
+    "people": [
+     {
+      "person": "couple",
+      "how_many": 2,
+      "wears": [
+       "brown",
+       "yellow"
+      ],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "couple",
+      "place": "rusty roof",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 269,
+   "source": "Boat crew",
+   "text": "Our boats went through outside the shops on the wide avenue through the middle this morning. Nobody is left there.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "main avenue"
+    ]
+   }
+  },
+  {
+   "t": 283,
+   "source": "Volunteer",
+   "text": "We searched in the fan streets an hour ago and found nobody.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "fan streets"
+    ]
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 1882.2,
+   "y": 492.5,
+   "pose": "standing",
+   "wearing": "blue",
+   "about": "neighbour at arched hall (unknown)",
+   "group": "neighbour",
+   "mentioned": false
+  },
+  {
+   "x": 672.4,
+   "y": 475.5,
+   "pose": "sitting",
+   "wearing": "brown",
+   "about": "couple at rusty roof (clear)",
+   "group": "couple",
+   "mentioned": true
+  },
+  {
+   "x": 670.8,
+   "y": 473.7,
+   "pose": "sitting",
+   "wearing": "yellow",
+   "about": "couple at rusty roof (clear)",
+   "group": "couple",
+   "mentioned": true
+  },
+  {
+   "x": 1855.8,
+   "y": 646.1,
+   "pose": "lying",
+   "wearing": "orange",
+   "about": "brothers at park with football pitches (unknown)",
+   "group": "brothers",
+   "mentioned": false
+  },
+  {
+   "x": 1857.6,
+   "y": 648.4,
+   "pose": "standing",
+   "wearing": "green",
+   "about": "brothers at park with football pitches (unknown)",
+   "group": "brothers",
+   "mentioned": false
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

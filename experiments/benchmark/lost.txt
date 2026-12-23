@@ -1,0 +1,22 @@
+14 times somebody was in a low photo and not found, over all 36 flights. The detector's best score on them, in any low photo:
+
+  qwen    heldout-7002  0.00 in 2 photos  never a spot
+  sonnet  heldout-7004  0.09 in 3 photos  never a spot
+  sonnet  heldout-7004  0.00 in 1 photo   never a spot
+  perfect heldout-7004  0.10 in 7 photos  never a spot
+  sonnet  heldout-7005  0.06 in 2 photos  never a spot
+  rules   heldout-7005  0.00 in 1 photo   never a spot
+  perfect heldout-7005  0.08 in 5 photos  never a spot
+  sonnet  heldout-7006  0.00 in 1 photo   never a spot
+  perfect heldout-7006  0.00 in 1 photo   never a spot
+  sonnet  heldout-7007  0.87 in 3 photos  taken for the person beside them
+  perfect heldout-7007  0.87 in 2 photos  taken for the person beside them
+  sonnet  heldout-7008  0.21 in 4 photos  judge said no
+  sonnet  heldout-7008  0.00 in 4 photos  never a spot
+  sonnet  heldout-7008  0.13 in 3 photos  never a spot
+
+ 11  never a spot
+  1  judge said no
+  2  taken for the person beside them
+
+Under 0.20 the detector's box is dropped, so there is no spot for anybody to look at again.

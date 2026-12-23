@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from lookout.scenarios import available, load
+from lookout.scenarios import available, in_records, load, rescue_records
 from lookout.sim import Drone
 
 ROOT = Path(__file__).parent.parent
@@ -53,3 +53,47 @@ def test_nobody_is_hidden_right_beside_a_real_passer_by(path):
     chart = json.loads((ROOT / "missions/maps" / f"{mission['map']}.json").read_text())
     for spot in chart.get("bystanders", ()):
         assert all(math.dist((p["x"], p["y"]), spot) > 10 for p in mission["people"])
+
+
+# What each report in the flood missions really points at: the place, the people there (by their order in the file),
+# and a colour it names. A report with nobody behind it is noise or a mistake, and the mission says so in words.
+GROUNDED = {
+    "canoas-rooftops": {2: ("white building", [0], "yellow"), 4: ("rusty roof", [1], "blue"), 5: ("dyke road, middle part", [2], "black")},
+    "canoas-conflicting": {1: ("park with football pitches", [0, 1], None), 4: ("fan streets", [2, 3], None),
+                           5: ("dyke road, western part", [4], "orange")},
+    "canoas-few-clues": {2: ("blue roof", [0], None), 4: ("arched hall", [1], None)},
+}
+NOBODY_THERE = {"canoas-rooftops": {1: "round garden", 3: "apartment blocks"}, "canoas-conflicting": {2: "U-shaped building"},
+                "canoas-few-clues": {3: "main avenue"}}
+NO_PLACE = {"canoas-conflicting": {3}, "canoas-few-clues": {1}}  # a correction, and a general hint
+
+
+@pytest.mark.parametrize("name", GROUNDED)
+def test_every_report_in_the_flood_missions_is_true_to_the_map(name):
+    mission = json.loads((ROOT / f"missions/{name}.json").read_text())
+    chart = json.loads((ROOT / "missions/maps" / f"{mission['map']}.json").read_text())
+    boxes, people = {place["name"]: place["box"] for place in chart["places"]}, mission["people"]
+    inside = lambda p, box: box[0] <= p["x"] <= box[2] and box[1] <= p["y"] <= box[3]  # noqa: E731
+    assert set(GROUNDED[name]) | set(NOBODY_THERE[name]) | NO_PLACE.get(name, set()) == set(range(1, len(mission["reports"]) + 1))
+    for number, (place, who, colour) in GROUNDED[name].items():
+        assert all(inside(people[i], boxes[place]) for i in who), f"report {number} points at {place}"
+        if colour:
+            assert all(people[i]["wearing"] == colour for i in who) and len(who) == 1
+    for number, place in NOBODY_THERE[name].items():  # cleared, rescued, mistaken or a guess: nobody is waiting there
+        assert not any(inside(p, boxes[place]) for p in people), f"report {number} says nobody is at {place}"
+    reported = {i for _, who, _ in GROUNDED[name].values() for i in who}
+    assert len(reported) >= len(people) - 2  # at most two people in a mission whom no report points to
+    # the couple's daughter says the trees of the traffic island are just south of them
+    if name == "canoas-conflicting":
+        garden = boxes["round garden"]
+        assert all(garden[0] <= people[i]["x"] <= garden[2] and 0 < garden[1] - people[i]["y"] < 60 for i in (2, 3))
+        assert people[4]["x"] < min(p["x"] for p in people[:4]) and chart["home"][0] > 1500  # the far end from the base
+
+
+def test_the_ground_teams_records_say_who_was_rescued_and_how_many():
+    records = rescue_records(json.loads((ROOT / "missions/canoas-rooftops.json").read_text()))
+    (report, record), = records.items()
+    assert record == ("family", 3) and in_records(records, report, "Family of three from the flats", 3)
+    assert not in_records(records, report, "couple", 2) and not in_records(records, report + 1, "family", 3)
+    assert not in_records(records, report, "family and couple", 5)
+    assert not in_records({1: ("mother and son", 2)}, 1, "fisherman's son", 1)

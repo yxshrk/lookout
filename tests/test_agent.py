@@ -1,7 +1,6 @@
-"""The mission commander: reading reports, giving orders, and never holding up the drone."""
+"""The agent's loop: reading the news, keeping the search up to date, and never holding up the drone."""
 
 import asyncio
-import json
 import math
 import time
 
@@ -10,19 +9,26 @@ from conftest import blank_scene
 
 pytest.importorskip("langgraph")
 from lookout.agent import AgentStrategy, fly_mission  # noqa: E402
+from lookout.casefile import Answer  # noqa: E402
 from lookout.detect import Detection  # noqa: E402
 from lookout.drone_server import MissionControl  # noqa: E402
 from lookout.intel import Document, FieldReport, Intel, Place  # noqa: E402
 from lookout.onboard import Onboard  # noqa: E402
-from lookout.planners import Decision, PlannerFailed, RulePlanner, describe  # noqa: E402
+from lookout.planners import PlannerFailed, RuleReader  # noqa: E402
 from lookout.scene import Target  # noqa: E402
 from lookout.sim import Drone, DroneSpec  # noqa: E402
 
-CARRY_ON = dict(thought="Fine as it is.", clues=[], drop=[], action="carry_on", side="in", place=None, query=None)
+NOTHING = dict(thought="Nothing to change.", retract=[], people=[], targets=[], ground=[], cleared=[])
+PLACES = {"old bridge": (85, 5, 115, 35), "barn": (5, 55, 35, 85)}
+FAR = {"old bridge": (500, 20, 540, 60), "barn": (20, 300, 60, 340)}
 
 
-def clue(place, report=0, effect="more likely", trust="high", side="in"):
-    return dict(report=report, side=side, place=place, effect=effect, trust=trust)
+def person(name="guard", how_many=1, wears=(), status=None, source="0"):
+    return dict(person=name, how_many=how_many, wears=list(wears), status=status, source=source)
+
+
+def target(place, who="guard", source="0", strength="likely"):
+    return dict(person=who, place=place, strength=strength, source=source)
 
 
 class Sharp:
@@ -37,35 +43,41 @@ class Sharp:
 
 
 class Scripted:
-    """Gives prepared decisions in order, then carries on. Remembers every briefing."""
+    """Gives prepared answers in order, then changes nothing. Remembers everything it was asked."""
 
     name = "scripted"
 
-    def __init__(self, *decisions, takes_s=0.0):
-        self.decisions, self.takes_s, self.briefings = list(decisions), takes_s, []
+    def __init__(self, *answers, takes_s=0.0):
+        self.answers, self.takes_s, self.asked, self.forms = list(answers), takes_s, [], []
 
-    def decide(self, briefing):
-        self.briefings.append(briefing)
+    def ask(self, instructions, message, answer_type):
+        self.asked.append(message)
+        self.forms.append(answer_type)
         time.sleep(self.takes_s)
-        step = self.decisions.pop(0) if self.decisions else {}
+        step = self.answers.pop(0) if self.answers else {}
         if isinstance(step, Exception):
             raise step
-        return Decision(**{**CARRY_ON, **step})
+        if step.pop("unchecked", False):  # what a model without a strict form might send
+            return Answer(**{**NOTHING, **step})
+        look_up = {"look_up": step.get("look_up")} if "look_up" in answer_type.model_fields else {}
+        return answer_type(**{**NOTHING, **{k: v for k, v in step.items() if k != "look_up"}, **look_up})
 
 
-def fly(planner, reports=(), battery=200, rate=math.inf, people=((100, 20),), during=None, width=120):
-    scene = blank_scene(width_m=width, gsd=0.05, persons=[Target(x, y, 1.7, 0.5) for x, y in people])
-    intel = Intel("People are missing.", [Place("old bridge", 85, 5, 115, 35), Place("barn", 5, 55, 35, 85)],
+def fly(planner, reports=(), battery=200, rate=math.inf, people=((100, 20),), during=None, far=False, missing=1, answer_s=None):
+    places = FAR if far else PLACES
+    scene = blank_scene(600, 400, gsd=0.1, persons=[Target(x, y, 1.7, 0.5) for x, y in people]) if far else \
+        blank_scene(gsd=0.05, persons=[Target(x, y, 1.7, 0.5) for x, y in people])
+    intel = Intel("People are missing.", [Place(name, *box) for name, box in places.items()],
                   [Document("Lost people", "Young children: they often hide under bushes.")],
                   [FieldReport(i, t, "Farmer", text) for i, (t, text) in enumerate(reports, 1)])
     events = []
-    onboard = Onboard(Drone(scene, DroneSpec(battery_s=battery)), Sharp(scene))
+    onboard = Onboard(Drone(scene, DroneSpec(battery_s=battery), home=(10, 10)), Sharp(scene), missing=missing)
     emit = lambda kind, **data: events.append((kind, onboard.drone.t, data))  # noqa: E731
     onboard.emit = emit
-    control = MissionControl(onboard, intel, rate)
+    control = MissionControl(onboard, intel, rate, answer_s)
 
     async def go():
-        jobs = [fly_mission(control, planner, emit)] + ([during(control)] if during else [])
+        jobs = [fly_mission(control, planner, emit)] + ([during(control, events)] if during else [])
         await asyncio.gather(*jobs)
     asyncio.run(go())
     assert onboard.drone.landed and onboard.drone.battery >= onboard.drone.spec.reserve_s - 1e-6
@@ -76,31 +88,40 @@ def photos(events, why=None):
     return [(t, d) for kind, t, d in events if kind == "photo" and why in (None, d["why"])]
 
 
+def at(box, d, margin=25):
+    return box[0] - margin <= d["x"] <= box[2] + margin and box[1] - margin <= d["y"] <= box[3] + margin
+
+
+def new(message):
+    return message.split("\nNEW\n")[1].split("\n\n")[0]
+
+
 def test_a_report_in_mid_flight_changes_where_the_drone_goes():
-    _, events = fly(RulePlanner(), reports=[(0, "Smoke at the barn."), (40, "Someone is waving at the old bridge!")])
-    before = [d for t, d in photos(events, "order") if t < 40]
-    after = [d for t, d in photos(events, "order") if t > 40]
-    assert before and all(d["x"] < 45 and d["y"] > 45 for d in before)
-    assert after and all(d["x"] > 75 and d["y"] < 45 for d in after)
-    assert after[0] and min(t for t, d in photos(events, "order") if t > 40) < 60
+    _, events = fly(RuleReader(), far=True, battery=300, reports=[(0, "Smoke at the barn."), (60, "Someone is waving at the old bridge!")])
+    before = [d for t, d in photos(events, "own") if t < 60]
+    told = next(t for kind, t, d in events if kind == "decision" and d["targets"] and t >= 60)
+    after = [d for t, d in photos(events, "own") if t > told][:3]
+    assert before and all(at(FAR["barn"], d, 60) for d in before[:3])
+    assert told < 65 and after and all(at(FAR["old bridge"], d, 60) for d in after)
 
 
-def test_the_rules_take_a_cancelled_report_back():
-    planner, seen = RulePlanner(), []
-    decide = planner.decide
-    planner.decide = lambda b: seen.append(decide(b)) or seen[-1]
-    fly(planner, reports=[(0, "People at the barn"), (30, "Ignore the barn, those were volunteers")])
-    assert seen[0].action == "search" and seen[0].clues[0].effect == "more likely"
-    cancelled = next(d for d in seen if d.clues and d.clues[0].effect == "less likely")
-    assert cancelled.action == "carry_on"
+def test_the_agent_has_three_tools_and_none_of_them_flies_the_drone():
+    from lookout.drone_server import build_server
+    from mcp import Client
+    control = MissionControl(Onboard(Drone(blank_scene(gsd=0.05)), Sharp(blank_scene(gsd=0.05))), Intel("x"))
+
+    async def names():
+        async with Client(build_server(control)) as client:
+            return sorted(tool.name for tool in (await client.list_tools()).tools)
+    assert asyncio.run(names()) == ["search_notes", "update_search", "wait_for_news"]
 
 
-def test_every_report_reaches_the_planner_once_as_news():
+def test_every_report_reaches_the_agent_once_as_news():
     planner = Scripted()
     fly(planner, reports=[(0, "one"), (30, "two"), (31, "three"), (90, "four")])
-    news = [r for b in planner.briefings for r in b.new_reports]
-    assert [r.split(": ")[1] for r in news] == ["one", "two", "three", "four"]
-    assert len(planner.briefings[-1].reports) == 4
+    news = [line.split('"')[1] for message in planner.asked for line in new(message).splitlines() if line.startswith("Report")]
+    assert news == ["People are missing.", "one", "two", "three", "four"]
+    assert planner.asked[-1].count("Farmer") == 4
 
 
 def test_the_drone_keeps_flying_while_the_agent_thinks():
@@ -108,9 +129,9 @@ def test_the_drone_keeps_flying_while_the_agent_thinks():
     planner = Scripted(takes_s=1.0)
     _, events = fly(planner, rate=40, battery=110, reports=[(0, "a"), (20, "b"), (40, "c"), (60, "d")])
     starts = [t for kind, t, _ in events if kind == "thinking"]
-    ends = [t for kind, t, _ in events if kind == "decision"]
-    planning, *flying = [b - a for a, b in zip(starts, ends)]
-    assert planning == 0  # still on the ground
+    ends = [(t, d["on_ground"]) for kind, t, d in events if kind == "decision"]
+    flying = [end - start for start, (end, on_ground) in zip(starts, ends) if not on_ground]
+    assert starts[0] == 0 and ends[0][1]  # the first plan is made on the ground
     assert len(flying) >= 3 and 1 <= sum(flying) <= 4 * len(flying)  # in whole steps of up to 2 s
 
 
@@ -121,59 +142,148 @@ def test_a_slow_agent_never_stops_the_drone():
     assert photos(events) and time.time() - started < 10
 
 
-def test_looking_things_up_comes_before_deciding_and_has_a_limit():
-    ask = dict(action="look_up", query="where do children hide")
-    planner = Scripted(ask, ask, ask)
-    _, events = fly(planner)
-    first, second, third = planner.briefings[:3]
-    assert first.notes == [] and "under bushes" in second.notes[0] and len(third.notes) == 2
-    assert first.may_look_up and not third.may_look_up
+def test_before_take_off_it_can_look_things_up_and_sees_what_its_answer_changed():
+    ask = dict(look_up="where do children hide")
+    planner = Scripted(ask, ask, dict(people=[person()], targets=[target("barn")]), dict(targets=[target("old bridge")]))
+    _, events = fly(planner, people=())
+    first, second, third, fourth, fifth = planner.asked[:5]
+    assert "under bushes" not in first and "under bushes" in second and third.count("under bushes") == 2
+    assert "look_up" in planner.forms[1].model_fields and "look_up" not in planner.forms[2].model_fields  # two per step
+    assert "under bushes" not in fourth and "guard (1), missing. Targets: barn, likely (report 0)" in fourth
+    assert "old bridge, likely (report 0)" in fifth
     assert sum(kind == "looked_up" for kind, _, _ in events) == 2
+    decisions = [(t, d["on_ground"]) for kind, t, d in events if kind == "decision"]
+    assert [on_ground for _, on_ground in decisions[:3]] == [True, True, True] and min(t for t, _ in photos(events)) > 0
 
 
-def test_the_first_plan_is_made_before_take_off():
-    planner = Scripted(dict(action="search", place="barn"), takes_s=0.2)
-    _, events = fly(planner, rate=100, battery=90, reports=[(0, "a")])
-    assert photos(events)[0][1]["why"] == "order" and planner.briefings[0].situation["altitude_m"] == 0
+def test_the_drone_takes_off_once_an_answer_changes_nothing_or_after_four():
+    planner = Scripted()
+    _, events = fly(planner, people=(), battery=60)
+    assert len(planner.asked) == 1 and "It takes off when you answer with nothing more to change." in planner.asked[0]
+    restless = Scripted(*[dict(targets=[target(place, "others")]) for place in ("barn", "old bridge") * 5])
+    _, events = fly(restless, people=(), battery=60)
+    assert sum(message.startswith("The drone is still on the ground.") for message in restless.asked) == 4
 
 
-def test_clues_reach_the_drone_and_steer_its_own_choice():
-    planner = Scripted(dict(clues=[clue("old bridge")]))
+def test_notes_cannot_be_searched_in_the_air():
+    from lookout.drone_server import build_server
+    from mcp import Client
+    scene = blank_scene(gsd=0.05)
+    control = MissionControl(Onboard(Drone(scene, DroneSpec(battery_s=60)), Sharp(scene)), Intel("x", documents=[Document("Notes", "Children hide.")]))
+
+    async def go():
+        async with Client(build_server(control)) as client:
+            before = await client.call_tool("search_notes", dict(query="children"))
+            control.release()
+            return before, await client.call_tool("search_notes", dict(query="children"))
+    before, after = asyncio.run(go())
+    assert not before.is_error and "Children hide." in str(before.structured_content)
+    assert after.is_error and "before take-off" in after.content[0].text
+
+
+def test_targets_reach_the_drone_and_steer_its_own_choice():
+    planner = Scripted(dict(people=[person()], targets=[target("old bridge")]))
     _, events = fly(planner, people=())
-    _, first = photos(events, "own")[0]
-    assert first["x"] > 60 and first["y"] < 60
-    assert planner.briefings[1].situation["clues"][0]["place"] == "old bridge"
+    assert at(PLACES["old bridge"], photos(events, "own")[0][1])
+    assert "guard (1), missing. Targets: old bridge, likely (report 0)" in planner.asked[1]
 
 
-def test_a_clue_can_point_right_beside_a_place():
-    planner = Scripted(dict(clues=[clue("barn", side="east of")], action="search", side="east of", place="barn"))
+def test_a_target_can_be_right_beside_a_place():
+    planner = Scripted(dict(people=[person()], targets=[target("east of barn")]))
     _, events = fly(planner, people=())
-    assert photos(events, "order") and "refused" not in planner.briefings[1].history[0]
-    options = {o["name"]: o for o in planner.briefings[1].situation["options"]}
-    assert options["east of barn"]["expected"] > options["barn"]["expected"]
+    first = photos(events, "own")[0][1]
+    assert 35 <= first["x"] <= 75 and 50 <= first["y"] <= 90
+    assert "east of barn" in planner.asked[1].split("\nPLACES\n")[1]  # ground in use is described like a place
 
 
 def test_a_report_taken_back_no_longer_steers_the_drone():
-    planner = Scripted(dict(clues=[clue("barn", report=1)]), dict(drop=[1]))
-    _, events = fly(planner, reports=[(0, "I saw them at the barn"), (5, "I was wrong, sorry")], people=())
-    worth = [next(o["expected"] for o in b.situation["options"] if o["name"] == "barn") for b in planner.briefings[:3]]
-    assert worth[1] > 3 * worth[0] and worth[2] == pytest.approx(worth[0])
-    assert "dropped report 1" in planner.briefings[2].history[1]
+    planner = Scripted(dict(people=[person()], targets=[target("barn", source="1")]), {}, dict(retract=["1"]))
+    control, events = fly(planner, far=True, battery=300, people=(),
+                          reports=[(0, "I saw them at the barn"), (70, "I was wrong, sorry"), (100, "Any news?")])
+    share = control.onboard.map.share("guard", FAR["barn"])
+    assert share < 0.05 and "guard (1), missing. No targets." in planner.asked[-1]
+    assert '1, Farmer: "I saw them at the barn"   (taken back)' in planner.asked[-1]
+    dropped = next(t for kind, t, d in events if kind == "decision" and d["retract"])
+    assert [d for t, d in photos(events, "own") if t < dropped] and not any(at(FAR["barn"], d, 0) for t, d in photos(events, "own") if t > dropped + 5)
 
 
-def test_an_order_the_drone_refuses_is_explained_to_the_planner():
-    planner = Scripted(dict(action="search", place="castle"), dict(action="search"), dict(action="survey", place="barn"))
-    _, events = fly(planner, reports=[(0, "a"), (20, "b"), (40, "c"), (60, "d")])
-    told = [b.history[-1] for b in planner.briefings[1:4]]
-    assert "refused: there is no place called" in told[0] and "needs a place" in told[1] and "no high-altitude model" in told[2]
-    assert photos(events)
+def test_lines_the_search_cannot_use_come_back_once_with_the_reason():
+    wrong = dict(unchecked=True, targets=[target("castle", "others"), target("barn", "others", source="7")])
+    planner = Scripted({}, wrong, dict(wrong), dict(wrong))
+    control, events = fly(planner, reports=[(30, "news")], people=())
+    air = [message for message in planner.asked if not message.startswith("The drone is still")]
+    assert len(air) == 2  # the report, then one step to correct the refused lines, and no third: that would be a loop
+    assert "Refused: Target for 'others' at 'castle' refused" in air[1] and "there is no report or sighting '7'" in air[1]
+    assert control.onboard.case.targets == [] and next(d for kind, _, d in events if kind == "decision" and d["refused"])
 
 
-def test_a_failing_model_leaves_the_drone_searching_by_itself():
-    planner = Scripted(*[PlannerFailed("no signal")] * 10)
-    control, events = fly(planner, reports=[(t, "x") for t in range(0, 150, 10)])
-    assert len(planner.briefings) == 3  # then it is no longer asked
-    assert len(control.reports) == 1 and photos(events, "own")
+def test_a_sighting_that_may_be_one_of_the_missing_is_worth_a_step():
+    planner = Scripted(dict(people=[person()], targets=[target("old bridge")]))
+    control, events = fly(planner)
+    [sighting] = [d for kind, _, d in events if kind == "sighting"]
+    assert sighting["likely"]["guard"] >= 0.25
+    told = next(message for message in planner.asked if "Sighting S1" in new(message))
+    assert "one person, in old bridge" in told and "likely to be guard" in told and "100," not in new(told)  # words, no coordinates
+    form = planner.forms[planner.asked.index(told)]
+    assert form(**{**NOTHING, "retract": ["S1"]}) and pytest.raises(ValueError, form, **{**NOTHING, "retract": ["S2"]})
+    assert [p.status for p in control.onboard.case.people] == ["missing"]  # only people on the ground can say who it is
+
+
+def test_the_end_of_a_visit_to_a_target_is_worth_a_step_also_when_nobody_was_seen():
+    planner = Scripted(dict(people=[person()], targets=[target("barn")]))
+    _, events = fly(planner, far=True, battery=300, people=())
+    told = next(message for message in planner.asked if "Visit V1 ended: barn" in new(message))
+    assert "nobody seen" in new(told) and "% searched" in new(told)
+    ended = next(t for kind, t, _ in events if kind == "visit")
+    assert any(kind == "thinking" and ended <= t < ended + 3 for kind, t, _ in events)
+
+
+def test_a_new_report_cuts_into_a_thought_about_anything_else():
+    planner = Scripted(dict(people=[person()], targets=[target("old bridge")]), {}, takes_s=0.5)
+
+    async def during(control, events):
+        while not any(kind == "thinking" and t > 0 for kind, t, _ in events):
+            await asyncio.sleep(0.005)
+        control.add_report("You", "Check the barn")
+    _, events = fly(planner, rate=40, during=during)
+    kinds = [kind for kind, _, _ in events]
+    assert "dropped" in kinds
+    again = planner.asked[[i for i, message in enumerate(planner.asked) if "Sighting S1" in new(message)][-1]]
+    assert "Check the barn" in new(again) and "Sighting S1" in new(again)  # the news of the dropped step is not lost
+    assert kinds.index("dropped") < len(kinds) - kinds[::-1].index("decision") - 1
+
+
+def test_when_a_model_stops_answering_the_keyword_rules_read_on():
+    planner = Scripted(dict(people=[person()], targets=[target("barn")]), {}, *[PlannerFailed("no signal")] * 20)
+    said = {10: "Somebody waved from the old bridge"}  # arrives while the model is failing
+    control, events = fly(planner, people=(), missing=2, reports=[(t, said.get(t, "x")) for t in range(10, 150, 10)])
+    assert len(planner.asked) == 2 + 3 * 2  # three steps, each tried twice, then it is no longer asked
+    kinds = [kind for kind, _, _ in events]
+    assert kinds.count("no_answer") == 6 and kinds.count("handed_over") == 1
+    assert {(t.person, t.place) for t in control.onboard.case.targets} == {("guard", "barn"), ("others", "old bridge")}
+    assert "decision" in kinds[kinds.index("handed_over"):] and photos(events, "own")
+
+
+def test_the_rules_read_what_the_model_left_unread_without_waiting_for_more():
+    planner = Scripted({}, *[PlannerFailed("no signal")] * 20)
+    control, events = fly(planner, people=(), reports=[(10, "x"), (20, "x"), (30, "Somebody at the old bridge")])  # the last one
+    over = next(t for kind, t, _ in events if kind == "handed_over")
+    assert [t.place for t in control.onboard.case.targets] == ["old bridge"]
+    assert next(t for kind, t, d in events if kind == "decision" and d["targets"]) == over
+
+
+def test_a_model_that_never_answers_still_leaves_a_flight_that_reads_its_reports():
+    planner = Scripted(*[PlannerFailed("no signal")] * 20)
+    control, events = fly(planner, people=(), reports=[(0, "Look at the barn"), (60, "Now the old bridge")])
+    assert len(planner.asked) == 6 and control.onboard.drone.landed
+    assert {t.place for t in control.onboard.case.targets} == {"barn", "old bridge"}
+
+
+def test_a_step_that_fails_now_and_then_does_not_hand_over():
+    down = PlannerFailed("no signal")
+    planner = Scripted({}, down, down, down, down, {}, down, down, down, down, {})
+    _, events = fly(planner, people=(), reports=[(t, "x") for t in range(10, 150, 10)])
+    assert not any(kind == "handed_over" for kind, _, _ in events) and len(planner.asked) > 11
 
 
 def test_a_crashing_agent_is_reported_but_the_drone_still_lands():
@@ -184,10 +294,18 @@ def test_a_crashing_agent_is_reported_but_the_drone_still_lands():
     assert control.onboard.drone.landed
 
 
+def test_a_flight_that_breaks_does_not_leave_the_agent_waiting_for_ever():
+    scene = blank_scene(gsd=0.05)
+    control = MissionControl(Onboard(Drone(scene, DroneSpec(battery_s=100)), Sharp(scene)), Intel("x"))
+    control.onboard.step = lambda: 1 / 0
+    with pytest.raises(ZeroDivisionError):
+        asyncio.run(asyncio.wait_for(fly_mission(control, Scripted()), 10))
+
+
 def test_people_can_send_reports_and_call_the_drone_back_in_flight():
     planner = Scripted()
 
-    async def during(control):
+    async def during(control, events):
         while control.onboard.drone.t < 30:
             await asyncio.sleep(0.005)
         control.add_report("You", "Check the barn")
@@ -195,27 +313,36 @@ def test_people_can_send_reports_and_call_the_drone_back_in_flight():
             await asyncio.sleep(0.005)
         control.onboard.go_home("called back by the team")
     control, events = fly(planner, rate=100, during=during)
-    assert any("Check the barn" in r for b in planner.briefings for r in b.new_reports)
+    assert any("Check the barn" in new(message) for message in planner.asked)
     assert control.onboard.drone.t < 100 and control.onboard.homeward == "called back by the team"
 
 
 def test_the_agent_never_sees_the_answers_or_reports_still_to_come():
-    planner = Scripted(dict(action="look_up", query="secret tunnel farmer"))
-    fly(planner, people=((61.37, 41.93),), reports=[(0, "hello"), (10_000, "secret tunnel")], battery=45)
-    text = " ".join(describe(b) for b in planner.briefings) + json.dumps([b.situation for b in planner.briefings[:2]])
-    assert "Report 0, the brief" in text
+    planner = Scripted(dict(look_up="secret tunnel farmer"), dict(people=[person()], targets=[target("old bridge")]))
+    control, _ = fly(planner, people=((101.37, 21.93),), reports=[(0, "hello"), (10_000, "secret tunnel")], battery=120)
+    text = " ".join(planner.asked)
+    assert "Sighting S1" in text and 'Report 0, brief: "People are missing."' in text
     assert "secret" not in text.replace('For "secret tunnel farmer"', "")
-    assert "61.37" not in text and "41.93" not in text
+    assert "101.3" not in text and "21.9" not in text
+    assert all(set(record) <= {"t", "message", "answer", "refused", "applied_at"} for record in control.steps)
+
+
+def test_a_stand_in_agent_can_be_given_the_delay_of_a_real_one():
+    quick = fly(Scripted(), reports=[(40, "Look at the barn")], people=())[1]
+    slow = fly(Scripted(), reports=[(40, "Look at the barn")], people=(), answer_s=20.0)[1]
+    def applied(events):
+        return next(t for kind, t, d in events if kind == "decision" and not d["on_ground"])
+    assert applied(quick) < 45 and 60 <= applied(slow) < 65
 
 
 def test_the_same_mission_twice_gives_the_same_result():
-    runs = [fly(RulePlanner(), reports=[(0, "Smoke at the barn"), (50, "old bridge")]) for _ in range(2)]
+    runs = [fly(RuleReader(), reports=[(0, "Smoke at the barn"), (50, "old bridge")]) for _ in range(2)]
     assert [d for _, d in photos(runs[0][1])] == [d for _, d in photos(runs[1][1])]
 
 
 def test_it_runs_in_the_benchmark():
     scene = blank_scene(gsd=0.05, persons=[Target(30, 30, 1.7, 0.5)])
-    for planner, name in ((None, "drone on its own"), (RulePlanner(), "agent (fixed rules)")):
+    for planner, name in ((None, "drone on its own"), (RuleReader(), "agent (fixed rules)")):
         strategy = AgentStrategy(planner)
         assert strategy.name == name
         assert len(strategy.run(Drone(scene), Sharp(scene))) == 1

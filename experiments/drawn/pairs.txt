@@ -1,0 +1,6 @@
+How often Fable picked the drawn person (50% would be guessing), with 95% ranges
+  standing or sitting: the mark is 60%   54 pairs   1-before 75% (± 12%)   2-light-and-clothes 84% (± 10%)   3-last 70% (± 12%)
+    standing                             35 pairs   1-before 67% (± 16%)   2-light-and-clothes 81% (± 13%)   3-last 74% (± 14%)
+    sitting                              19 pairs   1-before 89% (± 14%)   2-light-and-clothes 89% (± 14%)   3-last 63% (± 22%)
+  in water, apart                        10 pairs   1-before 60% (± 30%)   2-light-and-clothes 80% (± 25%)   3-last 70% (± 28%)
+  caught only before 10, only at the end 7: paired test p = 0.629

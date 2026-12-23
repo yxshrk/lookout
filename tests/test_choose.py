@@ -3,7 +3,7 @@
 import pytest
 from conftest import blank_scene
 
-from lookout.belief import Clue, SearchMap, spotting_chance
+from lookout.belief import Group, SearchMap, spotting_chance
 from lookout.choose import Chooser
 from lookout.sim import Drone, DroneSpec
 
@@ -15,16 +15,19 @@ def chooser(width=600.0, height=400.0, battery=600, home=(10.0, 10.0), no_fly=()
     return Chooser(drone, search_map, [46.0, 60.0], wide_m, cruise_over_m=150, spare_s=1)
 
 
-def say(c, place, trust="high", report=1):
-    c.map.add_clue(Clue(report, place, c.box(place), True, trust))
+def say(c, place, strength="likely", who="guard"):
+    """A report puts somebody in a place. Each call is about another person, unless `who` says otherwise."""
+    others = [g for g in c.map.groups if g.name not in (who, "others")]
+    mine = next((g.targets for g in c.map.groups if g.name == who), ())
+    c.map.set_search([*others, Group(who, 1, (*mine, (c.box(place), strength)))])
 
 
 def test_a_likely_place_far_away_can_lose_to_a_fair_one_nearby():
     c = chooser()
     c.add_place("near", (40, 40, 80, 80))
     c.add_place("far", (540, 340, 580, 380))
-    say(c, "near", "medium")
-    say(c, "far", "high", 2)
+    say(c, "near", "possible", who="walker")
+    say(c, "far", "likely")
     near, far = c.visit("near"), c.visit("far")
     assert far.finds > near.finds and near.per_minute > far.per_minute
     assert _inside(c.ranked()[0], c.box("near"))
@@ -54,8 +57,9 @@ def test_ground_already_searched_is_left_alone():
     c = chooser()
     c.add_place("barn", (200, 100, 240, 130))
     say(c, "barn")
-    c.map.add_look(220, 115, 120, 120, 0.999)
-    assert c.visit("barn") is None and not _inside(c.ranked()[0], c.box("barn"))
+    for _ in range(4):  # nothing has been measured beyond a fourth look, so nothing more is expected of one
+        c.map.add_look(220, 115, 120, 120, 0.999)
+    assert c.visit("barn") is None and not any(_inside(v, c.box("barn")) for v in c.ranked())
 
 
 def test_nothing_is_offered_that_would_not_leave_enough_to_get_home():
@@ -117,3 +121,29 @@ def test_only_a_long_hop_to_new_ground_starts_with_a_wide_photo():
 def _inside(visit, box):
     x, y = visit.route[0]
     return box[0] - 20 <= x <= box[2] + 20 and box[1] - 20 <= y <= box[3] + 20
+
+
+def test_a_large_find_far_away_gets_its_last_chance_before_small_ones_nearby():
+    c = chooser(width=1500.0, battery=340)
+    c.add_place("near", (40, 40, 80, 80))
+    c.add_place("far", (1300, 300, 1340, 340))
+    say(c, "near", "possible", who="walker")
+    say(c, "far", "likely")
+    first, far = c.ranked()[0], c.visit("far")
+    assert _inside(first, c.box("near")) and far.finds > first.finds  # by finds per second alone, near wins
+    chosen, rest = c.best()
+    assert _inside(chosen, c.box("far")) and first in rest  # but after it, the battery would no longer reach far
+    c.drone.spec = DroneSpec(battery_s=600)
+    c.drone.battery = 600
+    assert _inside(c.best()[0], c.box("near"))  # with battery for both, the order by finds per second stands
+
+
+def test_a_second_visit_takes_its_photos_from_a_little_to_the_side():
+    c = chooser()
+    c.add_place("barn", (200, 100, 240, 130))
+    say(c, "barn")
+    first = c.visit("barn")
+    for x, y in first.route:
+        c.map.add_look(x, y, *c.drone.camera.footprint(first.altitude), 0.3)
+    again = c.visit("barn")
+    assert again and again.finds < first.finds / 2 and again.route[0] != first.route[0]

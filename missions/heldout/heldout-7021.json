@@ -1,0 +1,187 @@
+{
+ "title": "Canoas, held out: 7021",
+ "map": "canoas",
+ "seed": 7021,
+ "missing": 6,
+ "brief": "The dyke failed and the neighbourhood is under water. Six people are missing. Two workers stayed behind in the grey blocks of flats. A teacher is missing. We know nothing about the other 3. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "teacher",
+    "how_many": 1,
+    "wears": [],
+    "status": null
+   },
+   {
+    "person": "workers",
+    "how_many": 2,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [
+   {
+    "person": "workers",
+    "place": "apartment blocks",
+    "strength": "likely"
+   }
+  ],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Church helper",
+   "text": "Two brothers are at the long low building around the flooded yard.",
+   "key": {
+    "people": [
+     {
+      "person": "brothers",
+      "how_many": 2,
+      "wears": [],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "brothers",
+      "place": "U-shaped building",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 134,
+   "source": "Civil defence",
+   "text": "A relative called back about the brothers: they are wearing blue and green.",
+   "key": {
+    "people": [
+     {
+      "person": "brothers",
+      "how_many": 2,
+      "wears": [
+       "blue",
+       "green"
+      ],
+      "status": null
+     }
+    ],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 265,
+   "source": "Fire service",
+   "text": "We can see a nurse from the clinic waving on the big flooded avenue with the shops.",
+   "key": {
+    "people": [
+     {
+      "person": "nurse",
+      "how_many": 1,
+      "wears": [],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "nurse",
+      "place": "main avenue",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 286,
+   "source": "Caller",
+   "text": "We can see the teacher waving in the southern fan streets, wearing blue.",
+   "key": {
+    "people": [
+     {
+      "person": "teacher",
+      "how_many": 1,
+      "wears": [
+       "blue"
+      ],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "teacher",
+      "place": "southern fan streets",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 1572.5,
+   "y": 1050.5,
+   "pose": "standing",
+   "wearing": "blue",
+   "about": "teacher at southern fan streets (late)",
+   "group": "teacher",
+   "mentioned": true
+  },
+  {
+   "x": 523.3,
+   "y": 888.1,
+   "pose": "standing",
+   "wearing": "green",
+   "about": "brothers at U-shaped building (clothes)",
+   "group": "brothers",
+   "mentioned": true
+  },
+  {
+   "x": 527.2,
+   "y": 890.4,
+   "pose": "sitting",
+   "wearing": "blue",
+   "about": "brothers at U-shaped building (clothes)",
+   "group": "brothers",
+   "mentioned": true
+  },
+  {
+   "x": 777.2,
+   "y": 601.9,
+   "pose": "sitting",
+   "wearing": "red",
+   "about": "nurse at main avenue (late)",
+   "group": "nurse",
+   "mentioned": true
+  },
+  {
+   "x": 323.3,
+   "y": 883.2,
+   "pose": "sitting",
+   "wearing": "green",
+   "about": "workers at apartment blocks (brief)",
+   "group": "workers",
+   "mentioned": true
+  },
+  {
+   "x": 323.1,
+   "y": 880.3,
+   "pose": "lying",
+   "wearing": "black",
+   "about": "workers at apartment blocks (brief)",
+   "group": "workers",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

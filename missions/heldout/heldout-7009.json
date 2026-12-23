@@ -1,0 +1,177 @@
+{
+ "title": "Canoas, held out: 7009",
+ "map": "canoas",
+ "seed": 7009,
+ "missing": 8,
+ "brief": "The dyke failed and the neighbourhood is under water. Eight people are missing. A family of three were last seen in the apartment blocks. Two workers are missing. We know nothing about the other 3. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "workers",
+    "how_many": 2,
+    "wears": [],
+    "status": null
+   },
+   {
+    "person": "family",
+    "how_many": 3,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [
+   {
+    "person": "family",
+    "place": "apartment blocks",
+    "strength": "likely"
+   }
+  ],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Radio operator",
+   "text": "Our boats went through by the big hall with the curved white roof this morning. Nobody is left there.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "arched hall"
+    ]
+   }
+  },
+  {
+   "t": 63,
+   "source": "Neighbour",
+   "text": "We have just picked up the family. All of them are safe with us.",
+   "rescue": true,
+   "key": {
+    "people": [
+     {
+      "person": "family",
+      "how_many": null,
+      "wears": [],
+      "status": "safe"
+     }
+    ],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 175,
+   "source": "Volunteer",
+   "text": "We searched on the eastern part of the dyke road an hour ago and found nobody.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "dyke road, eastern part"
+    ]
+   }
+  },
+  {
+   "t": 179,
+   "source": "Hospital",
+   "text": "The two workers are at the long low building around the flooded yard.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "workers",
+      "place": "U-shaped building",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 190,
+   "source": "Civil defence",
+   "text": "The water is still rising in the lower streets.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 273,
+   "source": "Bus driver",
+   "text": "A relative called back about the two workers: they are wearing red and yellow.",
+   "key": {
+    "people": [
+     {
+      "person": "workers",
+      "how_many": 2,
+      "wears": [
+       "red",
+       "yellow"
+      ],
+      "status": null
+     }
+    ],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 855.4,
+   "y": 582.6,
+   "pose": "standing",
+   "wearing": "black",
+   "about": "neighbour at main avenue (unknown)",
+   "group": "neighbour",
+   "mentioned": false
+  },
+  {
+   "x": 1590.7,
+   "y": 242.1,
+   "pose": "standing",
+   "wearing": "white",
+   "about": "friends at fan streets (unknown)",
+   "group": "friends",
+   "mentioned": false
+  },
+  {
+   "x": 1593.3,
+   "y": 242.6,
+   "pose": "sitting",
+   "wearing": "red",
+   "about": "friends at fan streets (unknown)",
+   "group": "friends",
+   "mentioned": false
+  },
+  {
+   "x": 559.1,
+   "y": 900.7,
+   "pose": "sitting",
+   "wearing": "red",
+   "about": "workers at U-shaped building (clothes)",
+   "group": "workers",
+   "mentioned": true
+  },
+  {
+   "x": 554.6,
+   "y": 900.1,
+   "pose": "lying",
+   "wearing": "yellow",
+   "about": "workers at U-shaped building (clothes)",
+   "group": "workers",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

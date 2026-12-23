@@ -1,0 +1,11 @@
+Cut-outs Claude Sonnet called a person, of all it was shown, by what is really there
+
+The map, and the people as first drawn: 222 photos, 182 with a half-sure spot
+  from 0.20   figure 188 of 210 (90%)   marked person 6 of 10 (60%)   AI resident 27 of 38 (71%)   marked other 7 of 26 (27%)   other 126 of 502 (25%)
+  from 0.30   figure 130 of 143 (91%)   marked person 5 of 7 (71%)   AI resident 16 of 23 (70%)   marked other 3 of 13 (23%)   other 60 of 201 (30%)
+  from 0.40   figure 96 of 103 (93%)   marked person 5 of 5 (100%)   AI resident 9 of 12 (75%)   marked other 3 of 8 (38%)   other 32 of 91 (35%)
+
+The people as drawn now: 156 photos, 138 with a half-sure spot
+  from 0.20   figure 178 of 234 (76%)   other 117 of 464 (25%)
+  from 0.30   figure 115 of 151 (76%)   other 58 of 175 (33%)
+  from 0.40   figure 70 of 93 (75%)   other 34 of 80 (42%)

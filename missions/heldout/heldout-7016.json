@@ -1,0 +1,232 @@
+{
+ "title": "Canoas, held out: 7016",
+ "map": "canoas",
+ "seed": 7016,
+ "missing": 7,
+ "brief": "The dyke failed and the neighbourhood is under water. Seven people are missing. A nurse from the clinic is missing. A delivery driver was last seen on the eastern part of the dyke road. We know nothing about the other 5. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "nurse",
+    "how_many": 1,
+    "wears": [],
+    "status": null
+   },
+   {
+    "person": "driver",
+    "how_many": 1,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [
+   {
+    "person": "driver",
+    "place": "dyke road, eastern part",
+    "strength": "likely"
+   }
+  ],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Fire service",
+   "text": "The nurse is at the arched hall, a neighbour told us.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "nurse",
+      "place": "arched hall",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 86,
+   "source": "Caller",
+   "text": "Our boats went through on the big flooded avenue with the shops this morning. Nobody is left there.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "main avenue"
+    ]
+   }
+  },
+  {
+   "t": 106,
+   "source": "Radio operator",
+   "text": "Correction about the nurse: the neighbour mixed up the buildings. They are at the U-shaped building, not there.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "nurse",
+      "place": "U-shaped building",
+      "strength": "likely"
+     }
+    ],
+    "retract": [
+     1
+    ],
+    "cleared": []
+   }
+  },
+  {
+   "t": 155,
+   "source": "Volunteer",
+   "text": "We can see two workers waving in the streets south of the oval island.",
+   "key": {
+    "people": [
+     {
+      "person": "workers",
+      "how_many": 2,
+      "wears": [],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "workers",
+      "place": "southern fan streets",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 173,
+   "source": "Police",
+   "text": "We searched under the big trees on the oval traffic island an hour ago and found nobody.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "round garden"
+    ]
+   }
+  },
+  {
+   "t": 229,
+   "source": "Hospital",
+   "text": "We have just picked up the driver. They are safe with us.",
+   "rescue": true,
+   "key": {
+    "people": [
+     {
+      "person": "driver",
+      "how_many": null,
+      "wears": [],
+      "status": "safe"
+     }
+    ],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 276,
+   "source": "Civil defence",
+   "text": "Most people who stayed behind climbed onto roofs or the embankment.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 409,
+   "source": "Relative",
+   "text": "A teacher is stuck in the fan streets.",
+   "key": {
+    "people": [
+     {
+      "person": "teacher",
+      "how_many": 1,
+      "wears": [],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "teacher",
+      "place": "fan streets",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 402.4,
+   "y": 57.6,
+   "pose": "standing",
+   "wearing": "yellow",
+   "about": "friends at dyke road, western part (unknown)",
+   "group": "friends",
+   "mentioned": false
+  },
+  {
+   "x": 404.4,
+   "y": 57.2,
+   "pose": "lying",
+   "wearing": "brown",
+   "about": "friends at dyke road, western part (unknown)",
+   "group": "friends",
+   "mentioned": false
+  },
+  {
+   "x": 1268.0,
+   "y": 831.2,
+   "pose": "lying",
+   "wearing": "orange",
+   "about": "workers at southern fan streets (clear)",
+   "group": "workers",
+   "mentioned": true
+  },
+  {
+   "x": 1270.5,
+   "y": 830.5,
+   "pose": "sitting",
+   "wearing": "white",
+   "about": "workers at southern fan streets (clear)",
+   "group": "workers",
+   "mentioned": true
+  },
+  {
+   "x": 1383.3,
+   "y": 460.9,
+   "pose": "lying",
+   "wearing": "red",
+   "about": "teacher at fan streets (late)",
+   "group": "teacher",
+   "mentioned": true
+  },
+  {
+   "x": 525.9,
+   "y": 886.1,
+   "pose": "sitting",
+   "wearing": "white",
+   "about": "nurse at U-shaped building (corrected)",
+   "group": "nurse",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

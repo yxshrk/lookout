@@ -1,0 +1,130 @@
+{
+ "title": "Canoas, held out: 7007",
+ "map": "canoas",
+ "seed": 7007,
+ "missing": 5,
+ "brief": "The dyke failed and the neighbourhood is under water. Five people are missing. An old couple are missing. A mother and her son are missing. We know nothing about the other 1. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "couple",
+    "how_many": 2,
+    "wears": [],
+    "status": null
+   },
+   {
+    "person": "mother and son",
+    "how_many": 2,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Fire service",
+   "text": "The old couple are stuck on the eastern part of the dyke road.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "couple",
+      "place": "dyke road, eastern part",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 71,
+   "source": "Boat crew",
+   "text": "The mother and her son are in the southern fan streets, a neighbour told us.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "mother and son",
+      "place": "southern fan streets",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 153,
+   "source": "Civil defence",
+   "text": "Correction about the mother and her son: the neighbour mixed up the buildings. They are on the raised dirt road, about halfway along, not there.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "mother and son",
+      "place": "dyke road, middle part",
+      "strength": "likely"
+     }
+    ],
+    "retract": [
+     2
+    ],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 1368.2,
+   "y": 615.4,
+   "pose": "sitting",
+   "wearing": "white",
+   "about": "driver at round garden (unknown)",
+   "group": "driver",
+   "mentioned": false
+  },
+  {
+   "x": 1304.7,
+   "y": 135.8,
+   "pose": "lying",
+   "wearing": "yellow",
+   "about": "couple at dyke road, eastern part (clear)",
+   "group": "couple",
+   "mentioned": true
+  },
+  {
+   "x": 1309.5,
+   "y": 137.3,
+   "pose": "lying",
+   "wearing": "red",
+   "about": "couple at dyke road, eastern part (clear)",
+   "group": "couple",
+   "mentioned": true
+  },
+  {
+   "x": 793.5,
+   "y": 66.7,
+   "pose": "lying",
+   "wearing": "yellow",
+   "about": "mother and son at dyke road, middle part (corrected)",
+   "group": "mother and son",
+   "mentioned": true
+  },
+  {
+   "x": 792.4,
+   "y": 68.4,
+   "pose": "sitting",
+   "wearing": "orange",
+   "about": "mother and son at dyke road, middle part (corrected)",
+   "group": "mother and son",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

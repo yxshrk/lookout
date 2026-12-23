@@ -1,0 +1,124 @@
+{
+ "title": "Canoas, held out: 7037",
+ "map": "canoas",
+ "seed": 7037,
+ "missing": 4,
+ "brief": "The dyke failed and the neighbourhood is under water. Four people are missing. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [],
+  "targets": [],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Bus driver",
+   "text": "Our boats went through by the round garden this morning. Nobody is left there.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "round garden"
+    ]
+   }
+  },
+  {
+   "t": 90,
+   "source": "Relative",
+   "text": "An old couple are by the raised car park in the south-west.",
+   "key": {
+    "people": [
+     {
+      "person": "couple",
+      "how_many": 2,
+      "wears": [],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "couple",
+      "place": "blue roof",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 143,
+   "source": "Volunteer",
+   "text": "We have picked up some other elderly people on the big flooded avenue with the shops. They are safe with us.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 221,
+   "source": "Caller",
+   "text": "A relative called back about the old couple: they are wearing blue and red.",
+   "key": {
+    "people": [
+     {
+      "person": "couple",
+      "how_many": 2,
+      "wears": [
+       "blue",
+       "red"
+      ],
+      "status": null
+     }
+    ],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 227.5,
+   "y": 1168.6,
+   "pose": "standing",
+   "wearing": "red",
+   "about": "couple at blue roof (clothes)",
+   "group": "couple",
+   "mentioned": true
+  },
+  {
+   "x": 228.1,
+   "y": 1170.6,
+   "pose": "sitting",
+   "wearing": "blue",
+   "about": "couple at blue roof (clothes)",
+   "group": "couple",
+   "mentioned": true
+  },
+  {
+   "x": 372.2,
+   "y": 917.4,
+   "pose": "lying",
+   "wearing": "orange",
+   "about": "friends at apartment blocks (unknown)",
+   "group": "friends",
+   "mentioned": false
+  },
+  {
+   "x": 375.5,
+   "y": 918.2,
+   "pose": "standing",
+   "wearing": "blue",
+   "about": "friends at apartment blocks (unknown)",
+   "group": "friends",
+   "mentioned": false
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

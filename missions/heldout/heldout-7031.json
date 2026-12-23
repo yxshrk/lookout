@@ -1,0 +1,132 @@
+{
+ "title": "Canoas, held out: 7031",
+ "map": "canoas",
+ "seed": 7031,
+ "missing": 4,
+ "brief": "The dyke failed and the neighbourhood is under water. Four people are missing. A nurse from the clinic is missing. We know nothing about the other 3. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "nurse",
+    "how_many": 1,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Fire service",
+   "text": "The night guard is stuck on the eastern part of the dyke road, wearing white.",
+   "key": {
+    "people": [
+     {
+      "person": "guard",
+      "how_many": 1,
+      "wears": [
+       "white"
+      ],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "guard",
+      "place": "dyke road, eastern part",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 69,
+   "source": "Neighbour",
+   "text": "We can see the nurse waving where the raised dirt road ends in the west.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "nurse",
+      "place": "dyke road, western part",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 285,
+   "source": "Bus driver",
+   "text": "Two sisters are stuck on the blue roof, wearing green and orange.",
+   "key": {
+    "people": [
+     {
+      "person": "sisters",
+      "how_many": 2,
+      "wears": [
+       "green",
+       "orange"
+      ],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "sisters",
+      "place": "blue roof",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 205.1,
+   "y": 1168.6,
+   "pose": "lying",
+   "wearing": "green",
+   "about": "sisters at blue roof (late)",
+   "group": "sisters",
+   "mentioned": true
+  },
+  {
+   "x": 210.5,
+   "y": 1167.6,
+   "pose": "lying",
+   "wearing": "orange",
+   "about": "sisters at blue roof (late)",
+   "group": "sisters",
+   "mentioned": true
+  },
+  {
+   "x": 1341.0,
+   "y": 124.1,
+   "pose": "standing",
+   "wearing": "white",
+   "about": "guard at dyke road, eastern part (clear)",
+   "group": "guard",
+   "mentioned": true
+  },
+  {
+   "x": 104.1,
+   "y": 75.7,
+   "pose": "sitting",
+   "wearing": "white",
+   "about": "nurse at dyke road, western part (clear)",
+   "group": "nurse",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

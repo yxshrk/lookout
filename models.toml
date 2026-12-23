@@ -1,11 +1,18 @@
 # Which models Lookout can fly with. Each entry shows up as a choice on the mission page.
 # To try another one, copy an entry and change it. No code needs to change.
+# The page starts with the first entry of each kind that is ready to use, so Claude Sonnet 5.5 is the default commander.
 
 # ---- The commander reads reports and decides where to look. It never sees a photo.
 
+[commander.claude-sonnet]
+label = "Claude Sonnet 5.5"
+provider = "anthropic"          # sign in with `ant auth login`, or set ANTHROPIC_API_KEY
+model = "claude-sonnet-5-5"
+effort = "low"
+
 [commander.claude]
 label = "Claude Opus 5.5"
-provider = "anthropic"          # sign in with `ant auth login`, or set ANTHROPIC_API_KEY
+provider = "anthropic"          # same sign-in as above, twice the price of Sonnet 5.5
 model = "claude-opus-5-5"
 effort = "low"
 
@@ -16,7 +23,10 @@ effort = "low"
 label = "Qwen3.5 4B (this computer)"
 provider = "open"
 url = "http://127.0.0.1:11434/v1"
-model = "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M"
+# hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M with room for 16,384 tokens. Ollama's default of 4,096 is too small: a step can
+# be 5,400 tokens, and before 22 December 2026 such steps were refused or cut short. Make it once with a Modelfile of
+# two lines, "FROM hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M" and "PARAMETER num_ctx 16384": ollama create lookout-qwen-4b-16k -f Modelfile
+model = "lookout-qwen-4b-16k:latest"
 reasoning_effort = "none"       # anything not listed above is passed on to the server as it is
 
 [commander.qwen-9b]
@@ -37,11 +47,21 @@ key_env = "LOOKOUT_MODEL_KEY"   # name of the environment variable that holds th
 label = "Fixed rules, no language model"
 provider = "rules"
 
+[commander.perfect]
+label = "Perfect reader (the mission's answer key, 20 s late)"
+provider = "key"                 # a ceiling for the benchmark, not a model: it reads each report as its key says
+
 [commander.none]
 label = "No agent, the drone alone"
 provider = "none"
 
 # ---- The high-altitude model says what covers the ground: water, buildings, trees, dry ground.
+
+[high.ground]
+label = "Trained on flood photos (FloodNet)"
+provider = "ground"
+checkpoint = "runs/ground-whole/best.pth"  # needs the person detector's checkpoint too, whose backbone it builds on
+limit = 0.5                     # metres per pixel: pictures blurrier than this, such as satellite ones, go to the colour rules
 
 [high.colour]
 label = "Colour rules (not trained)"
@@ -58,9 +78,31 @@ label = "RF-DETR Small, trained on HERIDAL and VisDrone"
 provider = "rfdetr"
 checkpoint = "runs/detector-mixed/checkpoint_best_total.pth"
 threshold = 0.62                # picked on validation photos of open country, where people are as rare as on a search
-# What it really spots, measured on 312 computer-made people who are in no mission. The search maths plans with these.
-sees = [[0.036, 0.36], [0.049, 0.27], [0.066, 0.19]]  # [metres per pixel, share spotted in one photo]: from 33, 45, 60 m
+# What it really spots: measured on 35 real residents of the Canoas map, counted by Claude Fable 5.2 in 84 squares drawn
+# at random (docs/design-log.md, section 17). The search maths plans with these. Until 22 December 2026 it planned
+# with [[0.036, 0.36], [0.049, 0.27], [0.066, 0.19]], measured on 312 computer-made people, who are spotted more.
+sees = [[0.036, 0.15], [0.049, 0.09], [0.066, 0.04]]  # [metres per pixel, share spotted in one photo]: from 33, 45, 60 m
 
 [low.simulated]
 label = "Simulated detector"
 provider = "simulated"
+
+# ---- The judge takes a second look at spots the low-altitude model was unsure about (docs/architecture.md, section 5).
+# Only cut-outs of 4 x 4 m round those spots leave the drone, never a whole photo.
+
+[judge.claude-sonnet]
+label = "Claude Sonnet 5.5 checks unsure spots"
+provider = "anthropic"
+model = "claude-sonnet-5-5"
+effort = "low"
+floor = 0.20                    # spots the detector scored from here up to its own cut-off (0.62 above) are judged
+# With this judge and the RF-DETR entry above, measured on the same 35 real residents as its `sees`: share spotted in
+# one photo from 33, 45 and 60 m (docs/design-log.md, section 17, "The band below the cut-off").
+sees = [[0.036, 0.35], [0.049, 0.17], [0.066, 0.15]]
+# One sighting of somebody who is not missing in this many photos (5 without the judge): in check 2's photos of the
+# bare map the judge said person to 1.4 more spots a photo for every one the detector reported on its own.
+others_in = 2
+
+[judge.none]
+label = "None: the detector alone"
+provider = "none"

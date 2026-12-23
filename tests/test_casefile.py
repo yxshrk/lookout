@@ -1,0 +1,325 @@
+import pytest
+from pydantic import ValidationError
+
+from lookout.casefile import (
+    OTHERS,
+    Answer,
+    Casefile,
+    Cleared,
+    GroundReading,
+    PersonChange,
+    Target,
+    answer_for,
+    nothing,
+    place_names,
+    source_key,
+)
+
+PLACES = place_names(["round garden", "white building", "dyke road, western part"])
+
+
+def case(headcount: int = 5) -> Casefile:
+    c = Casefile(headcount, PLACES)
+    c.add_report(0, "brief", "Five people are missing.")
+    c.add_report(1, "Teacher", "The boys are at the white building.")
+    c.add_report(2, "Rescue base", "The boys are safe.")
+    c.confirms = lambda report, person, how_many: (report, person) == (2, "brothers")  # the team's records show this rescue
+    c.add_sighting("S1")
+    return c
+
+
+def person(name, how_many=None, wears=(), status=None, source="0"):
+    return PersonChange(person=name, how_many=how_many, wears=list(wears), status=status, source=source)
+
+
+def answer(**parts) -> Answer:
+    return nothing().model_copy(update=parts)
+
+
+def test_place_names_forgive_small_slips_but_not_inventions():
+    assert PLACES("Round Garden") == "round garden"
+    assert PLACES("north of the round garden") == "north of round garden"
+    assert PLACES("at the white building") == "white building"
+    assert PLACES("traffic island") is None
+    assert PLACES("north of north of round garden") is None
+
+
+def test_sources_are_read_however_they_are_written():
+    assert source_key(4) == source_key("report 4") == source_key(" 4 ") == "4"
+    assert source_key("s2") == source_key("sighting S2") == "S2"
+    assert source_key("v3") == source_key("visit V3") == "V3"
+
+
+def test_people_targets_and_others():
+    c = case()
+    refused = c.apply(answer(people=[person("brothers", 2), person("fisherman")],
+                             targets=[Target(person="Brothers", place="the white building", strength="likely", source="1")]))
+    assert refused == []
+    assert [(p.name, p.how_many, p.status) for p in c.people] == [("brothers", 2, "missing"), ("fisherman", 1, "missing")]
+    assert c.others == 2
+    assert [(t.person, t.place) for t in c.targets] == [("brothers", "white building")]
+
+
+def test_what_cannot_be_used_is_refused_with_the_reason():
+    c = case()
+    c.apply(answer(people=[person("brothers", 2)]))
+    refused = c.apply(answer(
+        retract=["9"],
+        targets=[Target(person="brothers", place="traffic island", strength="likely", source="1"),
+                 Target(person="sisters", place="round garden", strength="likely", source="1"),
+                 Target(person="brothers", place="round garden", strength="likely", source="7")]))
+    assert len(refused) == 4 and c.targets == []
+    assert "no place called" in refused[1] and "people list" in refused[2] and "no report" in refused[3]
+
+
+def test_only_a_report_makes_somebody_safe_or_clears_a_place():
+    c = case()
+    c.apply(answer(people=[person("brothers", 2)]))
+    refused = c.apply(answer(people=[person("brothers", status="safe", source="S1")],
+                             cleared=[Cleared(place="round garden", source="S1")]))
+    assert len(refused) == 2 and all("only a report" in r for r in refused)
+    assert c.people[0].status == "missing" and c.cleared == []
+    assert c.apply(answer(people=[person("brothers", status="safe", source="2")], cleared=[Cleared(place="round garden", source="2")])) == []
+    assert c.people[0].status == "safe" and [x.place for x in c.cleared] == ["round garden"]
+
+
+def test_taking_a_report_back_undoes_exactly_what_it_did():
+    c = case()
+    c.apply(answer(people=[person("brothers", 2), person("fisherman")],
+                   targets=[Target(person="brothers", place="white building", strength="likely", source="1")]))
+    c.add_report(3, "Wife", "He wears an orange vest.")
+    c.apply(answer(people=[person("fisherman", wears=["orange"], source="3"), person("brothers", status="safe", source="2")]))
+    assert c.people[1].wears == ("orange",) and c.targets == []  # nobody looks for people who are safe
+    assert c.apply(answer(retract=["2", "report 3"])) == []
+    assert [(p.name, p.wears, p.status) for p in c.people] == [("brothers", (), "missing"), ("fisherman", (), "missing")]
+    assert len(c.targets) == 1 and c.reports[2].taken_back
+    assert "taken back" in c.apply(answer(targets=[Target(person="brothers", place="round garden", strength="possible", source="2")]))[0]
+
+
+def test_somebody_whose_first_mention_is_taken_back_joins_the_others_again():
+    c = case()
+    c.apply(answer(people=[person("caller's uncle", source="1")],
+                   targets=[Target(person="caller's uncle", place="round garden", strength="possible", source="1")]))
+    assert c.others == 4
+    c.apply(answer(retract=["1"]))
+    assert c.people == [] and c.others == 5 and c.targets == []
+
+
+def test_the_number_of_missing_people_is_the_teams():
+    c = case(headcount=3)
+    assert c.apply(answer(people=[person("brothers", 2), person("fisherman")])) == []
+    refused = c.apply(answer(people=[person("couple", 2)]))
+    assert "missing 3 people" in refused[0] and c.others == 0
+    assert "has a name already" in c.apply(answer(targets=[Target(person=OTHERS, place="round garden", strength="possible", source="1")]))[0]
+    assert c.apply(answer(people=[person("brothers", 1, source="2")])) == [] and c.others == 1  # one of the two is safe
+    assert "cannot be changed" in c.apply(answer(people=[person(OTHERS, 1)]))[0]
+    assert "brief" in c.apply(answer(retract=["0"]))[0]
+
+
+def test_a_second_report_about_the_same_place_stands_beside_the_first():
+    c = case()
+    c.apply(answer(people=[person("brothers", 2)]))
+    for source, strength in (("1", "possible"), ("2", "likely"), ("2", "possible")):
+        c.apply(answer(targets=[Target(person="brothers", place="white building", strength=strength, source=source)]))
+    assert sorted((t.source, t.strength) for t in c.targets) == [("1", "possible"), ("2", "possible")]
+
+
+def reading(who="brothers", place="white building", says="any", source="1"):
+    return answer(ground=[GroundReading(person=who, place=place, reading=says, source=source)])
+
+
+def searched_for_brothers() -> Casefile:
+    c = case()
+    c.apply(answer(people=[person("brothers", 2)], targets=[Target(person="brothers", place="white building", strength="likely", source="1")]))
+    c.add_visit("V1", "white building")
+    return c
+
+
+def test_the_ground_reading_can_be_set_aside_for_one_person_and_place_and_the_latest_word_counts():
+    c = searched_for_brothers()
+    before = c.state()
+    assert c.apply(reading(source="visit v1")) == [] and [(g.person, g.place, g.source) for g in c.any_ground] == [("brothers", "white building", "V1")]
+    assert c.state() != before and len(c.targets) == 1  # it is no second target, so the place is no likelier
+    assert c.apply(reading(says="as read")) == [] and c.any_ground == [] and c.state() == before
+
+
+def test_a_ground_reading_goes_with_its_source_and_only_works_through_a_target():
+    c = searched_for_brothers()
+    c.apply(reading(source="2"))
+    c.apply(answer(retract=["2"]))
+    assert c.any_ground == [] and len(c.targets) == 1  # nothing else changed
+    c.apply(reading(source="V1"))
+    c.apply(answer(retract=["1"]))
+    assert c.targets == [] and c.any_ground == []  # nothing puts them there any more, so there is nothing to search
+
+
+def test_a_ground_reading_needs_a_target_there_and_a_report_or_that_places_visit():
+    c = searched_for_brothers()
+    c.add_visit("V2", "round garden")
+    for line, reason in ((reading(place="round garden"), "no target there"), (reading(who="postman"), "nobody called"),
+                         (reading(source="V2"), "was to round garden"), (reading(source="S1"), "only a report"),
+                         (reading(source="V9"), "there is no report"), (reading(place="castle"), "no place called")):
+        [refused] = c.apply(line)
+        assert reason in refused and c.any_ground == []
+    assert "cannot be taken back" in c.apply(answer(retract=["V1"]))[0]
+    by_visit = Target(person="brothers", place="round garden", strength="possible", source="V1")
+    assert "only be the source of a ground reading" in c.apply(answer(targets=[by_visit]))[0]
+    both = reading(place="round garden").model_copy(update={"targets": [by_visit.model_copy(update={"source": "1"})]})
+    assert c.apply(both) == [] and len(c.any_ground) == 1  # a target and its ground fit in one answer
+
+
+def test_the_form_for_a_step_offers_only_what_exists():
+    c = case()
+    c.apply(answer(retract=["2"]))
+    c.add_visit("V1", "north of white building")
+    form = answer_for(c, ["round garden", "white building"])
+    ok = {"thought": "", "retract": [], "ground": [{"person": "boys", "place": "north of white building", "reading": "any", "source": "V1"}],
+          "cleared": [{"place": "round garden", "source": "1"}],
+          "people": [{"person": "boys", "how_many": 2, "wears": [], "status": None, "source": "0"}],
+          "targets": [{"person": "boys", "place": "north of white building", "strength": "likely", "source": "S1"}]}
+    assert c.apply(form.model_validate(ok)) == []
+    assert form.model_validate(ok | {"retract": ["1", "S1"]})
+    for part, line in (("retract", "0"), ("retract", "2"), ("people", ok["people"][0] | {"wears": ["orange life vest"]}), ("targets", ok["targets"][0] | {"source": ""}),
+                       ("targets", ok["targets"][0] | {"place": "traffic island"}), ("targets", ok["targets"][0] | {"source": "2"}),
+                       ("ground", ok["ground"][0] | {"source": "S1"}), ("ground", ok["ground"][0] | {"source": "V2"}), ("targets", ok["targets"][0] | {"source": "V1"}),
+                       ("cleared", ok["cleared"][0] | {"source": "S1"})):
+        with pytest.raises(ValidationError):
+            form.model_validate(ok | {part: [line]})
+
+
+# ----------------------------------------------------------- a part of a place (docs/design-log.md, section 15)
+
+ROAD = "dyke road, western part"
+
+
+def parted(headcount: int = 5) -> Casefile:
+    c = Casefile(headcount, PLACES, lambda place: ("west", "middle", "east") if place == ROAD else ())
+    c.add_report(0, "brief", "Five people are missing.")
+    c.add_report(1, "Wife", "He fishes at the far end of the road.")
+    c.add_report(2, "Neighbour", "He was by the road earlier.")
+    c.apply(answer(people=[person("fisherman")]))
+    return c
+
+
+def aim(part=None, because=None, source="1", place=ROAD, strength="likely"):
+    return Target(person="fisherman", place=place, strength=strength, source=source, part=part, because=because)
+
+
+def test_a_target_can_name_a_part_of_its_place_and_the_report_is_its_reason():
+    c = parted()
+    assert c.apply(answer(targets=[aim("west")])) == []
+    [t] = c.targets
+    assert (t.place, t.part, t.because) == (ROAD, "west", "1")
+
+
+def test_a_part_the_place_does_not_have_is_refused_with_the_ones_it_has():
+    c = parted()
+    [problem] = c.apply(answer(targets=[aim("north-west")]))
+    assert "has no part 'north-west'" in problem and "west, middle, east" in problem
+    [problem] = c.apply(answer(targets=[aim("east", place="round garden")]))
+    assert "small enough to be searched whole" in problem
+    assert c.targets == []
+
+
+def test_saying_a_target_again_without_a_part_keeps_its_part():
+    c = parted()
+    c.apply(answer(targets=[aim("west")]))
+    assert c.apply(answer(targets=[aim(strength="possible")])) == []
+    [t] = c.targets
+    assert (t.part, t.strength) == ("west", "possible")
+
+
+def test_moving_the_search_inside_a_place_changes_the_target_and_adds_none():
+    c = parted()
+    c.apply(answer(targets=[aim("west")]))
+    c.add_visit("V1", ROAD)
+    c.add_visit("V2", "round garden")
+    assert "needs a reason" in c.apply(answer(targets=[aim("middle")]))[0]
+    assert "was to round garden" in c.apply(answer(targets=[aim("middle", "V2")]))[0]
+    assert c.apply(answer(targets=[aim("middle", "V1")])) == []
+    assert [(t.part, t.because) for t in c.targets] == [("middle", "V1")]
+    assert "already chosen the part" in c.apply(answer(targets=[aim("east", "V1")]))[0]
+    c.add_visit("V3", ROAD)
+    assert c.apply(answer(targets=[aim("whole", "V3")])) == []
+    assert [(t.part, len(c.targets)) for t in c.targets] == [(None, 1)]
+
+
+def test_one_report_gives_a_person_one_spot_in_a_place_and_the_ground_beside_it():
+    c = parted()
+    assert c.apply(answer(targets=[aim()])) == []
+    [problem] = c.apply(answer(targets=[aim(place=f"north of {ROAD}")]))
+    assert "report 1 already puts fisherman at dyke road, western part" in problem
+    assert c.apply(answer(targets=[aim(place=f"north of {ROAD}", source="2")])) == []  # another report may
+    assert c.apply(answer(targets=[aim(place="round garden")])) == []  # and so may another place
+    assert len(c.targets) == 3
+
+
+def test_taking_back_the_reason_for_a_part_leaves_the_whole_place_and_the_source_takes_all():
+    c = parted()
+    c.apply(answer(targets=[aim("west")]))
+    assert c.apply(answer(targets=[aim("east", "2")])) == []
+    c.apply(answer(retract=["2"]))
+    assert [(t.place, t.part) for t in c.targets] == [(ROAD, None)]
+    c.apply(answer(retract=["1"]))
+    assert c.targets == []
+
+
+def test_the_form_offers_parts_and_visits_as_reasons():
+    c = parted()
+    c.add_visit("V1", ROAD)
+    form = answer_for(c, ["round garden", ROAD])
+    line = {"person": "fisherman", "place": ROAD, "strength": "likely", "source": "1"}
+    ok = {"thought": "", "retract": [], "people": [], "ground": [], "cleared": []}
+    assert form.model_validate(ok | {"targets": [line]}).targets[0].part is None  # both may be left out
+    assert c.apply(form.model_validate(ok | {"targets": [line | {"part": "east", "because": "V1"}]})) == []
+    for wrong in ({"part": "upstream"}, {"part": "east", "because": "V9"}):
+        with pytest.raises(ValidationError):
+            form.model_validate(ok | {"targets": [line | wrong]})
+
+
+def test_only_the_ground_team_closes_a_case_and_every_call_is_kept():
+    c = case()
+    c.add_report(3, "Neighbour", "Some other children over there are safe.")
+    assert c.apply(answer(people=[person("brothers", 2)])) == []
+    refused = c.apply(answer(people=[person("brothers", status="safe", source="3")]))
+    assert "stays missing" in refused[0] and c.people[0].status == "missing"  # the search goes on
+    assert c.apply(answer(people=[person("brothers", status="safe", source="2")])) == [] and c.people[0].status == "safe"
+    assert c.safe_calls == [("brothers", "3", False), ("brothers", "2", True)]
+
+
+def test_a_closed_case_keeps_the_size_that_was_confirmed():
+    c = case(headcount=5)
+    c.confirms = lambda report, person, how_many: how_many <= 2
+    c.add_report(3, "Neighbour", "Only two of them were there.")
+    c.apply(answer(people=[person("brothers", 4)]))
+    c.apply(answer(people=[person("brothers", 2, source="3")]))
+    assert c.apply(answer(people=[person("brothers", status="safe", source="2")])) == [] and c.others == 3
+    c.apply(answer(retract=["3"]))
+    assert c.others == 3 and c.people[0].how_many == 2  # taking report 3 back does not make four people safe
+
+
+def test_a_rescued_group_does_not_grow_when_a_report_between_is_taken_back():
+    c = case(headcount=5)
+    c.confirms = lambda report, person, how_many: how_many <= 2
+    c.add_report(3, "Neighbour", "One of the brothers is still out there, so it is not over.")
+    c.apply(answer(people=[person("brothers", 2)]))
+    assert c.apply(answer(people=[person("brothers", status="safe", source="2")])) == []
+    c.apply(answer(people=[person("brothers", status="missing", source="3")]))
+    c.apply(answer(people=[person("brothers", 4, source="0")]))
+    c.apply(answer(retract=["3"]))  # nothing reopened the case now, so the four were never confirmed
+    assert c.people[0].status == "safe" and c.people[0].how_many == 2 and c.others == 3
+
+
+def test_a_rescue_closes_only_the_case_of_the_people_it_is_about():
+    c = case(headcount=7)
+    c.confirms = lambda report, person, how_many: report == 2 and "family" in person.lower() and how_many <= 3
+    assert c.apply(answer(people=[person("family from the flats", 3), person("couple", 2), person("other family", 1)])) == []
+    refused = c.apply(answer(people=[person("couple", status="safe", source="2")]))
+    assert "'couple' stays missing" in refused[0]  # a real rescue, but of somebody else
+    assert "all 4 rescued" in c.apply(answer(people=[person("family from the flats", 4, status="safe", source="2")]))[0]
+    assert c.apply(answer(people=[person("family from the flats", 3, status="safe", source="2")])) == []
+    assert len(c.apply(answer(people=[person("other family", status="safe", source="2")]))) == 1  # already used
+    assert c.apply(answer(people=[person("Family from the flats", status="safe", source="2")])) == []  # the same people again
+    assert "3 of them were rescued" in c.apply(answer(people=[person("family from the flats", 4)]))[0]  # nobody is added after
+    assert {p.name: p.status for p in c.people} == {"family from the flats": "safe", "couple": "missing", "other family": "missing"}
+

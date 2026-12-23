@@ -64,3 +64,40 @@ def test_the_ground_is_untouched_at_the_figures_edges():
 def test_the_same_seed_gives_the_same_person():
     a, b = (figure(np.random.default_rng(9), 0.036, "sitting", "green", CLOUDY) for _ in range(2))
     assert np.array_equal(a.colour, b.colour) and (a.left, a.top, a.w, a.h) == (b.left, b.top, b.w, b.h)
+
+
+def test_in_water_only_what_is_above_it_shows():
+    dry, waist, chest = (figure(np.random.default_rng(4), 0.02, "standing", "red", CLOUDY, water=w) for w in (0, 1.0, 1.3))
+    assert chest.cover.sum() < waist.cover.sum() < dry.cover.sum()
+    with pytest.raises(ValueError):
+        figure(np.random.default_rng(4), 0.02, "sitting", "red", CLOUDY, water=1.2)
+
+
+def test_the_water_round_a_wader_is_a_little_lighter():
+    still = lay(figure(np.random.default_rng(4), 0.02, "standing", "black", CLOUDY, water=1.0), tone=100.0)
+    assert ((still > 104).all(2) & (still < 135).all(2)).sum() > 10  # the skin of the face and hands is lighter still
+
+
+def test_a_colour_can_be_given_as_red_green_and_blue():
+    body = figure(np.random.default_rng(1), 0.02, "lying-back", (90, 60, 40), CLOUDY)
+    solid = (body.colour / np.maximum(body.cover, 1e-6))[body.cover[..., 0] > 0.95]
+    tint = solid / solid.sum(1, keepdims=True)
+    assert (np.abs(tint - np.array((90, 60, 40)) / 190).max(1) < 0.04).mean() > 0.2
+
+
+@pytest.mark.parametrize("pose, highest", [("lying", 0.6), ("lying-back", 0.45)])
+def test_somebody_lying_stays_close_to_the_ground(pose, highest):
+    from lookout.figures import _pose
+
+    for seed in range(8):
+        balls = _pose(np.random.default_rng(seed), pose, ADULT_M)
+        assert (balls[:, 2] - balls[:, 3]).min() == pytest.approx(0, abs=0.13) and (balls[:, 2] + balls[:, 3]).max() < highest
+
+
+def test_under_a_hazy_sky_a_shadow_is_dark_at_the_body_and_fades():
+    """With the light spread over the sky round the sun, the ground just past the feet is in most of the shadows, and the
+    ground where the head's shadow would fall under a clear sun in only a few."""
+    clear, hazy = (lay(figure(np.random.default_rng(5), 0.02, "standing", "red", Light(shadow_deg=0, height_deg=45, spread=s)), 900)
+                   for s in (0, 30))
+    middle, near, far = slice(445, 455), 450 + round(0.4 / 0.02), 450 + round(1.4 / 0.02)
+    assert hazy[middle, near].mean() < 120 and clear[middle, far].mean() < hazy[middle, far].mean() - 25

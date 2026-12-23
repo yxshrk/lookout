@@ -1,0 +1,498 @@
+{
+ "sample": "dd9cabcf992d",
+ "answers": {
+  "1": {
+   "answer": "person",
+   "seen": "bow of a small boat with a dark figure wading at the bow, pulling it through floodwater"
+  },
+  "0": {
+   "answer": "person",
+   "seen": "small motorboat on floodwater with a person in dark blue seated inside, gear around"
+  },
+  "3": {
+   "answer": "not a person",
+   "seen": "scattered household items and debris on a rooftop"
+  },
+  "2": {
+   "answer": "person",
+   "seen": "small figure standing beside a red car on a wet street, seen from above with dark clothing and light patches"
+  },
+  "4": {
+   "answer": "person",
+   "seen": "people standing on street seen from above, dark clothing, heads and shoulders"
+  },
+  "5": {
+   "answer": "person",
+   "seen": "Row of small colourful shapes along roof edge beside a muddy yard, looks like people standing/sitting in a line by the house, one with dark hair and red top"
+  },
+  "8": {
+   "answer": "person",
+   "seen": "Small figure with light head and dark body beside a long pole/plank in floodwater, with a shadow"
+  },
+  "6": {
+   "answer": "cannot tell",
+   "seen": "small tan/brown object in floodwater with a trailing shape, possibly a person wading, among floating debris"
+  },
+  "7": {
+   "answer": "not a person",
+   "seen": "pile of discarded furniture boards and debris with a dark rubbish bag"
+  },
+  "9": {
+   "answer": "not a person",
+   "seen": "Rooftop with scattered household items: pink object, blue bucket, boards and debris on corrugated roof"
+  },
+  "12": {
+   "answer": "person",
+   "seen": "Person in red/orange clothing sitting or crouching on a rooftop terrace beside floodwater"
+  },
+  "11": {
+   "answer": "person",
+   "seen": "Rooftop terrace with red cloth/object, a small round item and a figure-like shape with light hat, possibly a person sitting among belongings"
+  },
+  "10": {
+   "answer": "person",
+   "seen": "small inflatable boat beside a blue-roofed truck in floodwater, with a dark figure wading at its edge and possibly someone in the boat"
+  },
+  "13": {
+   "answer": "person",
+   "seen": "people in dark clothing next to a blue motorcycle on a muddy street"
+  },
+  "15": {
+   "answer": "person",
+   "seen": "small dark round object with adjacent dark shape on a tiled rooftop/terrace next to a wall, possibly a person seen from above with head and body"
+  },
+  "14": {
+   "answer": "person",
+   "seen": "motorboat on floodwater with people seated inside, colorful clothing/life vests"
+  },
+  "16": {
+   "answer": "person",
+   "seen": "dark figure with head and shoulders standing on muddy ground beside roof edge"
+  },
+  "17": {
+   "answer": "not a person",
+   "seen": "pile of household items and clothes/bags on a rooftop terrace, dark bundle on a mat"
+  },
+  "18": {
+   "answer": "person",
+   "seen": "small dark object with light spot on wet street, possibly a person seen from above"
+  },
+  "20": {
+   "answer": "person",
+   "seen": "small figure in pale/red clothing at roof edge, part of a row of people standing along the building"
+  },
+  "19": {
+   "answer": "not a person",
+   "seen": "small blue and white object floating on brown floodwater, likely debris or plastic litter"
+  },
+  "21": {
+   "answer": "cannot tell",
+   "seen": "small elongated dark blue and white object on muddy yard, about 1 m long, possibly a person or debris"
+  },
+  "22": {
+   "answer": "not a person",
+   "seen": "household items, bags and clutter laid out on a rooftop terrace"
+  },
+  "24": {
+   "answer": "not a person",
+   "seen": "small debris and rooftop fixtures on a flat dark roof"
+  },
+  "23": {
+   "answer": "not a person",
+   "seen": "pile of flood debris, broken wood and discarded furniture"
+  },
+  "26": {
+   "answer": "person",
+   "seen": "red car with white items on roof and a dark figure standing beside it on the road"
+  },
+  "25": {
+   "answer": "person",
+   "seen": "Person with dark hair and light shirt standing by debris pile, dark object beside"
+  },
+  "27": {
+   "answer": "not a person",
+   "seen": "bow of a small aluminium boat on a trailer with an orange bundle (likely life jackets) inside"
+  },
+  "28": {
+   "answer": "not a person",
+   "seen": "pile of household items and bags on a wall/ledge beside a tree, no clear human form"
+  },
+  "29": {
+   "answer": "not a person",
+   "seen": "top of a utility pole with crossarm and street-light arm, casting long shadow over floodwater"
+  },
+  "30": {
+   "answer": "person",
+   "seen": "people standing in a group on the road, seen from above with dark clothing and shadows"
+  },
+  "31": {
+   "answer": "person",
+   "seen": "A figure with dark blue top and bare legs extended, sitting or crouching on muddy ground beside the house"
+  },
+  "32": {
+   "answer": "not a person",
+   "seen": "small white object with dark streak in floodwater, likely a bird or floating debris"
+  },
+  "33": {
+   "answer": "not a person",
+   "seen": "narrow gap between roofs with a blue object (tarp/container) and small debris items"
+  },
+  "34": {
+   "answer": "person",
+   "seen": "small dark figure on wet street near car, appears to be a person seen from above with shadow"
+  },
+  "36": {
+   "answer": "person",
+   "seen": "small dark figure with teal items on road, head and shoulders seen from above, near a red car"
+  },
+  "35": {
+   "answer": "person",
+   "seen": "People loading items at the back of a car with open trunk, one in pink top, another in dark red"
+  },
+  "37": {
+   "answer": "person",
+   "seen": "small boat beside a tree with people aboard, one in pink/red top and another in dark clothing"
+  },
+  "38": {
+   "answer": "not a person",
+   "seen": "white street lamp head on a pole with its dark shadow over floodwater"
+  },
+  "39": {
+   "answer": "not a person",
+   "seen": "small brownish clump of vegetation/debris sticking out of floodwater with a shadow"
+  },
+  "40": {
+   "answer": "person",
+   "seen": "people standing beside roof edge on muddy street near a loader, dark-haired figure in purple top plus others"
+  },
+  "41": {
+   "answer": "person",
+   "seen": "small blue object on a roof, likely a person in blue clothing crouching/sitting with a stick"
+  },
+  "42": {
+   "answer": "not a person",
+   "seen": "small objects laid out on a flat roof, likely drones/equipment, no human shape"
+  },
+  "43": {
+   "answer": "person",
+   "seen": "two people at edge of debris pile, one in white top and one in pink, carrying/handling boards"
+  },
+  "44": {
+   "answer": "person",
+   "seen": "Rooftop terrace with a dark-haired head and shoulders, likely a person crouching near pots and cloth items"
+  },
+  "45": {
+   "answer": "cannot tell",
+   "seen": "dark shape in a narrow yard between roofs, possibly a person in dark clothing or a dog/debris"
+  },
+  "46": {
+   "answer": "not a person",
+   "seen": "small object on grey tiled roof, likely a vent or roof fixture"
+  },
+  "47": {
+   "answer": "person",
+   "seen": "several people standing in a group on the road, seen from above (heads and shoulders)"
+  },
+  "48": {
+   "answer": "not a person",
+   "seen": "dark lumpy cluster on pavement, looks like black rubbish bags with a small white item"
+  },
+  "49": {
+   "answer": "person",
+   "seen": "a figure with white cap/shirt standing at gateway of walled yard beside pile of black bags, in floodwater"
+  },
+  "50": {
+   "answer": "person",
+   "seen": "small orange/pink object in floodwater near a submerged wall, possibly a person wading with head and shoulders visible"
+  },
+  "51": {
+   "answer": "person",
+   "seen": "small dark figure in floodwater with concentric ripples around it, likely a person wading"
+  },
+  "53": {
+   "answer": "not a person",
+   "seen": "submerged wall/fence line in floodwater with small debris and light objects beside it"
+  },
+  "52": {
+   "answer": "person",
+   "seen": "person crouching or sitting beside a parked black car, legs extended on the road"
+  },
+  "56": {
+   "answer": "person",
+   "seen": "small figure with head and shoulders on pavement, with shadow, near debris pile"
+  },
+  "54": {
+   "answer": "person",
+   "seen": "Rooftop terrace with small dark figures and scattered objects beside a pool; appears to be people sitting/standing among belongings"
+  },
+  "55": {
+   "answer": "person",
+   "seen": "People sitting on a rooftop terrace near the wall edge, one dark-haired figure with belongings, another with a straw hat at corner"
+  },
+  "57": {
+   "answer": "not a person",
+   "seen": "small dark object on muddy ground beside backhoe and roof edge, likely debris"
+  },
+  "58": {
+   "answer": "person",
+   "seen": "Person wading in floodwater next to a wall, carrying/pushing a crate, with long shadow"
+  },
+  "59": {
+   "answer": "person",
+   "seen": "two small figures in blue and pink clothing sitting on a corrugated rooftop"
+  },
+  "60": {
+   "answer": "person",
+   "seen": "motorboat moving on floodwater with several people seated inside"
+  },
+  "61": {
+   "answer": "not a person",
+   "seen": "dark floodwater with floating debris and small pale rubbish pieces along a wall edge"
+  },
+  "63": {
+   "answer": "person",
+   "seen": "two dark figures with heads and limbs standing in muddy yard amid debris"
+  },
+  "62": {
+   "answer": "person",
+   "seen": "small figure with white head/hat and dark red clothing crouching on muddy street, with shadow"
+  },
+  "65": {
+   "answer": "not a person",
+   "seen": "utility pole top with crossarm and shadows on flood water"
+  },
+  "64": {
+   "answer": "person",
+   "seen": "small figure with light head and dark body sitting at edge of tiled terrace beside roof, likely a person"
+  },
+  "66": {
+   "answer": "person",
+   "seen": "small dark upright figure with light top near roof edge, beside a parked car, likely a person standing"
+  },
+  "68": {
+   "answer": "person",
+   "seen": "person in dark clothes standing beside a car on the street, another near the car's edge"
+  },
+  "67": {
+   "answer": "not a person",
+   "seen": "small white/grey object on corrugated roof, likely debris or roof fixture"
+  },
+  "69": {
+   "answer": "person",
+   "seen": "small dark rounded shape with yellow bit at roof edge, likely a person's head and shoulders seen from above in a yard"
+  },
+  "70": {
+   "answer": "not a person",
+   "seen": "small colorful object (toy or clothing) and white item on corrugated roof"
+  },
+  "71": {
+   "answer": "person",
+   "seen": "several people sitting/standing on a rooftop terrace beside a pool, seen from above with dark clothing and heads visible"
+  },
+  "72": {
+   "answer": "person",
+   "seen": "dark-clothed figure standing behind open car boot, seen from above"
+  },
+  "73": {
+   "answer": "not a person",
+   "seen": "fence/railing edge, dark yard strip beside roof, small brown object on wall, car edge"
+  },
+  "76": {
+   "answer": "not a person",
+   "seen": "small dark clump of debris floating on floodwater"
+  },
+  "77": {
+   "answer": "person",
+   "seen": "Pickup truck bed loaded with debris; a person appears to be leaning at the side of the truck bed loading items"
+  },
+  "74": {
+   "answer": "person",
+   "seen": "small dark figure on pavement, seen from above, likely a person standing in dark clothes near debris piles"
+  },
+  "75": {
+   "answer": "not a person",
+   "seen": "dark rooftop with debris, a round white object and pipe; a small cyan-topped figure-like shape at the corner edge"
+  },
+  "80": {
+   "answer": "person",
+   "seen": "person in cyan top lying/sitting on a dark rooftop among debris"
+  },
+  "78": {
+   "answer": "not a person",
+   "seen": "floating debris, a grate-like panel, poles and wires in floodwater"
+  },
+  "79": {
+   "answer": "not a person",
+   "seen": "Reddish-brown lumps and a white object on a fence/wall line in floodwater, likely debris or posts"
+  },
+  "81": {
+   "answer": "person",
+   "seen": "small pale figure on a tiled rooftop terrace, appears to be a person sitting/crouching near the wall"
+  },
+  "82": {
+   "answer": "not a person",
+   "seen": "roof edge, muddy yard with debris, a pole and small objects"
+  },
+  "84": {
+   "answer": "not a person",
+   "seen": "Muddy patio with scattered household items, dark object (chair/bag), pots and a white appliance; no clear human shape"
+  },
+  "83": {
+   "answer": "not a person",
+   "seen": "small dark clump of floating debris or plant in floodwater with ripples"
+  },
+  "85": {
+   "answer": "person",
+   "seen": "small dark figure with shadow on a white rooftop edge, looks like a person standing/crouching"
+  },
+  "86": {
+   "answer": "person",
+   "seen": "small figure in light blue top with dark hair, bending at curb edge near tree"
+  },
+  "87": {
+   "answer": "person",
+   "seen": "person bending over a yellow/orange box or cart on the street, near cars and other people"
+  },
+  "88": {
+   "answer": "not a person",
+   "seen": "damaged roof edge with tiles, exposed timber beams and grey roofing panels"
+  },
+  "89": {
+   "answer": "person",
+   "seen": "two people standing on a crosswalk next to a red car, one near the car's roof edge and one on the stripes"
+  },
+  "92": {
+   "answer": "not a person",
+   "seen": "floating square debris/crate-like object in dark floodwater"
+  },
+  "90": {
+   "answer": "person",
+   "seen": "small figure in blue/purple clothing with light top, walking on road, seen from above"
+  },
+  "93": {
+   "answer": "not a person",
+   "seen": "small yellow object with dark smudge on a muddy courtyard floor, too small for a person"
+  },
+  "91": {
+   "answer": "person",
+   "seen": "small dark upright figure with yellow patch and shadow on muddy street near debris pile"
+  },
+  "95": {
+   "answer": "person",
+   "seen": "people walking on a crosswalk, seen from above with heads and shoulders"
+  },
+  "94": {
+   "answer": "not a person",
+   "seen": "small blue and dark/tan debris among weeds on a grassy embankment"
+  },
+  "96": {
+   "answer": "cannot tell",
+   "seen": "blue barrels, buckets and household clutter in a yard; a whitish shape that might be a person bending near a blue barrel"
+  },
+  "97": {
+   "answer": "person",
+   "seen": "small courtyard with a dark-clothed figure with a head visible near the wall, seen from above"
+  },
+  "98": {
+   "answer": "not a person",
+   "seen": "small pale cream object about 0.6 m long on muddy yard, likely a dog or debris"
+  },
+  "99": {
+   "answer": "not a person",
+   "seen": "small dark object on a concrete rooftop/terrace, plus part of a table or furniture with dark items"
+  },
+  "100": {
+   "answer": "person",
+   "seen": "small blue-clad figure on a tiled rooftop terrace next to a wall, likely a person seen from above"
+  },
+  "101": {
+   "answer": "person",
+   "seen": "people on a rooftop terrace, one in blue crouching and another small figure near a row of items"
+  },
+  "102": {
+   "answer": "person",
+   "seen": "small light head with dark body and long shadow, wading in floodwater"
+  },
+  "103": {
+   "answer": "person",
+   "seen": "small blue and red figure on sidewalk near curb, likely a person crouching or standing with shadow"
+  },
+  "104": {
+   "answer": "person",
+   "seen": "dark figure(s) at a gate opening in floodwater, next to a person in white just outside the corners; small dark shapes resembling people wading"
+  },
+  "105": {
+   "answer": "not a person",
+   "seen": "small white debris object on wet pavement beside a pile of dirt and fallen pole"
+  },
+  "107": {
+   "answer": "person",
+   "seen": "two small figures with dark heads and clothing standing on the pavement beside rubbish bags and debris"
+  },
+  "106": {
+   "answer": "not a person",
+   "seen": "pile of discarded furniture and flood debris beside a tree, with a sofa and wooden pieces"
+  },
+  "108": {
+   "answer": "not a person",
+   "seen": "pile of debris and discarded furniture beside a parked car"
+  },
+  "109": {
+   "answer": "not a person",
+   "seen": "two round white satellite dishes at roof edge with shadows on floodwater"
+  },
+  "112": {
+   "answer": "not a person",
+   "seen": "small ring-shaped object (tire or float) with dark debris beside it in floodwater"
+  },
+  "111": {
+   "answer": "person",
+   "seen": "small dark figure with head and shoulders in a muddy yard among debris"
+  },
+  "110": {
+   "answer": "person",
+   "seen": "person standing beside car hood and boat, with part of car and boat load"
+  },
+  "113": {
+   "answer": "person",
+   "seen": "small dark figure with long shadow in floodwater beside a wall, likely a person wading"
+  },
+  "115": {
+   "answer": "not a person",
+   "seen": "pool edge, paved deck, roof corner, small dark marks"
+  },
+  "114": {
+   "answer": "person",
+   "seen": "small orange and dark figure crouched beside wall corner, likely a person in orange vest sitting/bending"
+  },
+  "116": {
+   "answer": "not a person",
+   "seen": "utility pole top with crossarm, wires and a street lamp arm over muddy debris"
+  },
+  "117": {
+   "answer": "person",
+   "seen": "small dark figure with yellow marking on debris-strewn roadside, about person-sized, likely a person bending or crouching"
+  },
+  "118": {
+   "answer": "person",
+   "seen": "people standing on a street seen from above, heads and shoulders with dark clothing"
+  },
+  "119": {
+   "answer": "not a person",
+   "seen": "front of a small aluminium boat with an orange bundle, likely life jackets, no clear person"
+  },
+  "120": {
+   "answer": "not a person",
+   "seen": "small object on grey tiled roof, likely a vent or roof fixture"
+  },
+  "121": {
+   "answer": "person",
+   "seen": "person wading in floodwater next to a wall, carrying/pushing a crate, with long shadow"
+  },
+  "122": {
+   "answer": "person",
+   "seen": "small dark figure in floodwater with ripples around it, head and shoulders visible, wading"
+  }
+ },
+ "dollars": 1.238008
+}

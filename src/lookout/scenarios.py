@@ -8,7 +8,7 @@ mission afterwards. The agent never gets them.
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 
@@ -16,7 +16,7 @@ import numpy as np
 
 from .bigmap import TiledGround, satellite_view
 from .figures import Light
-from .intel import Document, FieldReport, Intel, Place
+from .intel import Document, FieldReport, Intel, Place, words
 from .onboard import Rules
 from .scene import Scene, load_orthophoto, place_people_at
 from .sim import Box, Camera, DroneSpec
@@ -46,10 +46,16 @@ class Scenario:
     bystanders: tuple[tuple[float, float], ...] = ()  # real people who were there when the map was photographed
     satellite: np.ndarray | None = None  # the same ground from space, taken before the flight
     satellite_date: str = ""
+    rescues: dict[int, tuple[str, int]] = field(default_factory=dict)  # report -> whom it tells were rescued, and how many
+    key: dict | None = None  # what a perfect reader changes on each report (0 is the brief); only the perfect reader and scoring use it
+    mentioned: tuple[bool, ...] = ()  # per person: whether a report or the brief says where they really are
 
     def intel(self) -> Intel:
         """A fresh copy for one flight, since reports move from scheduled to delivered."""
         return Intel(self.brief, list(self.places), list(self.documents), list(self.reports))
+
+    def rescued(self, report: int, person: str, how_many: int) -> bool:
+        return in_records(self.rescues, report, person, how_many)
 
 
 def available(folder: Path = MISSIONS) -> dict[str, str]:
@@ -61,8 +67,9 @@ def load(name: str, folder: Path = MISSIONS) -> Scenario:
     if name not in available(folder):
         raise ValueError(f"there is no mission {name!r}; choose from {', '.join(available(folder))}")
     data = json.loads((folder / f"{name}.json").read_text())
-    chart = json.loads((folder / "maps" / f"{data['map']}.json").read_text())
-    root = folder.resolve().parent
+    base = folder if (folder / "maps").is_dir() else folder.parent  # a set of missions in a folder of its own shares the maps
+    chart = json.loads((base / "maps" / f"{data['map']}.json").read_text())
+    root = base.resolve().parent
     ground = _ground(root / chart["image"], chart.get("gsd"))
     people = [(p["x"], p["y"], p["pose"], p.get("wearing"), p.get("height")) for p in data["people"]]
     return Scenario(
@@ -72,14 +79,37 @@ def load(name: str, folder: Path = MISSIONS) -> Scenario:
         brief=data["brief"],
         reports=tuple(FieldReport(i, r["t"], r["source"], r["text"]) for i, r in enumerate(data["reports"], 1)),
         documents=tuple(Document(p.read_text().splitlines()[0].lstrip("# "), p.read_text().split("\n", 1)[1])
-                        for p in sorted((folder / "guidance").glob("*.md"))),
+                        for p in sorted((base / "guidance").glob("*.md"))),
         spec=DroneSpec(battery_s=data.get("battery_s", 600.0), **chart.get("drone", {})), credit=chart["credit"], seed=data["seed"],
         missing=data.get("missing", len(people)), no_fly=tuple(tuple(box) for box in chart.get("no_fly", ())),
         bystanders=tuple(tuple(spot) for spot in chart.get("bystanders", ())),
         camera=Camera(**chart.get("camera", {})),
         rules=Rules(**{k: tuple(v) if isinstance(v, list) else v for k, v in chart.get("rules", {}).items()}),
         satellite=_satellite(root / chart["satellite"], root / chart["image"]) if "satellite" in chart else None,
-        satellite_date=chart.get("satellite_date", ""))
+        satellite_date=chart.get("satellite_date", ""),
+        rescues=rescue_records(data),
+        key={0: data["brief_key"], **{i: r["key"] for i, r in enumerate(data["reports"], 1)}} if "brief_key" in data else None,
+        mentioned=tuple(p.get("mentioned", True) for p in data["people"]))
+
+
+def rescue_records(mission: dict) -> dict[int, tuple[str, int]]:
+    """Report number -> whom it tells were rescued and how many they are, from the mission file or its answer key."""
+    out = {}
+    for i, r in enumerate(mission["reports"], 1):
+        if isinstance(r.get("rescue"), dict):
+            out[i] = r["rescue"]["person"], r["rescue"]["how_many"]
+        elif r.get("rescue"):
+            who = next(p["person"] for p in r["key"]["people"] if p["status"] == "safe")
+            out[i] = who, next(p["how_many"] for p in mission["brief_key"]["people"] if p["person"] == who)
+    return out
+
+
+def in_records(records: dict[int, tuple[str, int]], report: int, person: str, how_many: int) -> bool:
+    """Whether the ground team's records show these very people rescued in this report. The agent picks its own names, so
+    "the old couple" is the team's "couple", but a name that lacks the team's words is somebody else, and a rescue of
+    three does not close a case of five."""
+    who, size = records.get(report, ("", 0))
+    return how_many <= size and set(words(who)) <= set(words(person))
 
 
 @lru_cache(maxsize=1)

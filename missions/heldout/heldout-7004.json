@@ -1,0 +1,161 @@
+{
+ "title": "Canoas, held out: 7004",
+ "map": "canoas",
+ "seed": 7004,
+ "missing": 6,
+ "brief": "The dyke failed and the neighbourhood is under water. Six people are missing. Two sisters were last seen in the flooded park beside the long grey buildings. We know nothing about the other 4. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "sisters",
+    "how_many": 2,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [
+   {
+    "person": "sisters",
+    "place": "park with football pitches",
+    "strength": "likely"
+   }
+  ],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Radio operator",
+   "text": "We have picked up some other elderly people in the park with the football pitches. They are safe with us.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 126,
+   "source": "Civil defence",
+   "text": "Our boats went through under the big trees on the oval traffic island this morning. Nobody is left there.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "round garden"
+    ]
+   }
+  },
+  {
+   "t": 157,
+   "source": "Caller",
+   "text": "Most people who stayed behind climbed onto roofs or the embankment.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 199,
+   "source": "Bus driver",
+   "text": "Two brothers are stuck by the long low building just east of the flats, both in black.",
+   "key": {
+    "people": [
+     {
+      "person": "brothers",
+      "how_many": 2,
+      "wears": [
+       "black"
+      ],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "brothers",
+      "place": "U-shaped building",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 249,
+   "source": "Police",
+   "text": "We have just picked up the sisters. All of them are safe with us.",
+   "rescue": true,
+   "key": {
+    "people": [
+     {
+      "person": "sisters",
+      "how_many": null,
+      "wears": [],
+      "status": "safe"
+     }
+    ],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 263,
+   "source": "Relative",
+   "text": "We searched on the main avenue an hour ago and found nobody.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "main avenue"
+    ]
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 493.8,
+   "y": 894.6,
+   "pose": "sitting",
+   "wearing": "black",
+   "about": "brothers at U-shaped building (clear)",
+   "group": "brothers",
+   "mentioned": true
+  },
+  {
+   "x": 492.4,
+   "y": 889.5,
+   "pose": "standing",
+   "wearing": "black",
+   "about": "brothers at U-shaped building (clear)",
+   "group": "brothers",
+   "mentioned": true
+  },
+  {
+   "x": 346.4,
+   "y": 962.4,
+   "pose": "sitting",
+   "wearing": "green",
+   "about": "nurse at apartment blocks (unknown)",
+   "group": "nurse",
+   "mentioned": false
+  },
+  {
+   "x": 320.9,
+   "y": 64.2,
+   "pose": "sitting",
+   "wearing": "brown",
+   "about": "fisherman at dyke road, western part (unknown)",
+   "group": "fisherman",
+   "mentioned": false
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

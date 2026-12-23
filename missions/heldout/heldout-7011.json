@@ -1,0 +1,167 @@
+{
+ "title": "Canoas, held out: 7011",
+ "map": "canoas",
+ "seed": 7011,
+ "missing": 5,
+ "brief": "The dyke failed and the neighbourhood is under water. Five people are missing. A mother and her son are missing. An old fisherman is missing. We know nothing about the other 2. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "mother and son",
+    "how_many": 2,
+    "wears": [],
+    "status": null
+   },
+   {
+    "person": "fisherman",
+    "how_many": 1,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Relative",
+   "text": "We searched halfway along the embankment an hour ago and found nobody.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "dyke road, middle part"
+    ]
+   }
+  },
+  {
+   "t": 89,
+   "source": "Hospital",
+   "text": "We can see the fisherman waving at the U-shaped building, wearing white.",
+   "key": {
+    "people": [
+     {
+      "person": "fisherman",
+      "how_many": 1,
+      "wears": [
+       "white"
+      ],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "fisherman",
+      "place": "U-shaped building",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 151,
+   "source": "Caller",
+   "text": "A message came through from two friends: still by the fenced sports pitches on the east side.",
+   "key": {
+    "people": [
+     {
+      "person": "friends",
+      "how_many": 2,
+      "wears": [],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "friends",
+      "place": "park with football pitches",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 189,
+   "source": "Radio operator",
+   "text": "We can see the mother and her son waving by the raised car park in the south-west, wearing brown and red.",
+   "key": {
+    "people": [
+     {
+      "person": "mother and son",
+      "how_many": 2,
+      "wears": [
+       "brown",
+       "red"
+      ],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "mother and son",
+      "place": "blue roof",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 1725.4,
+   "y": 706.5,
+   "pose": "sitting",
+   "wearing": "orange",
+   "about": "friends at park with football pitches (clear)",
+   "group": "friends",
+   "mentioned": true
+  },
+  {
+   "x": 1724.9,
+   "y": 702.0,
+   "pose": "standing",
+   "wearing": "blue",
+   "about": "friends at park with football pitches (clear)",
+   "group": "friends",
+   "mentioned": true
+  },
+  {
+   "x": 177.4,
+   "y": 1134.4,
+   "pose": "standing",
+   "wearing": "red",
+   "about": "mother and son at blue roof (clear)",
+   "group": "mother and son",
+   "mentioned": true
+  },
+  {
+   "x": 180.0,
+   "y": 1134.4,
+   "pose": "sitting",
+   "wearing": "brown",
+   "about": "mother and son at blue roof (clear)",
+   "group": "mother and son",
+   "mentioned": true
+  },
+  {
+   "x": 531.6,
+   "y": 890.2,
+   "pose": "sitting",
+   "wearing": "white",
+   "about": "fisherman at U-shaped building (clear)",
+   "group": "fisherman",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

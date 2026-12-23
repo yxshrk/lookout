@@ -18,7 +18,7 @@ from lookout.scenarios import Scenario  # noqa: E402
 from lookout.scene import Target  # noqa: E402
 from lookout.sim import DroneSpec  # noqa: E402
 
-START = {"mission": "test", "commander": "rules", "high": "colour", "low": "simulated", "rate": 8}
+START = {"mission": "test", "commander": "rules", "high": "colour", "low": "simulated", "judge": "none", "rate": 8}
 MODELS = Path(__file__).parent.parent / "models.toml"
 
 
@@ -53,6 +53,8 @@ def test_a_mission_streams_from_start_to_debrief_and_is_saved(client, tmp_path):
     assert kinds[0] == "start" and kinds[-1] == "debrief" and {"report", "decision", "task", "expect", "pose", "photo", "landed"} <= set(kinds)
     assert [e["t"] for e in events] == sorted(e["t"] for e in events)
     assert "61.37" not in json.dumps(events[:-1])  # the truth only comes out at the end
+    first = next(e for e in events if e["kind"] == "decision")
+    assert first["on_ground"] and first["search"] == [{"person": "others", "place": "barn", "strength": "possible", "box": [270, 150, 310, 185]}]
     assert events[-1]["people"][0]["x"] == 61.37 and events[-1]["false_alarms"] == len(events[-1]["wrong"])
     assert client.get("/api/photos/000.jpg").content[:2] == b"\xff\xd8" and client.get("/api/photos/999.jpg").status_code == 404
     for picture in ("map", "satellite"):
@@ -99,5 +101,5 @@ def test_starting_again_replaces_the_flight(client):
 
 def test_the_page_is_told_what_can_be_chosen_and_what_is_not_ready(client):
     choices = client.get("/api/choices").json()
-    assert set(choices["models"]) == {"commander", "high", "low"} and choices["models"]["commander"]["rules"]["problem"] is None
+    assert set(choices["models"]) == {"commander", "high", "low", "judge"} and choices["models"]["commander"]["rules"]["problem"] is None
     assert all(len(colour) == 3 for colour in choices["colours"].values())

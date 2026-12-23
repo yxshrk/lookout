@@ -1,0 +1,36 @@
+# Where the numbers come from
+
+Every number in the project's README is printed by a script here from a record kept beside it. The scoring steps need
+no pictures, no model and no key:
+
+```bash
+pip install -e ".[agent,dev]"
+python -m experiments.benchmark.score
+```
+
+| Number | Script | Record | Printed result |
+|---|---|---|---|
+| Whole missions: Claude, a small local model, keyword rules, nobody | `benchmark/score.py` | `flights.jsonl`, 36 flights | [score.txt](benchmark/score.txt) |
+| Three of these flights, to watch in a browser | `benchmark/replay.py` (needs the flights' photos and the Canoas map, not kept here) | | |
+| Why people in a low photo were still not found | `benchmark/lost.py score` | `lost.json` | [lost.txt](benchmark/lost.txt) |
+| The detector before and after fine-tuning | `detector/compare.py` (its record is boxes on dataset photos, not kept here) | | [compare.txt](detector/compare.txt) |
+| How many test photos show ground from training photos | `detector/shared_ground.py score` | `shared-ground.json` | |
+| Real people spotted in one photo, four versions of the detector | `residents/detectors.py score` | `counts.json`, `boxes/`, `checks/` | [detectors.txt](residents/detectors.txt) |
+| The same with Claude's second look | `residents/second_look.py score` | `band/`, `checks-band/` | [second_look.txt](residents/second_look.txt) |
+| How often the second look is wrong | `judge/key.py score` | `map.jsonl`, `fable-answers.json` | [key.txt](judge/key.txt) |
+| Drawn people spotted in one photo | `drawn/measure.py score` | `spotted.json` | [measure.txt](drawn/measure.txt) |
+| Can the drawn people be told from real ones? | `drawn/pairs.py score` | `pairs/` | [pairs.txt](drawn/pairs.txt) |
+| Does the commander name the right place? | `reading/check.py score` | `answers.jsonl` | [check.txt](reading/check.txt) |
+
+Run them as modules from the project's root, as above. Each script's first lines say how its record was made, what that
+needs and what it costs. Making a record again needs the Canoas map, the two photo datasets or the trained weights, which
+are too big for this repository (the README says how to get or make them), and for some a sign-in to Claude.
+
+**What to keep in mind**
+
+- The answer keys for real people were made by Claude Fable 5.2, not by a person. It never saw what the detector or
+  Claude Sonnet had said.
+- The scripts were tidied up after the measurements. Each one was checked to print the same numbers from the same record
+  as the script that made it.
+- `flights.jsonl` was flown on commit `f8425e3`. The rule for closing a case was tightened after that; it judges
+  all 14 closing calls in these flights the same way.

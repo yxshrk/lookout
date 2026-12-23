@@ -1,0 +1,176 @@
+{
+ "title": "Canoas, held out: 7023",
+ "map": "canoas",
+ "seed": 7023,
+ "missing": 6,
+ "brief": "The dyke failed and the neighbourhood is under water. Six people are missing. Two brothers are missing. The night guard was last seen in the apartment blocks. An old couple are missing. We know nothing about the other 1. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "couple",
+    "how_many": 2,
+    "wears": [],
+    "status": null
+   },
+   {
+    "person": "brothers",
+    "how_many": 2,
+    "wears": [],
+    "status": null
+   },
+   {
+    "person": "guard",
+    "how_many": 1,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [
+   {
+    "person": "guard",
+    "place": "apartment blocks",
+    "strength": "likely"
+   }
+  ],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Hospital",
+   "text": "The brothers are on the largest building, the one covered in solar panels.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "brothers",
+      "place": "white building",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 150,
+   "source": "Boat crew",
+   "text": "We can see the old couple waving by the fenced sports pitches on the east side.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "couple",
+      "place": "park with football pitches",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 190,
+   "source": "Relative",
+   "text": "Our boats went through in the little streets that spread out north of the oval island this morning. Nobody is left there.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "fan streets"
+    ]
+   }
+  },
+  {
+   "t": 234,
+   "source": "Radio operator",
+   "text": "A relative called back about the brothers: they are wearing blue and orange.",
+   "key": {
+    "people": [
+     {
+      "person": "brothers",
+      "how_many": 2,
+      "wears": [
+       "blue",
+       "orange"
+      ],
+      "status": null
+     }
+    ],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 237,
+   "source": "Caller",
+   "text": "We have just picked up the guard. They are safe with us.",
+   "rescue": true,
+   "key": {
+    "people": [
+     {
+      "person": "guard",
+      "how_many": null,
+      "wears": [],
+      "status": "safe"
+     }
+    ],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 1860.6,
+   "y": 655.3,
+   "pose": "standing",
+   "wearing": "yellow",
+   "about": "couple at park with football pitches (clear)",
+   "group": "couple",
+   "mentioned": true
+  },
+  {
+   "x": 1863.7,
+   "y": 653.6,
+   "pose": "sitting",
+   "wearing": "black",
+   "about": "couple at park with football pitches (clear)",
+   "group": "couple",
+   "mentioned": true
+  },
+  {
+   "x": 481.5,
+   "y": 897.0,
+   "pose": "sitting",
+   "wearing": "brown",
+   "about": "neighbour at U-shaped building (unknown)",
+   "group": "neighbour",
+   "mentioned": false
+  },
+  {
+   "x": 422.0,
+   "y": 1054.9,
+   "pose": "sitting",
+   "wearing": "blue",
+   "about": "brothers at white building (clothes)",
+   "group": "brothers",
+   "mentioned": true
+  },
+  {
+   "x": 426.9,
+   "y": 1052.5,
+   "pose": "sitting",
+   "wearing": "orange",
+   "about": "brothers at white building (clothes)",
+   "group": "brothers",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

@@ -1,0 +1,105 @@
+{
+ "title": "Canoas, held out: 7020",
+ "map": "canoas",
+ "seed": 7020,
+ "missing": 4,
+ "brief": "The dyke failed and the neighbourhood is under water. Four people are missing. A family of three stayed behind on the western part of the dyke road. The night guard stayed behind under the big trees on the oval traffic island. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "family",
+    "how_many": 3,
+    "wears": [],
+    "status": null
+   },
+   {
+    "person": "guard",
+    "how_many": 1,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [
+   {
+    "person": "family",
+    "place": "dyke road, western part",
+    "strength": "likely"
+   },
+   {
+    "person": "guard",
+    "place": "round garden",
+    "strength": "likely"
+   }
+  ],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Hospital",
+   "text": "We searched on the largest building, the one covered in solar panels an hour ago and found nobody.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "white building"
+    ]
+   }
+  },
+  {
+   "t": 204,
+   "source": "Caller",
+   "text": "Our boats went through on the big red metal roof north of the shops this morning. Nobody is left there.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "rusty roof"
+    ]
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 520.4,
+   "y": 83.2,
+   "pose": "lying",
+   "wearing": "red",
+   "about": "family at dyke road, western part (brief)",
+   "group": "family",
+   "mentioned": true
+  },
+  {
+   "x": 517.8,
+   "y": 80.5,
+   "pose": "sitting",
+   "wearing": "yellow",
+   "about": "family at dyke road, western part (brief)",
+   "group": "family",
+   "mentioned": true
+  },
+  {
+   "x": 521.4,
+   "y": 78.8,
+   "pose": "standing",
+   "wearing": "white",
+   "about": "family at dyke road, western part (brief)",
+   "group": "family",
+   "mentioned": true
+  },
+  {
+   "x": 1379.5,
+   "y": 700.9,
+   "pose": "standing",
+   "wearing": "blue",
+   "about": "guard at round garden (brief)",
+   "group": "guard",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

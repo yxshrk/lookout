@@ -1,0 +1,222 @@
+{
+ "title": "Canoas, held out: 7048",
+ "map": "canoas",
+ "seed": 7048,
+ "missing": 4,
+ "brief": "The dyke failed and the neighbourhood is under water. Four people are missing. A delivery driver is missing. The night guard is missing. We know nothing about the other 2. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "driver",
+    "how_many": 1,
+    "wears": [],
+    "status": null
+   },
+   {
+    "person": "guard",
+    "how_many": 1,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Neighbour",
+   "text": "The guard is halfway along the embankment, a neighbour told us.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "guard",
+      "place": "dyke road, middle part",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 76,
+   "source": "Fire service",
+   "text": "Correction about the guard: the neighbour mixed up the buildings. They are on the white building, not there.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "guard",
+      "place": "white building",
+      "strength": "likely"
+     }
+    ],
+    "retract": [
+     1
+    ],
+    "cleared": []
+   }
+  },
+  {
+   "t": 77,
+   "source": "Police",
+   "text": "The driver is in the grey blocks of flats, a neighbour told us.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "driver",
+      "place": "apartment blocks",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 113,
+   "source": "Bus driver",
+   "text": "Two brothers are under the big trees on the oval traffic island.",
+   "key": {
+    "people": [
+     {
+      "person": "brothers",
+      "how_many": 2,
+      "wears": [],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "brothers",
+      "place": "round garden",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 182,
+   "source": "Civil defence",
+   "text": "A relative called back about the brothers: they are wearing red and white.",
+   "key": {
+    "people": [
+     {
+      "person": "brothers",
+      "how_many": 2,
+      "wears": [
+       "red",
+       "white"
+      ],
+      "status": null
+     }
+    ],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 208,
+   "source": "Volunteer",
+   "text": "Our boats went through on the raised dirt road, the stretch nearest the base this morning. Nobody is left there.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "dyke road, eastern part"
+    ]
+   }
+  },
+  {
+   "t": 213,
+   "source": "Boat crew",
+   "text": "We have picked up some other children in the flooded park beside the long grey buildings. They are safe with us.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 227,
+   "source": "Radio operator",
+   "text": "Correction about the driver: the neighbour mixed up the buildings. They are on the western part of the dyke road, not there.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "driver",
+      "place": "dyke road, western part",
+      "strength": "likely"
+     }
+    ],
+    "retract": [
+     3
+    ],
+    "cleared": []
+   }
+  },
+  {
+   "t": 261,
+   "source": "Church helper",
+   "text": "Our boats went through on the rusty roof this morning. Nobody is left there.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "rusty roof"
+    ]
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 562.7,
+   "y": 64.1,
+   "pose": "standing",
+   "wearing": "orange",
+   "about": "driver at dyke road, western part (corrected)",
+   "group": "driver",
+   "mentioned": true
+  },
+  {
+   "x": 1374.2,
+   "y": 700.7,
+   "pose": "standing",
+   "wearing": "red",
+   "about": "brothers at round garden (clothes)",
+   "group": "brothers",
+   "mentioned": true
+  },
+  {
+   "x": 1371.5,
+   "y": 700.8,
+   "pose": "standing",
+   "wearing": "white",
+   "about": "brothers at round garden (clothes)",
+   "group": "brothers",
+   "mentioned": true
+  },
+  {
+   "x": 366.5,
+   "y": 1078.1,
+   "pose": "lying",
+   "wearing": "yellow",
+   "about": "guard at white building (corrected)",
+   "group": "guard",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

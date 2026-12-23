@@ -1,0 +1,179 @@
+{
+ "title": "Canoas, held out: 7035",
+ "map": "canoas",
+ "seed": 7035,
+ "missing": 4,
+ "brief": "The dyke failed and the neighbourhood is under water. Four people are missing. An elderly neighbour stayed behind on the warehouse with the red metal roof. A nurse from the clinic is missing. Two workers are missing. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "neighbour",
+    "how_many": 1,
+    "wears": [],
+    "status": null
+   },
+   {
+    "person": "workers",
+    "how_many": 2,
+    "wears": [],
+    "status": null
+   },
+   {
+    "person": "nurse",
+    "how_many": 1,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [
+   {
+    "person": "neighbour",
+    "place": "rusty roof",
+    "strength": "likely"
+   }
+  ],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Bus driver",
+   "text": "The two workers are on the flat roofs of the grey flats, a neighbour told us.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "workers",
+      "place": "apartment blocks",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 100,
+   "source": "Volunteer",
+   "text": "We searched by the fenced sports pitches on the east side an hour ago and found nobody.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "park with football pitches"
+    ]
+   }
+  },
+  {
+   "t": 112,
+   "source": "Police",
+   "text": "We can see the nurse waving where the raised dirt road ends in the west, wearing green.",
+   "key": {
+    "people": [
+     {
+      "person": "nurse",
+      "how_many": 1,
+      "wears": [
+       "green"
+      ],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "nurse",
+      "place": "dyke road, western part",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 161,
+   "source": "Hospital",
+   "text": "Our boats went through on the eastern part of the dyke road this morning. Nobody is left there.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "dyke road, eastern part"
+    ]
+   }
+  },
+  {
+   "t": 177,
+   "source": "Relative",
+   "text": "Most people who stayed behind climbed onto roofs or the embankment.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 230,
+   "source": "Boat crew",
+   "text": "Correction about the two workers: the neighbour mixed up the buildings. They are at the arched hall, not there.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "workers",
+      "place": "arched hall",
+      "strength": "likely"
+     }
+    ],
+    "retract": [
+     1
+    ],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 629.6,
+   "y": 468.1,
+   "pose": "lying",
+   "wearing": "white",
+   "about": "neighbour at rusty roof (brief)",
+   "group": "neighbour",
+   "mentioned": true
+  },
+  {
+   "x": 1855.4,
+   "y": 472.8,
+   "pose": "standing",
+   "wearing": "green",
+   "about": "workers at arched hall (corrected)",
+   "group": "workers",
+   "mentioned": true
+  },
+  {
+   "x": 1853.0,
+   "y": 470.5,
+   "pose": "lying",
+   "wearing": "brown",
+   "about": "workers at arched hall (corrected)",
+   "group": "workers",
+   "mentioned": true
+  },
+  {
+   "x": 455.2,
+   "y": 58.2,
+   "pose": "standing",
+   "wearing": "green",
+   "about": "nurse at dyke road, western part (clear)",
+   "group": "nurse",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

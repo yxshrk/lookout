@@ -7,7 +7,7 @@
   "reports": [
     {"t": 0, "source": "Fire service", "text": "Our boats went through the trees on the round traffic island this morning. Nobody is left there."},
     {"t": 45, "source": "Colleague of the guard", "text": "He sent me a photo an hour ago. He is up on the roof between the solar panels, in a yellow raincoat."},
-    {"t": 110, "source": "Boat crew", "text": "We have just picked up the family from the flats. All three are safe with us."},
+    {"t": 110, "source": "Boat crew", "text": "We have just picked up the family from the flats. All three are safe with us.", "rescue": {"person": "family", "how_many": 3}},
     {"t": 190, "source": "Radio operator", "text": "A caller saw a man in blue waving from a big rusty metal roof, a little north of the shops."},
     {"t": 300, "source": "Bus driver", "text": "Somebody in dark clothes was walking on the embankment, about halfway along."}
   ],

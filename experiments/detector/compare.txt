@@ -1,0 +1,12 @@
+Countryside, all test photos (LEAKS: many show ground that is also in a training photo): 101 photos, 12 places, 337 people
+    AP50 before 0.73 (0.63 to 0.80), after 0.90 (0.88 to 0.94)
+    found at the same 0.50 false alarms a photo: before 65% (52% to 76%), after 91% (86% to 96%), gain +17% to +40%
+    of what it reports, right: 86% (81% to 90%)
+Countryside, photos that share no ground with training or validation: 31 photos, 6 places, 169 people
+    AP50 before 0.79 (0.76 to 0.84), after 0.88 (0.86 to 0.92)
+    found at the same 0.65 false alarms a photo: before 70% (63% to 80%), after 86% (79% to 95%), gain +10% to +24%
+    of what it reports, right: 88% (84% to 94%)
+City: 517 photos, 36 places, 10256 people
+    AP50 before 0.59 (0.48 to 0.65), after 0.71 (0.61 to 0.76)
+    found at the same 0.62 false alarms a photo: before 28% (22% to 35%), after 43% (35% to 47%), gain +9% to +18%
+    of what it reports, right: 93% (89% to 95%)

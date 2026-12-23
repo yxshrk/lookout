@@ -12,7 +12,7 @@ import numpy as np
 
 from .detect import Detector
 from .scene import Scene
-from .scoring import Score, score_reports
+from .scoring import FIND_M, Score, score_reports
 from .sim import Camera, Drone, DroneSpec
 from .strategies import Report, Strategy
 
@@ -60,7 +60,7 @@ class MissionResult:
 
 def run_mission(scene: Scene, strategy: Strategy, detector: Detector,
                 spec: DroneSpec | None = None, camera: Camera | None = None,
-                home: tuple[float, float] = (0.0, 0.0), match_radius_m: float = 5.0) -> MissionResult:
+                home: tuple[float, float] = (0.0, 0.0), match_radius_m: float = FIND_M) -> MissionResult:
     drone = Drone(scene, spec or DroneSpec(), camera or Camera(), home)
     reports = strategy.run(drone, detector)
     drone.return_home()  # in case the strategy did not

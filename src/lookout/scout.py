@@ -7,7 +7,8 @@ whether a faint sighting is on a roof or in the middle of a flooded street.
 
 It runs on the satellite picture before take-off and on every wide photo in
 flight. Any model with an `analyse` method fits. `ColourScout` is the starting
-point: hand-written rules on colour and texture, nothing learned.
+point: hand-written rules on colour and texture, nothing learned. The trained
+model is in ground.py.
 """
 
 from __future__ import annotations
@@ -46,6 +47,16 @@ class ColourScout:
         soil = ~plants & ~water & (red - blue > 26) & (red - blue < 75) & (light > 105) & (light < 190) & (rough < 22)
         out[plants], out[water], out[soil] = (CLASSES.index(c) for c in ("trees", "water", "dry ground"))
         return _majority(out)
+
+
+class ByDetail:
+    """One model for sharp pictures, another for those blurrier than `limit` metres per pixel, such as satellite ones."""
+
+    def __init__(self, sharp: Scout, blurry: Scout, limit: float) -> None:
+        self.sharp, self.blurry, self.limit = sharp, blurry, limit
+
+    def analyse(self, image: np.ndarray, gsd: float) -> np.ndarray:
+        return (self.sharp if gsd <= self.limit else self.blurry).analyse(image, gsd)
 
 
 def _blur(values: np.ndarray, radius: int = 2) -> np.ndarray:

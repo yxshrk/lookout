@@ -1,0 +1,158 @@
+{
+ "title": "Canoas, held out: 7015",
+ "map": "canoas",
+ "seed": 7015,
+ "missing": 6,
+ "brief": "The dyke failed and the neighbourhood is under water. Six people are missing. A family of three are missing. We know nothing about the other 3. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "family",
+    "how_many": 3,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Civil defence",
+   "text": "We searched in the southern fan streets an hour ago and found nobody.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "southern fan streets"
+    ]
+   }
+  },
+  {
+   "t": 62,
+   "source": "Fire service",
+   "text": "Two workers are stuck in the fan streets.",
+   "key": {
+    "people": [
+     {
+      "person": "workers",
+      "how_many": 2,
+      "wears": [],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "workers",
+      "place": "fan streets",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 65,
+   "source": "Boat crew",
+   "text": "We searched in the apartment blocks an hour ago and found nobody.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "apartment blocks"
+    ]
+   }
+  },
+  {
+   "t": 129,
+   "source": "Neighbour",
+   "text": "The family are stuck at the far end of the embankment, away from the base, wearing blue and green and orange.",
+   "key": {
+    "people": [
+     {
+      "person": "family",
+      "how_many": 3,
+      "wears": [
+       "blue",
+       "green",
+       "orange"
+      ],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "family",
+      "place": "dyke road, western part",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 138.0,
+   "y": 48.6,
+   "pose": "standing",
+   "wearing": "orange",
+   "about": "family at dyke road, western part (clear)",
+   "group": "family",
+   "mentioned": true
+  },
+  {
+   "x": 140.5,
+   "y": 50.0,
+   "pose": "standing",
+   "wearing": "green",
+   "about": "family at dyke road, western part (clear)",
+   "group": "family",
+   "mentioned": true
+  },
+  {
+   "x": 140.6,
+   "y": 51.8,
+   "pose": "standing",
+   "wearing": "blue",
+   "about": "family at dyke road, western part (clear)",
+   "group": "family",
+   "mentioned": true
+  },
+  {
+   "x": 1380.2,
+   "y": 561.9,
+   "pose": "lying",
+   "wearing": "orange",
+   "about": "workers at fan streets (clear)",
+   "group": "workers",
+   "mentioned": true
+  },
+  {
+   "x": 1384.0,
+   "y": 560.6,
+   "pose": "sitting",
+   "wearing": "orange",
+   "about": "workers at fan streets (clear)",
+   "group": "workers",
+   "mentioned": true
+  },
+  {
+   "x": 477.6,
+   "y": 902.4,
+   "pose": "standing",
+   "wearing": "blue",
+   "about": "shop owner at U-shaped building (unknown)",
+   "group": "shop owner",
+   "mentioned": false
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

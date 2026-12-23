@@ -1,0 +1,148 @@
+{
+ "title": "Canoas, held out: 7032",
+ "map": "canoas",
+ "seed": 7032,
+ "missing": 5,
+ "brief": "The dyke failed and the neighbourhood is under water. Five people are missing. A nurse from the clinic was last seen where the raised dirt road ends in the west. We know nothing about the other 4. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "nurse",
+    "how_many": 1,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [
+   {
+    "person": "nurse",
+    "place": "dyke road, western part",
+    "strength": "likely"
+   }
+  ],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Civil defence",
+   "text": "We have just picked up the nurse. They are safe with us.",
+   "rescue": true,
+   "key": {
+    "people": [
+     {
+      "person": "nurse",
+      "how_many": null,
+      "wears": [],
+      "status": "safe"
+     }
+    ],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 98,
+   "source": "Boat crew",
+   "text": "A neighbour thinks an old fisherman may have gone on the big red metal roof north of the shops.",
+   "key": {
+    "people": [
+     {
+      "person": "fisherman",
+      "how_many": 1,
+      "wears": [],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "fisherman",
+      "place": "rusty roof",
+      "strength": "possible"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 103,
+   "source": "Caller",
+   "text": "We have picked up some other elderly people on the roof of the biggest building, between the solar panels. They are safe with us.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 415,
+   "source": "Church helper",
+   "text": "A message came through from an old couple: still at the U-shaped building, both in brown.",
+   "key": {
+    "people": [
+     {
+      "person": "couple",
+      "how_many": 2,
+      "wears": [
+       "brown"
+      ],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "couple",
+      "place": "U-shaped building",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 500.0,
+   "y": 920.9,
+   "pose": "lying",
+   "wearing": "brown",
+   "about": "couple at U-shaped building (late)",
+   "group": "couple",
+   "mentioned": true
+  },
+  {
+   "x": 500.7,
+   "y": 922.3,
+   "pose": "sitting",
+   "wearing": "brown",
+   "about": "couple at U-shaped building (late)",
+   "group": "couple",
+   "mentioned": true
+  },
+  {
+   "x": 616.1,
+   "y": 477.4,
+   "pose": "standing",
+   "wearing": "black",
+   "about": "fisherman at rusty roof (hearsay)",
+   "group": "fisherman",
+   "mentioned": true
+  },
+  {
+   "x": 759.3,
+   "y": 583.1,
+   "pose": "standing",
+   "wearing": "black",
+   "about": "teacher at main avenue (unknown)",
+   "group": "teacher",
+   "mentioned": false
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

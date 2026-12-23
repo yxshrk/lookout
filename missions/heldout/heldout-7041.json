@@ -1,0 +1,100 @@
+{
+ "title": "Canoas, held out: 7041",
+ "map": "canoas",
+ "seed": 7041,
+ "missing": 5,
+ "brief": "The dyke failed and the neighbourhood is under water. Five people are missing. An elderly neighbour stayed behind in the apartment blocks. Two workers were last seen in the park with the football pitches. We know nothing about the other 2. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "neighbour",
+    "how_many": 1,
+    "wears": [],
+    "status": null
+   },
+   {
+    "person": "workers",
+    "how_many": 2,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [
+   {
+    "person": "neighbour",
+    "place": "apartment blocks",
+    "strength": "likely"
+   },
+   {
+    "person": "workers",
+    "place": "park with football pitches",
+    "strength": "likely"
+   }
+  ],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Bus driver",
+   "text": "We have picked up some other elderly people in the fan streets. They are safe with us.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 285,
+   "source": "Fire service",
+   "text": "We have just picked up the two workers. All of them are safe with us.",
+   "rescue": true,
+   "key": {
+    "people": [
+     {
+      "person": "workers",
+      "how_many": null,
+      "wears": [],
+      "status": "safe"
+     }
+    ],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 1508.0,
+   "y": 974.5,
+   "pose": "lying",
+   "wearing": "green",
+   "about": "sisters at southern fan streets (unknown)",
+   "group": "sisters",
+   "mentioned": false
+  },
+  {
+   "x": 1507.3,
+   "y": 979.4,
+   "pose": "standing",
+   "wearing": "red",
+   "about": "sisters at southern fan streets (unknown)",
+   "group": "sisters",
+   "mentioned": false
+  },
+  {
+   "x": 370.9,
+   "y": 936.5,
+   "pose": "standing",
+   "wearing": "white",
+   "about": "neighbour at apartment blocks (brief)",
+   "group": "neighbour",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

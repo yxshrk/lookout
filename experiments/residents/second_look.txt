@@ -1,0 +1,12 @@
+59 half-sure spots in the counted squares. Spotted in one photo: by the detector alone -> with the second look.
+Kept: spots on people that Sonnet called a person. Passed: spots on other things that it called a person.
+
+Places Fable called a person
+  from 0.20   33 m 11% -> 30%, kept  8 of 8  passed 0 of 6    45 m  4% -> 11%, kept  4 of 6  passed 0 of 6    60 m  4% -> 13%, kept  5 of 5  passed 0 of 9
+  from 0.30   33 m 11% -> 24%, kept  5 of 5  passed 0 of 0    45 m  4% ->  7%, kept  1 of 1  passed 0 of 1    60 m  4% -> 11%, kept  3 of 3  passed 0 of 0
+  from 0.40   33 m 11% -> 15%, kept  1 of 1  passed 0 of 0    45 m  4% ->  7%, kept  1 of 1  passed 0 of 0    60 m  4% ->  9%, kept  2 of 2  passed 0 of 0
+
+Counting cannot tell as a person
+  from 0.20   33 m 15% -> 35%, kept 11 of 17 passed 0 of 6    45 m  9% -> 17%, kept  6 of 11 passed 0 of 6    60 m  4% -> 15%, kept  6 of 10 passed 0 of 9
+  from 0.30   33 m 15% -> 30%, kept  7 of 8  passed 0 of 0    45 m  9% -> 11%, kept  2 of 2  passed 0 of 1    60 m  4% -> 11%, kept  3 of 5  passed 0 of 0
+  from 0.40   33 m 15% -> 22%, kept  3 of 3  passed 0 of 0    45 m  9% -> 11%, kept  2 of 2  passed 0 of 0    60 m  4% ->  9%, kept  2 of 3  passed 0 of 0

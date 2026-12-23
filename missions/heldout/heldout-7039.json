@@ -1,0 +1,94 @@
+{
+ "title": "Canoas, held out: 7039",
+ "map": "canoas",
+ "seed": 7039,
+ "missing": 3,
+ "brief": "The dyke failed and the neighbourhood is under water. Three people are missing. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [],
+  "targets": [],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Fire service",
+   "text": "Our boats went through by the big hall with the curved white roof this morning. Nobody is left there.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "arched hall"
+    ]
+   }
+  },
+  {
+   "t": 158,
+   "source": "Volunteer",
+   "text": "A neighbour thinks an old fisherman may have gone among the houses on the slanting streets south of the traffic island.",
+   "key": {
+    "people": [
+     {
+      "person": "fisherman",
+      "how_many": 1,
+      "wears": [],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "fisherman",
+      "place": "southern fan streets",
+      "strength": "possible"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 216,
+   "source": "Relative",
+   "text": "Most people who stayed behind climbed onto roofs or the embankment.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 1417.7,
+   "y": 734.4,
+   "pose": "lying",
+   "wearing": "yellow",
+   "about": "fisherman at southern fan streets (hearsay)",
+   "group": "fisherman",
+   "mentioned": true
+  },
+  {
+   "x": 379.4,
+   "y": 937.9,
+   "pose": "standing",
+   "wearing": "orange",
+   "about": "sisters at apartment blocks (unknown)",
+   "group": "sisters",
+   "mentioned": false
+  },
+  {
+   "x": 381.6,
+   "y": 936.9,
+   "pose": "standing",
+   "wearing": "orange",
+   "about": "sisters at apartment blocks (unknown)",
+   "group": "sisters",
+   "mentioned": false
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

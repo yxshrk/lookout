@@ -1,0 +1,151 @@
+{
+ "title": "Canoas, held out: 7008",
+ "map": "canoas",
+ "seed": 7008,
+ "missing": 5,
+ "brief": "The dyke failed and the neighbourhood is under water. Five people are missing. An old couple stayed behind on the flat roofs of the grey flats. We know nothing about the other 3. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "couple",
+    "how_many": 2,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [
+   {
+    "person": "couple",
+    "place": "apartment blocks",
+    "strength": "likely"
+   }
+  ],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Hospital",
+   "text": "Our boats went through in the little streets that spread out north of the oval island this morning. Nobody is left there.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "fan streets"
+    ]
+   }
+  },
+  {
+   "t": 148,
+   "source": "Radio operator",
+   "text": "Most people who stayed behind climbed onto roofs or the embankment.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 245,
+   "source": "Relative",
+   "text": "We can see two workers waving under the big trees on the oval traffic island.",
+   "key": {
+    "people": [
+     {
+      "person": "workers",
+      "how_many": 2,
+      "wears": [],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "workers",
+      "place": "round garden",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 394,
+   "source": "Caller",
+   "text": "A delivery driver is stuck on the rusty roof, wearing green.",
+   "key": {
+    "people": [
+     {
+      "person": "driver",
+      "how_many": 1,
+      "wears": [
+       "green"
+      ],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "driver",
+      "place": "rusty roof",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 1288.3,
+   "y": 617.0,
+   "pose": "lying",
+   "wearing": "red",
+   "about": "workers at round garden (late)",
+   "group": "workers",
+   "mentioned": true
+  },
+  {
+   "x": 1291.7,
+   "y": 617.2,
+   "pose": "lying",
+   "wearing": "brown",
+   "about": "workers at round garden (late)",
+   "group": "workers",
+   "mentioned": true
+  },
+  {
+   "x": 614.9,
+   "y": 492.4,
+   "pose": "lying",
+   "wearing": "green",
+   "about": "driver at rusty roof (late)",
+   "group": "driver",
+   "mentioned": true
+  },
+  {
+   "x": 393.2,
+   "y": 976.4,
+   "pose": "lying",
+   "wearing": "yellow",
+   "about": "couple at apartment blocks (brief)",
+   "group": "couple",
+   "mentioned": true
+  },
+  {
+   "x": 390.7,
+   "y": 974.4,
+   "pose": "lying",
+   "wearing": "blue",
+   "about": "couple at apartment blocks (brief)",
+   "group": "couple",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}
