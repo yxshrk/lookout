@@ -12,8 +12,10 @@ be, what turned out wrong (casefile.py). Code checks the answer and puts it on
 the map, and the drone's own planner turns that into flight.
 
 The drone never waits for any of this. It flies and searches while the agent
-thinks, a late answer is still useful, and if the agent fails the drone goes on
-with the targets it has. A new report is worth dropping any other thought for,
+thinks, a late answer is still useful, and if a step fails the drone goes on
+with the targets it has. If the model stops answering altogether, the keyword
+rules read the reports for the rest of the flight: they read badly, but far
+better than nobody. A new report is worth dropping any other thought for,
 so a step that is running for another reason is started again with the report
 in it.
 
@@ -46,7 +48,7 @@ from .step import PROMPT
 from .strategies import Report, Strategy
 
 MAX_LOOKUPS = 2  # per step, before take-off
-MAX_FAILURES = 3  # steps in a row with no answer, then the drone is left to search with what it has
+MAX_FAILURES = 3  # steps in a row with no answer, then the keyword rules take over
 TRIES = 2  # a step that gets no answer is tried once more at once
 
 
@@ -70,12 +72,14 @@ def build_graph(call: Call, planner: Planner, emit: Emit = lambda kind, **data: 
                 next_report: Callable[[], Awaitable[None]] | None = None):
     """`call(tool, **arguments)` reaches the MCP server; it raises Refused when a tool declines. `next_report()`
     returns when a new report arrives, which is how one cuts into a step."""
+    spare = RuleReader()
 
     async def wait_for_news(state: State) -> dict:
         return {"news": await call("wait_for_news"), "notes": [], "answer": None}
 
     async def think(state: State) -> dict:
         news, notes = state["news"], state["notes"]
+        gone = state["failures"] >= MAX_FAILURES
         answer_type = form(news["places"], news["reports"], news["sightings"], news["visits"],
                            look_up=news["on_ground"] and len(notes) < MAX_LOOKUPS)
         message = news["message"] + ("\n\nFROM THE TEAM'S NOTES\n" + "\n".join(notes) if notes else "")
@@ -83,7 +87,7 @@ def build_graph(call: Call, planner: Planner, emit: Emit = lambda kind, **data: 
         started = clock()
         cut_in = asyncio.ensure_future(next_report()) if next_report and not news["new_reports"] and not news["on_ground"] else None
         try:
-            for _ in range(TRIES):
+            for _ in range(0 if gone else TRIES):
                 emit("thinking")
                 asking = asyncio.ensure_future(asyncio.to_thread(planner.ask, PROMPT, message, answer_type))
                 await asyncio.wait({asking, *([cut_in] if cut_in else [])}, return_when=asyncio.FIRST_COMPLETED)
@@ -95,7 +99,14 @@ def build_graph(call: Call, planner: Planner, emit: Emit = lambda kind, **data: 
                     return {"answer": asking.result().model_dump(), "seconds": round(clock() - started, 2), "failures": 0}
                 except PlannerFailed as why:
                     emit("no_answer", why=str(why))
-            return {"answer": None, "failures": state["failures"] + 1}
+            if not gone:
+                state = {**state, "failures": state["failures"] + 1}
+                if state["failures"] < MAX_FAILURES:
+                    return {"answer": None, "failures": state["failures"]}
+                emit("handed_over", to=spare.name)
+            # this step's news still holds every report the model left unread, so none waits for the next one
+            answer = spare.ask(PROMPT, message, answer_type).model_dump()
+            return {"answer": answer, "seconds": round(clock() - started, 2), "failures": state["failures"]}
         finally:
             if cut_in:
                 cut_in.cancel()
@@ -118,7 +129,7 @@ def build_graph(call: Call, planner: Planner, emit: Emit = lambda kind, **data: 
         return {}
 
     def after_wait(state: State) -> str:
-        return END if state["news"]["landed"] or state["failures"] >= MAX_FAILURES else "think"
+        return END if state["news"]["landed"] else "think"
 
     def after_think(state: State) -> str:
         answer = state["answer"]

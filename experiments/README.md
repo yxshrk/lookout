@@ -11,6 +11,7 @@ python -m experiments.benchmark.score
 | Number | Script | Record | Printed result |
 |---|---|---|---|
 | Whole missions: Claude, a small local model, keyword rules, nobody | `benchmark/score.py` | `flights.jsonl`, 36 flights | [score.txt](benchmark/score.txt) |
+| Why people in a low photo were still not found | `benchmark/lost.py score` | `lost.json` | [lost.txt](benchmark/lost.txt) |
 | The detector before and after fine-tuning | `detector/compare.py` (its record is boxes on dataset photos, not kept here) | | [compare.txt](detector/compare.txt) |
 | How many test photos show ground from training photos | `detector/shared_ground.py score` | `shared-ground.json` | |
 | Real people spotted in one photo, four versions of the detector | `residents/detectors.py score` | `counts.json`, `boxes/`, `checks/` | [detectors.txt](residents/detectors.txt) |

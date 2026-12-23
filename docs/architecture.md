@@ -139,7 +139,7 @@ test missions, and a small model on a laptop 24.5.
    has appeared.
 
 The loops meet only in the map. So the drone never hovers while the agent thinks, a late answer is still useful, and if
-the agent fails the drone goes on searching with the targets it has. The simulator charges the time a model really takes to
+a step fails the drone goes on searching with the targets it has. The simulator charges the time a model really takes to
 the battery, so a slow model pays for being slow.
 
 On the ground this is a ReAct loop in the usual sense: reason, act, look at the result, repeat. In the air it is the same
@@ -316,7 +316,7 @@ not been tuned.
 | The judge only judges spots the detector found, and sees no report, no list of people and no map | It can't invent a person, and what it says doesn't depend on what the commander hopes for |
 | Everything the agent does carries its source and can be undone | A wrong "safe" must be reversible |
 | The number of missing people is the rescue team's, and changes only through "safe" | The agent cannot lose somebody by leaving them out |
-| No answer in time (45 s for Claude, 60 s for a local model): the step is tried once more at once. If that fails too, its news goes into the next step. After three such steps in a row the drone goes on alone | The search never depends on the agent being fast, or being there at all |
+| No answer in time (45 s for Claude, 60 s for a local model): the step is tried once more at once. If that fails too, its news goes into the next step. After three such steps in a row the keyword rules read the reports, starting with the unread ones, for the rest of the flight | The search never depends on the agent being fast, or being there at all. In the pilot the rules found 8 of 26 people and nobody reading found 2 |
 | Nothing is trusted completely | 35% for a low photo, never zero for water, 70% for the best report |
 
 ## 9. What is recorded
@@ -386,6 +386,10 @@ The conflicting mission: two brothers, an elderly couple and a fisherman. This i
 
 - **The eyes, more than the reading.** Claude read the seven test missions as well as a script that knows the answers, and
   the drone still found only 11 of 26 people. One photo from 33 m spots about a third of real people even with the judge.
+- **People the detector gives no score.** Of the 14 times somebody was in a low photo and not found, 11 had no spot for the
+  judge to look at ([check](../experiments/benchmark/lost.txt)).
+- **Two people side by side count as one.** Boxes within 3 m of each other are taken for one person, so that the same person
+  is not reported twice. It cost Claude one find in the pilot. A rescue team sent there would meet both.
 - **Somebody nobody reported is found only by luck.** A flight photographs about 3% of the area from low down.
 - **Callers don't use the team's names for places.** When reports were written in free words, Claude named the right place
   for 67% of them ([check](../experiments/reading/check.txt)). When it also named a part of the place, the part was right 85%

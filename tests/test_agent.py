@@ -253,12 +253,37 @@ def test_a_new_report_cuts_into_a_thought_about_anything_else():
     assert kinds.index("dropped") < len(kinds) - kinds[::-1].index("decision") - 1
 
 
-def test_a_failing_model_leaves_the_drone_searching_with_what_it_has():
+def test_when_a_model_stops_answering_the_keyword_rules_read_on():
     planner = Scripted(dict(people=[person()], targets=[target("barn")]), {}, *[PlannerFailed("no signal")] * 20)
-    control, events = fly(planner, people=(), reports=[(t, "x") for t in range(10, 150, 10)])
+    said = {10: "Somebody waved from the old bridge"}  # arrives while the model is failing
+    control, events = fly(planner, people=(), missing=2, reports=[(t, said.get(t, "x")) for t in range(10, 150, 10)])
     assert len(planner.asked) == 2 + 3 * 2  # three steps, each tried twice, then it is no longer asked
-    assert sum(kind == "no_answer" for kind, _, _ in events) == 6
-    assert control.onboard.case.targets and photos(events, "own")
+    kinds = [kind for kind, _, _ in events]
+    assert kinds.count("no_answer") == 6 and kinds.count("handed_over") == 1
+    assert {(t.person, t.place) for t in control.onboard.case.targets} == {("guard", "barn"), ("others", "old bridge")}
+    assert "decision" in kinds[kinds.index("handed_over"):] and photos(events, "own")
+
+
+def test_the_rules_read_what_the_model_left_unread_without_waiting_for_more():
+    planner = Scripted({}, *[PlannerFailed("no signal")] * 20)
+    control, events = fly(planner, people=(), reports=[(10, "x"), (20, "x"), (30, "Somebody at the old bridge")])  # the last one
+    over = next(t for kind, t, _ in events if kind == "handed_over")
+    assert [t.place for t in control.onboard.case.targets] == ["old bridge"]
+    assert next(t for kind, t, d in events if kind == "decision" and d["targets"]) == over
+
+
+def test_a_model_that_never_answers_still_leaves_a_flight_that_reads_its_reports():
+    planner = Scripted(*[PlannerFailed("no signal")] * 20)
+    control, events = fly(planner, people=(), reports=[(0, "Look at the barn"), (60, "Now the old bridge")])
+    assert len(planner.asked) == 6 and control.onboard.drone.landed
+    assert {t.place for t in control.onboard.case.targets} == {"barn", "old bridge"}
+
+
+def test_a_step_that_fails_now_and_then_does_not_hand_over():
+    down = PlannerFailed("no signal")
+    planner = Scripted({}, down, down, down, down, {}, down, down, down, down, {})
+    _, events = fly(planner, people=(), reports=[(t, "x") for t in range(10, 150, 10)])
+    assert not any(kind == "handed_over" for kind, _, _ in events) and len(planner.asked) > 11
 
 
 def test_a_crashing_agent_is_reported_but_the_drone_still_lands():

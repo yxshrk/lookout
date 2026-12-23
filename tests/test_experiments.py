@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-SCORES = ("benchmark/score", "residents/detectors", "residents/second_look", "judge/key", "judge/spots", "drawn/measure",
-          "drawn/pairs", "reading/check")
+SCORES = ("benchmark/score", "benchmark/lost", "residents/detectors", "residents/second_look", "judge/key", "judge/spots",
+          "drawn/measure", "drawn/pairs", "reading/check")
 
 
 @pytest.mark.parametrize("name", SCORES)

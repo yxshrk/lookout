@@ -1,0 +1,16 @@
+[
+{"arm": "qwen", "mission": "heldout-7002", "person": 3, "nearest_m": 29.7, "photos": [[33, 0.0], [33, 0.0]]},
+{"arm": "sonnet", "mission": "heldout-7004", "person": 1, "nearest_m": 5.3, "photos": [[60, 0.0], [33, 0.06], [33, 0.09]]},
+{"arm": "sonnet", "mission": "heldout-7004", "person": 2, "nearest_m": 78.4, "photos": [[33, 0.0]]},
+{"arm": "perfect", "mission": "heldout-7004", "person": 1, "nearest_m": 5.3, "photos": [[33, 0.08], [33, 0.09], [60, 0.09], [60, 0.09], [45, 0.08], [33, 0.1], [33, 0.05]]},
+{"arm": "sonnet", "mission": "heldout-7005", "person": 0, "nearest_m": 12.9, "photos": [[33, 0.06], [60, 0.0]]},
+{"arm": "rules", "mission": "heldout-7005", "person": 0, "nearest_m": 14.6, "photos": [[33, 0.0]]},
+{"arm": "perfect", "mission": "heldout-7005", "person": 0, "nearest_m": 15.3, "photos": [[33, 0.06], [45, 0.0], [45, 0.0], [33, 0.08], [33, 0.06]]},
+{"arm": "sonnet", "mission": "heldout-7006", "person": 2, "nearest_m": 1078.0, "photos": [[33, 0.0]]},
+{"arm": "perfect", "mission": "heldout-7006", "person": 2, "nearest_m": 135.9, "photos": [[33, 0.0]]},
+{"arm": "sonnet", "mission": "heldout-7007", "person": 4, "nearest_m": 2.0, "photos": [[60, 0.77], [33, 0.87], [33, 0.25]]},
+{"arm": "perfect", "mission": "heldout-7007", "person": 4, "nearest_m": 2.0, "photos": [[60, 0.77], [33, 0.87]]},
+{"arm": "sonnet", "mission": "heldout-7008", "person": 0, "nearest_m": 51.6, "photos": [[33, 0.1], [33, 0.0], [60, 0.21], [60, 0.0]]},
+{"arm": "sonnet", "mission": "heldout-7008", "person": 1, "nearest_m": 53.1, "photos": [[33, 0.0], [33, 0.0], [60, 0.0], [60, 0.0]]},
+{"arm": "sonnet", "mission": "heldout-7008", "person": 4, "nearest_m": 3.2, "photos": [[33, 0.13], [60, 0.0], [60, 0.0]]}
+]

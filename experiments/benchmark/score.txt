@@ -17,6 +17,14 @@ rules        2 of 6     5 of 6     1 of 2     1 of 3     0 of 0     0 of 2     0
 qwen         1 of 6     3 of 6     1 of 2     0 of 3     0 of 0     0 of 2     0 of 7
 alone        0 of 6     2 of 6     0 of 2     0 of 3     0 of 0     0 of 2     0 of 7
 
+Lines that take something out of the search, against the mission's key (added after the flights)
+                 a place called empty         a report taken back
+sonnet                   0 of 6 wrong                0 of 2 wrong
+perfect                  0 of 6 wrong                0 of 2 wrong
+rules                    0 of 0 wrong                0 of 0 wrong
+qwen                   14 of 19 wrong                0 of 1 wrong
+alone                    0 of 0 wrong                0 of 0 wrong
+
 First commander minus second, a mission: mean and 90% range. Shown only if the range leaves out zero.
   share of mentioned people in a low photo
     sonnet - qwen      +44.05%  (+20.24 to +69.05%)  shown

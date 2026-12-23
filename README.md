@@ -31,18 +31,19 @@ The first column is what the commander controls: whether the drone went to the r
 **What works**
 
 - **Claude's reading was as good as it could be here.** On every mission it did exactly as well as the script that knows the answers. Its lead over the keyword rules is 39 points (90% range 14 to 68), and over the small model 44 points (20 to 69).
-- **Code catches dangerous mistakes.** The worst one is to call off the search for someone who is still missing. Claude closed four cases, all correctly. The small model twice tried to close a case on a report that wasn't about a rescue, and code refused both.
+- **Code catches dangerous mistakes.** The worst one is to call off the search for someone who is still missing. Claude closed four cases, all correctly. The small model twice tried to close a case on a report that wasn't about a rescue, and code refused both. Code can't catch everything: 14 of the 19 times the small model called a place empty, no report had said so. Claude did that 6 times, all correctly.
 - **It is cheap and quick.** Claude took 3.5 seconds a decision and cost about $0.22 a mission, second look included. The small model took 24.5 seconds.
 - **Fine-tuning improved the detector.** With the same number of false alarms, it finds 86% of people in countryside photos instead of 70%, and 43% in city photos instead of 28% ([details](#the-person-detector)).
 
 **What doesn't work yet**
 
 - **People nobody reports are almost never found.** Claude got one of those seven people into a photo, and found none.
+- **A photo is not a find.** Over all the flights, 14 times somebody was in a low photo and still not found. In 11 of them the detector saw nothing at all, so there was no spot for the second look to check.
 - **Real people in the flood are still hard to spot.** In one photo from 33 m, the detector spots 11 to 15% of them. The second look raises that to 30 to 35%. This comes from 35 real people on the map, counted by an AI model, not by a person.
 - **The missing people are easier than real ones.** The detector spots 21% of the computer-made people in one photo from 33 m, against 11 to 15% of the real ones. When another AI model saw a real and a drawn person side by side, it picked out the drawn one 70% of the time.
 - **Real callers will be harder to read.** The test reports come from phrase lists. When another model wrote calls in its own words from pictures of the map, Claude named the right place for 67% of them.
 - **There are about five false alarms a flight.** Some of these may be residents nobody has marked on the map yet.
-- **The small model lost one mission to time-outs.** It stopped answering before take-off, so that drone flew with nobody reading. Without that mission, Claude still leads it by 35 points (14 to 58) in reaching people, but its lead in people found is too small to be sure of.
+- **The small model lost one mission to time-outs.** It stopped answering before take-off, so that drone flew with nobody reading. (Since then, the keyword rules take over when a model stops answering.) Without that mission, Claude still leads it by 35 points (14 to 58) in reaching people, but its lead in people found is too small to be sure of.
 - **Seven missions is a pilot.** Fifty are ready. The gaps between commanders above are large enough to show with seven, but their exact size is not known.
 
 The script and the printed result behind each of these numbers are in [`experiments/`](experiments/README.md), with the records they come from. Only the detector's boxes on the two photo datasets are left out.

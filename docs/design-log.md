@@ -21,6 +21,7 @@ built or measured, with the pass mark set beforehand, and judged by an independe
 | 15 | Naming a part of a place, and the second look. Both built |
 | 16, 17 | Whether the drawn people look real, and how often real people are spotted |
 | 18, 19 | The benchmark, its rules and the pilot |
+| 20 | Whether the agent should look at sightings again. Checked on the flights, not built |
 
 ## 12. How it has been checked, and what is still to do
 
@@ -1353,3 +1354,37 @@ was not among the rules set beforehand. Without 7004 Sonnet still leads Qwen in 
 58), but its lead in people found (+1.00 a mission, 0.00 to 2.00) no longer leaves out zero.
 
 The flights and the scorer are in [`experiments/benchmark`](../experiments/benchmark).
+
+## 20. Should the agent look at sightings again? (23 December, not built)
+
+**The idea**, from an independent review of section 19. In the pilot Sonnet reads as well as the perfect reader, so what is
+lost is lost after the photo. The judge is told nothing about who is missing. So when it says "person" or "cannot tell", the
+commander would get the cut-out, a wider crop and the clues, and answer "matches this person", "not one of the missing" or
+"look again". "Look again" would become one more visit for the planner to weigh.
+
+**The check, before any design.** It can only win people whom the detector gave a spot. So for everyone who was in a low
+photo and not found, the detector was run again on every low photo that shows them
+([lost.py](../experiments/benchmark/lost.py)). Over all 36 flights that is 14 cases, of 9 different people:
+
+| Best score in any low photo | Cases | What a further look at flagged spots could do |
+|---|---|---|
+| Under 0.20, mostly under 0.10 | 11 | Nothing: there is no spot |
+| 0.21, and the judge said "not a person" | 1 | Nothing: only "person" and "cannot tell" would be looked at again |
+| 0.77 to 0.87, taken for the person 2 m beside them | 2 | Nothing: they were seen, and counted as one with their companion |
+
+**So it would have added no finds.** What it could still do is say that a sighting is a resident. That would not take work off
+the rescue team, because every person seen goes to them on purpose: a resident on a roof may need help too. And the drawn
+people wear clothes from a fixed list, so a good result here would say little about real ones. It is not built. What would
+win finds is a detector that gives these people a score, or more photos of the places reports name.
+
+**Two people side by side.** Splitting boxes that are apart in one photo would have added one find to Sonnet's 11, and up to 23
+more reports in its 8 flights, mostly of residents. It is left as it is, and named as a limit.
+
+**What was changed instead.**
+
+- **The keyword rules take over when a model stops answering.** Before, the drone was left alone, as Qwen's was on 7004. They
+  start at once with the reports the model left unread. The flights of section 19 were flown without this.
+- **Lines that take something out of the search are checked against the key.** Of the places it called empty, Sonnet had 0 of 6
+  wrong and Qwen 14 of 19, with repeats counted (8 different lines). Three of the 8 took "we have picked them up" for "nobody is there", and one
+  called a place empty on a report that people were stuck there. Reports
+  taken back were right for both. So nothing more is built to catch a wrong "empty" from Claude.

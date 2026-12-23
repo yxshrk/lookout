@@ -79,6 +79,7 @@ function card(e) {
       return build("agent", "Agent", e.thought, e.seconds >= .1 ? `Answered in ${e.seconds.toFixed(1)} s` : "", list);
     }
     case "dropped": return build("agent", "Agent", "Started again", `Its thought was about old news: ${e.why}.`);
+    case "handed_over": return build("agent", "The keyword rules take over", "The model has stopped answering. From here, a place counts only if a report names it word for word.");
     case "no_answer": return build("agent", "Agent gave no answer", "The drone carries on with the targets it has.", e.why);
     case "sighting": return build("drone", `Sighting ${e.name}`, `In ${e.place}: ${who(e.likely)}.`);
     case "visit": return build("drone", `Visit ${e.name} ended`, `${e.place}: ${e.photos} photo${e.photos === 1 ? "" : "s"}, `

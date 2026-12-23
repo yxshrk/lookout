@@ -14,7 +14,7 @@ import numpy as np
 HERE = Path(__file__).parent
 MAIN = ("sonnet", "perfect", "rules", "qwen", "alone")
 PAIRS = [("sonnet", "qwen"), ("sonnet", "rules"), ("sonnet", "alone"), ("qwen", "rules"), ("qwen", "alone"), ("perfect", "sonnet")]
-GIVEN_UP = 6  # failed tries: three steps in a row, two tries each, after which the drone is left on its own (agent.py)
+GIVEN_UP = 6  # failed tries: three steps in a row, two tries each. On the code of these flights the drone was then on its own
 CLUES = ("clear", "late", "brief", "corrected", "hearsay", "clothes", "unknown")
 
 
@@ -61,6 +61,11 @@ def report(flights: list[dict]) -> str:
         people = [p for m in common for p in by[arm][m]["people"]]
         out.append(f"{arm:9}" + "".join(f"{sum(p['photographed'] for p in people if p['clue'] == c):>5} of {sum(p['clue'] == c for p in people):<2}"
                                         for c in CLUES).rstrip())
+    out += ["", "Lines that take something out of the search, against the mission's key (added after the flights)",
+            f"{'':9}{'a place called empty':>28}{'a report taken back':>28}"]
+    for arm in MAIN:
+        cleared, back = ([x[-1] for m in common for x in by[arm][m][kind]] for kind in ("cleared", "taken_back"))
+        out.append(f"{arm:9}{f'{len(cleared) - sum(cleared)} of {len(cleared)} wrong':>28}{f'{len(back) - sum(back)} of {len(back)} wrong':>28}")
     rng = np.random.default_rng(20261222)
     out += ["", "First commander minus second, a mission: mean and 90% range. Shown only if the range leaves out zero."]
     for title, value, scale, unit in (("share of mentioned people in a low photo", share, 100, "%"),
