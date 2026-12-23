@@ -11,24 +11,29 @@ pytest.importorskip("pydantic")
 from conftest import blank_scene  # noqa: E402
 
 from lookout import models  # noqa: E402
-from lookout.planners import Briefing, ClaudePlanner, OpenModelPlanner, PlannerFailed, RulePlanner, decision_for  # noqa: E402
+from lookout.casefile import form  # noqa: E402
+from lookout.planners import ClaudePlanner, OpenModelPlanner, PlannerFailed, RuleReader  # noqa: E402
+from lookout.step import PROMPT  # noqa: E402
 
 FILE = Path(__file__).parent.parent / "models.toml"
-GOOD = dict(thought="Look at the barn.", action="search", side="in", place="barn", query=None, drop=[],
-            clues=[dict(report=1, side="in", place="barn", effect="more likely", trust="high")])
+GOOD = dict(thought="Look at the barn.", retract=[], ground=[], cleared=[],
+            people=[dict(person="hiker", how_many=1, wears=["red"], status=None, source="1")],
+            targets=[dict(person="hiker", place="barn", strength="likely", source="1")])
+MESSAGE = """Time 12 s. 200 s of flight left.
 
+NEW
+Report 1, Farmer: "Someone in red is at the barn, not at the mill."
 
-def option(name):
-    return dict(name=name, expected=0.2, searched=0.0, surveyed=False, cover={"buildings": 0.6, "water": 0.4}, photos=4,
-                seconds=30.0, finds=0.1, per_minute=0.2, problem=None)
+EARLIER REPORTS
+0, brief: "Find them."
 
+PEOPLE
+others (2), missing. No targets.
 
-@pytest.fixture
-def briefing():
-    situation = dict(t=12.0, where="in barn", altitude_m=40.0, doing="searching", search_s=200.0, found=0, missing=2, sightings=[], landed=False,
-                     clues=[], next_best=["barn: 0.1 people in 30 s"], options=[option("barn"), option("mill")])
-    return Briefing("Find them.", [dict(name="barn", about="Red roof."), dict(name="mill", about="")], situation,
-                    ["Report 1, Farmer, at 0 s: Someone is at the barn."], ["Report 1, Farmer, at 0 s: Someone is at the barn."], [])
+PLACES
+barn: Red roof.
+mill:"""
+FORM = form(["barn", "mill"], ["0", "1"])
 
 
 @pytest.fixture
@@ -61,38 +66,40 @@ def server():
     http.server_close()
 
 
-def test_an_open_model_gets_the_same_prompt_and_only_real_place_names(server, briefing, monkeypatch):
+def test_an_open_model_gets_the_same_prompt_and_a_form_with_only_real_names(server, monkeypatch):
     url, answers, asked = server
     monkeypatch.setenv("TEST_KEY", "abc")
     answers.append((200, f"```json\n{json.dumps(GOOD)}\n```"))
-    decision = OpenModelPlanner("some-model", url, key_env="TEST_KEY", reasoning_effort="none").decide(briefing)
-    assert decision.place == "barn" and decision.clues[0].trust == "high"
+    answer = OpenModelPlanner("some-model", url, key_env="TEST_KEY", reasoning_effort="none").ask(PROMPT, MESSAGE, FORM)
+    assert answer.targets[0].place == "barn" and answer.people[0].wears == ["red"]
     path, headers, sent = asked[0]
     assert path == "/v1/chat/completions" and headers["Authorization"] == "Bearer abc" and sent["reasoning_effort"] == "none"
     schema = json.dumps(sent["response_format"]["json_schema"]["schema"])
-    assert '["barn", "mill"]' in schema and "Someone is at the barn" in sent["messages"][1]["content"]
+    assert '"north of barn"' in schema and '"castle"' not in schema and '"enum": ["0", "1"]' in schema
+    assert sent["messages"][0]["content"] == PROMPT and sent["messages"][1]["content"] == MESSAGE and sent["temperature"] == 0
 
 
-def test_a_wrong_answer_gets_one_second_chance(server, briefing):
+def test_a_wrong_answer_gets_one_second_chance(server):
     url, answers, asked = server
-    answers += [(200, json.dumps({**GOOD, "place": "castle"})), (200, json.dumps(GOOD))]
-    assert OpenModelPlanner("m", url).decide(briefing).place == "barn"
+    castle = {**GOOD, "targets": [{**GOOD["targets"][0], "place": "castle"}]}
+    answers += [(200, json.dumps(castle)), (200, json.dumps(GOOD))]
+    assert OpenModelPlanner("m", url).ask(PROMPT, MESSAGE, FORM).targets[0].place == "barn"
     assert "does not fit" in asked[1][2]["messages"][-1]["content"]
     answers += [(200, "I think the barn."), (200, "Really, the barn.")]
     with pytest.raises(PlannerFailed, match="does not fit"):
-        OpenModelPlanner("m", url).decide(briefing)
+        OpenModelPlanner("m", url).ask(PROMPT, MESSAGE, FORM)
 
 
-def test_a_server_that_fails_or_is_missing_is_a_planner_failure(server, briefing):
+def test_a_server_that_fails_or_is_missing_is_a_planner_failure(server):
     url, answers, _ = server
     answers.append((500, ""))
     with pytest.raises(PlannerFailed, match="500"):
-        OpenModelPlanner("m", url).decide(briefing)
+        OpenModelPlanner("m", url).ask(PROMPT, MESSAGE, FORM)
     with pytest.raises(PlannerFailed, match="could not answer"):
-        OpenModelPlanner("m", "http://127.0.0.1:9/v1", timeout_s=1).decide(briefing)
+        OpenModelPlanner("m", "http://127.0.0.1:9/v1", timeout_s=1).ask(PROMPT, MESSAGE, FORM)
 
 
-def test_claude_is_asked_for_the_same_format(briefing):
+def test_claude_is_asked_for_the_same_form():
     class Client:
         def __init__(self):
             self.beta = self.messages = self
@@ -103,8 +110,16 @@ def test_claude_is_asked_for_the_same_format(briefing):
             return type("Response", (), dict(stop_reason="end_turn", parsed_output=answer))()
     pytest.importorskip("anthropic")
     client = Client()
-    assert ClaudePlanner(client=client).decide(briefing).place == "barn"
-    assert client.sent["output_format"] is decision_for(("barn", "mill")) and "Find them." in client.sent["messages"][0]["content"]
+    assert ClaudePlanner(client=client).ask(PROMPT, MESSAGE, FORM).targets[0].place == "barn"
+    assert client.sent["output_format"] is FORM and client.sent["system"] == PROMPT and client.sent["messages"][0]["content"] == MESSAGE
+
+
+def test_the_fixed_rules_only_match_names_word_for_word():
+    answer = RuleReader().ask(PROMPT, MESSAGE, FORM)
+    assert [(t.person, t.place, t.strength, t.source) for t in answer.targets] == [("others", "barn", "possible", "1"), ("others", "mill", "possible", "1")]
+    assert answer.people == [] and answer.retract == []  # "not at the mill" is beyond it, and so is who the report is about
+    ground = form(["barn", "mill"], ["0", "1"], look_up=True)
+    assert RuleReader().ask(PROMPT, MESSAGE, ground).look_up is None
 
 
 def test_every_entry_in_the_file_can_be_built():
@@ -114,24 +129,21 @@ def test_every_entry_in_the_file_can_be_built():
     for entry in choices["commander"].values():
         planner = models.commander(entry)
         assert planner is None or planner.name
-    assert isinstance(models.commander(choices["commander"]["rules"]), RulePlanner)
+    assert isinstance(models.commander(choices["commander"]["rules"]), RuleReader)
     assert models.high(choices["high"]["none"]) is None and models.high(choices["high"]["colour"]).analyse(scene.image, 0.1).ndim == 2
     assert models.low(choices["low"]["simulated"], scene).detect
+    assert models.judge(choices["judge"]["none"]) is None
+    sonnet = models.judge(choices["judge"]["claude-sonnet"])
+    assert sonnet.floor == 0.20 and sonnet.others_in == 2 and sonnet.sight.chance(0.036) > 0.3
 
 
 def test_mistakes_in_the_file_are_explained(tmp_path):
     for text, message in (("[commander.a]\nlabel='x'\nprovider='rules'\n", "at least one entry"),
                           ("[commander.a]\nlabel='x'\nprovider='magic'\n[high.a]\nlabel='x'\nprovider='none'\n"
-                           "[low.a]\nlabel='x'\nprovider='simulated'\n", "commander.a needs")):
+                           "[low.a]\nlabel='x'\nprovider='simulated'\n[judge.a]\nlabel='x'\nprovider='none'\n", "commander.a needs")):
         (tmp_path / "models.toml").write_text(text)
         with pytest.raises(ValueError, match=message):
             models.read(tmp_path / "models.toml")
-
-
-def test_ground_beside_a_place_is_not_itself_offered_as_a_place(briefing):
-    briefing.situation["options"].append(option("north of mill"))
-    schema = json.dumps(briefing.answer_type.model_json_schema())
-    assert '["barn", "mill"]' in schema and "north of mill" not in schema
 
 
 def test_claude_needs_a_key_or_a_sign_in(monkeypatch, tmp_path):

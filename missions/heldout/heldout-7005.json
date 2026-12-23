@@ -1,0 +1,137 @@
+{
+ "title": "Canoas, held out: 7005",
+ "map": "canoas",
+ "seed": 7005,
+ "missing": 3,
+ "brief": "The dyke failed and the neighbourhood is under water. Three people are missing. A delivery driver is missing. We know nothing about the other 2. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "driver",
+    "how_many": 1,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Relative",
+   "text": "The driver is at the U-shaped building, a neighbour told us.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "driver",
+      "place": "U-shaped building",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 163,
+   "source": "Police",
+   "text": "We searched in the southern fan streets an hour ago and found nobody.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "southern fan streets"
+    ]
+   }
+  },
+  {
+   "t": 245,
+   "source": "Volunteer",
+   "text": "Correction about the driver: the neighbour mixed up the buildings. They are in the apartment blocks, not there.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "driver",
+      "place": "apartment blocks",
+      "strength": "likely"
+     }
+    ],
+    "retract": [
+     1
+    ],
+    "cleared": []
+   }
+  },
+  {
+   "t": 252,
+   "source": "Civil defence",
+   "text": "We have picked up some other elderly people at the U-shaped building. They are safe with us.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 327,
+   "source": "Hospital",
+   "text": "An old couple are stuck at the arched hall.",
+   "key": {
+    "people": [
+     {
+      "person": "couple",
+      "how_many": 2,
+      "wears": [],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "couple",
+      "place": "arched hall",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 325.9,
+   "y": 881.9,
+   "pose": "standing",
+   "wearing": "black",
+   "about": "driver at apartment blocks (corrected)",
+   "group": "driver",
+   "mentioned": true
+  },
+  {
+   "x": 1861.9,
+   "y": 479.5,
+   "pose": "sitting",
+   "wearing": "white",
+   "about": "couple at arched hall (late)",
+   "group": "couple",
+   "mentioned": true
+  },
+  {
+   "x": 1862.5,
+   "y": 476.3,
+   "pose": "lying",
+   "wearing": "brown",
+   "about": "couple at arched hall (late)",
+   "group": "couple",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

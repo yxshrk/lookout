@@ -1,0 +1,157 @@
+{
+ "title": "Canoas, held out: 7014",
+ "map": "canoas",
+ "seed": 7014,
+ "missing": 6,
+ "brief": "The dyke failed and the neighbourhood is under water. Six people are missing. A nurse from the clinic is missing. The night guard was last seen on the blue roof. We know nothing about the other 4. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "nurse",
+    "how_many": 1,
+    "wears": [],
+    "status": null
+   },
+   {
+    "person": "guard",
+    "how_many": 1,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [
+   {
+    "person": "guard",
+    "place": "blue roof",
+    "strength": "likely"
+   }
+  ],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Volunteer",
+   "text": "We have just picked up the guard. They are safe with us.",
+   "rescue": true,
+   "key": {
+    "people": [
+     {
+      "person": "guard",
+      "how_many": null,
+      "wears": [],
+      "status": "safe"
+     }
+    ],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 174,
+   "source": "Neighbour",
+   "text": "We can see an old couple waving on the largest building, the one covered in solar panels, wearing red and yellow.",
+   "key": {
+    "people": [
+     {
+      "person": "couple",
+      "how_many": 2,
+      "wears": [
+       "red",
+       "yellow"
+      ],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "couple",
+      "place": "white building",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 235,
+   "source": "Police",
+   "text": "Most people who stayed behind climbed onto roofs or the embankment.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 369,
+   "source": "Radio operator",
+   "text": "The nurse is stuck at the long low building around the flooded yard.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "nurse",
+      "place": "U-shaped building",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 406.5,
+   "y": 1044.9,
+   "pose": "lying",
+   "wearing": "yellow",
+   "about": "couple at white building (clear)",
+   "group": "couple",
+   "mentioned": true
+  },
+  {
+   "x": 404.8,
+   "y": 1046.5,
+   "pose": "sitting",
+   "wearing": "red",
+   "about": "couple at white building (clear)",
+   "group": "couple",
+   "mentioned": true
+  },
+  {
+   "x": 1376.6,
+   "y": 405.6,
+   "pose": "sitting",
+   "wearing": "black",
+   "about": "brothers at fan streets (unknown)",
+   "group": "brothers",
+   "mentioned": false
+  },
+  {
+   "x": 1375.8,
+   "y": 403.0,
+   "pose": "sitting",
+   "wearing": "yellow",
+   "about": "brothers at fan streets (unknown)",
+   "group": "brothers",
+   "mentioned": false
+  },
+  {
+   "x": 481.3,
+   "y": 933.7,
+   "pose": "standing",
+   "wearing": "red",
+   "about": "nurse at U-shaped building (late)",
+   "group": "nurse",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

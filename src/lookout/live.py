@@ -15,6 +15,7 @@ import base64
 import io
 import json
 import logging
+import math
 import time
 from pathlib import Path
 
@@ -32,6 +33,7 @@ from .agent import fly_mission
 from .bigmap import TiledGround
 from .drone_server import MissionControl
 from .onboard import Onboard
+from .planners import KeyReader
 from .scenarios import Scenario, available, load
 from .scoring import score_reports
 from .scout import CLASSES
@@ -58,10 +60,13 @@ class Flight:
         scene = scenario.scene
         self.drone = Drone(scene, scenario.spec, scenario.camera, scenario.home, scenario.no_fly)
         self.onboard = Onboard(self.drone, models.low(chosen["low"], scene, scenario.seed), scenario.rules, self.emit,
-                               models.high(chosen["high"]), missing=scenario.missing)
-        self.control = MissionControl(self.onboard, scenario.intel(), rate)
+                               models.high(chosen["high"]), missing=scenario.missing, judge=models.judge(chosen["judge"]))
+        self.onboard.case.confirms = scenario.rescues.__contains__  # the ground team knows whom it has rescued
         self.planner = models.commander(chosen["commander"])
-        self.emit("start", title=scenario.title, brief=scenario.brief, area=[scene.width_m, scene.height_m],
+        if isinstance(self.planner, KeyReader):  # the perfect reader reads this mission's own key
+            self.planner.key = scenario.key or {}
+        self.control = MissionControl(self.onboard, scenario.intel(), rate, answer_s=getattr(self.planner, "answer_s", None))
+        self.emit("start", code=code_version(), title=scenario.title, brief=scenario.brief, area=[scene.width_m, scene.height_m],
                   home=scenario.home, battery=scenario.spec.battery_s, reserve=self.drone.spec.reserve_s,
                   models={role: chosen[role]["label"] for role in models.ROLES}, no_fly=scenario.no_fly,
                   satellite=scenario.satellite_date if scenario.satellite is not None else None, credit=scenario.credit,
@@ -78,6 +83,11 @@ class Flight:
             self.photos[f"{frame.index:03d}.jpg"] = jpeg(frame.image, 78)
             if data["why"] == "wide":
                 self.photos[f"{frame.index:03d}-cover.png"] = painted(self.onboard.covers[frame.index])
+        if kind == "decision":  # what the search rests on after this answer, for the map
+            box = self.onboard.choose.box
+            data["search"] = [{"person": t.person, "place": t.place, "strength": t.strength, "box": box(t.place),
+                               **({"part": t.part, "part_box": self.onboard.part_box(t.place, t.part)} if t.part else {})}
+                              for t in self.onboard.case.targets]
         self.events.append({"kind": kind, "t": round(self.drone.t, 2), **rounded(data)})
         self._more.set()
         self._more = asyncio.Event()
@@ -97,20 +107,30 @@ class Flight:
             await fly_mission(self.control, self.planner, self.emit)
         except Exception:
             log.exception("the mission went wrong")
-        self.debrief()
+        try:
+            self.debrief()
+        except Exception:  # the flight is over either way: nobody should be left waiting for it
+            log.exception("the debrief went wrong")
         self.over = True
         self._more.set()
 
     def debrief(self) -> None:
         """Only now, with the flight over, is the truth shown."""
         people, reports, leads = self.scenario.scene.persons, self.onboard.reports(), self.onboard.reported()
+        low = [f for i, f in self.onboard.photos.items() if i not in self.onboard.covers]  # wide photos are not for people
         score = score_reports(reports, people, bystanders=self.scenario.bystanders)
         found = {person: reports[report].t for report, person in score.matches}
         right = {report for report, _ in score.matches} | set(score.bystanders)
         self.emit("debrief", found=score.found, total=score.total, false_alarms=score.false_alarms,
                   bystanders=len(score.bystanders),
                   wrong=[lead.id for i, lead in enumerate(leads) if i not in right], photos=len(self.onboard.photos), distance=self.drone.distance_m,
-                  people=[{"x": p.x, "y": p.y, "found": i in found, "at": found.get(i)} for i, p in enumerate(people)])
+                  people=[{"x": p.x, "y": p.y, "found": i in found, "at": found.get(i), "photographed": any(f.contains(p.x, p.y) for f in low),
+                           "nearest_m": round(min((math.dist((r.x, r.y), (p.x, p.y)) for r in reports), default=math.inf), 1),
+                           "mentioned": i >= len(self.scenario.mentioned) or self.scenario.mentioned[i]}
+                          for i, p in enumerate(people)],
+                  reports=len(reports), safe_calls=[[c[0], c[1], c[2]] for c in self.onboard.case.safe_calls],
+                  answered_by={"commander": getattr(self.planner, "answered_by", []),
+                               "judge": getattr(self.onboard.judge, "answered_by", [])})
 
     async def stream(self):
         sent = 0
@@ -132,6 +152,25 @@ class Flight:
         (folder / "events.json").write_text(json.dumps(self.events))
         for name, data in self.photos.items():
             (folder / name).write_bytes(data)
+
+
+def code_version() -> dict:
+    """What this flight ran on: the commit, whether tracked files had changed since, and a fingerprint of the code and
+    models.toml as they are, so two flights can be shown to have run the same."""
+    import hashlib
+    import subprocess
+
+    root = Path(__file__).resolve().parents[2]
+    files = sorted(Path(__file__).parent.glob("*.py")) + [root / "models.toml"]
+    digest = hashlib.sha256(b"".join(f.read_bytes() for f in files if f.exists())).hexdigest()[:16]
+
+    def git(*args: str) -> str:
+        try:
+            return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, timeout=5).stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            return ""
+    return {"commit": git("rev-parse", "--short", "HEAD"), "changed": bool(git("status", "--porcelain", "--untracked-files=no")),
+            "code": digest}
 
 
 def rounded(value):
@@ -197,7 +236,7 @@ class Station:
         offered = models.read()
         if wanted is None or wanted.get("mission") not in available() or wanted.get("rate") not in RATES \
                 or any(wanted.get(role) not in offered[role] for role in models.ROLES):
-            return JSONResponse({"error": "choose a mission, the three models and a speed"}, 400)
+            return JSONResponse({"error": "choose a mission, the four models and a speed"}, 400)
         chosen = {role: offered[role][wanted[role]] for role in models.ROLES}
         for entry in chosen.values():
             if why := await asyncio.to_thread(models.problem, entry):

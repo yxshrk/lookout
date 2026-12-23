@@ -18,6 +18,7 @@ Scenes come from three places:
 
 from __future__ import annotations
 
+import io
 import math
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -224,12 +225,15 @@ def _ellipse(draw: ImageDraw.ImageDraw, x: float, y: float, length: float, width
 
 
 def _person(image: Image.Image | np.ndarray | TiledGround, rng: np.random.Generator, x: float, y: float, gsd: float,
-            pose: str | None = None, wearing: str | None = None, height: float | None = None, light: Light = Light()) -> Target:
-    """Put a person on the ground with their middle at (x, y) metres."""
+            pose: str | None = None, wearing: str | tuple | None = None, height: float | None = None, water: float = 0.0,
+            light: Light = Light(), origin: tuple[int, int] = (0, 0)) -> Target:
+    """Put a person on the ground with their middle at (x, y) metres, perhaps standing in `water` metres of water.
+    `wearing` is a colour's name or its red, green and blue. `origin` is the pixel of the whole map, as row and column,
+    that `image` starts at, when it is only a piece of it."""
     pose = pose or POSES[int(rng.integers(len(POSES)))]
-    wearing = wearing or list(WEARING)[int(rng.integers(len(WEARING)))]
+    wearing = wearing if wearing is not None else list(WEARING)[int(rng.integers(len(WEARING)))]
     column, row = math.floor(x / gsd), math.floor(y / gsd)
-    body = figure(rng, gsd, pose, wearing, light, height or ADULT_M, offset=(x / gsd - column, y / gsd - row))
+    body = figure(rng, gsd, pose, wearing, light, height or ADULT_M, offset=(x / gsd - column, y / gsd - row), water=water)
     wide, high = image.size if isinstance(image, Image.Image) else (image.shape[1], image.shape[0])
     left, top = column + body.left, row + body.top  # the part of the figure past the map's edge is left out
     x0, x1 = max(0, left), min(wide, left + body.cover.shape[1])
@@ -239,7 +243,21 @@ def _person(image: Image.Image | np.ndarray | TiledGround, rng: np.random.Genera
         image.paste(Image.fromarray(body.over(ground, y0 - top, x0 - left)), (x0, y0))
     else:
         image[y0:y1, x0:x1] = body.over(image[y0:y1, x0:x1], y0 - top, x0 - left)
+        if light.jpeg:
+            _resave(image, y0, y1, x0, x1, light.jpeg, origin)
     return Target(x, y, body.w, body.h)
+
+
+def _resave(image: np.ndarray | TiledGround, y0: int, y1: int, x0: int, x1: int, quality: int, origin: tuple[int, int]) -> None:
+    """Save the painted part of a map again the way the map was saved, as JPEG on the map's own blocks of 16 pixels,
+    with colour at half the detail. Otherwise a pasted person is the only thing in the photo without its marks."""
+    oy, ox = origin
+    high, wide = image.shape[:2]
+    a, c = max(0, (y0 + oy) // 16 * 16 - oy), max(0, (x0 + ox) // 16 * 16 - ox)
+    b, d = min(high, -(-(y1 + oy) // 16) * 16 - oy), min(wide, -(-(x1 + ox) // 16) * 16 - ox)
+    saved = io.BytesIO()
+    Image.fromarray(np.ascontiguousarray(np.asarray(image[a:b, c:d]))).save(saved, "JPEG", quality=quality, subsampling=2)
+    image[a:b, c:d] = np.asarray(Image.open(saved).convert("RGB"))
 
 
 def _decoy(draw: ImageDraw.ImageDraw, rng: np.random.Generator, x: float, y: float, gsd: float) -> Target:
@@ -349,8 +367,8 @@ def place_people(background: Scene, seed: int, persons: tuple[int, int] = (1, 4)
 
 def place_people_at(background: Scene, people: list[tuple], decoys: int, seed: int,
                     margin_m: float = 5.0, light: Light = Light()) -> Scene:
-    """Put people at chosen spots, as (x, y, pose, colour worn) and perhaps
-    their height in metres, and decoys at random ones, away from the people."""
+    """Put people at chosen spots, as (x, y, pose, colour worn) and perhaps their height and how deep in water they
+    stand, in metres, and decoys at random ones, away from the people."""
     rng = np.random.default_rng(seed)
     gsd = background.gsd
     open_cells, cell_m = _open_ground(background, margin_m)

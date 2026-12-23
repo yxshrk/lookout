@@ -15,6 +15,7 @@
     <label>Commander <select id="commander"></select></label>
     <label>High-altitude model <select id="high"></select></label>
     <label>Low-altitude model <select id="low"></select></label>
+    <label>Second look <select id="judge"></select></label>
     <label>Speed <select id="rate"></select></label>
     <button id="launch" class="primary">Launch</button>
     <button id="recall" type="button" hidden>Call back</button>
@@ -26,7 +27,7 @@
     <h2>Search area <span id="doing" aria-live="polite"></span></h2>
     <canvas id="map" role="img" aria-label="Map of the search area with the drone, its path and what it has found"></canvas>
     <ul id="legend">
-      <li class="order">agent's order</li><li class="own">drone's own choice</li><li class="found">person found</li>
+      <li class="order">agent's target</li><li class="own">drone's choice</li><li class="found">person seen</li>
       <li class="unsure">not settled</li><li class="missed">missed</li>
     </ul>
     <div id="layers">
@@ -37,7 +38,7 @@
     <div id="gauges">
       <div><b id="clock">0:00</b><span>flight time</span></div>
       <div><b id="altitude">0 m</b><span>altitude</span></div>
-      <div><b id="count">0</b><span id="people">people found</span></div>
+      <div><b id="count">0</b><span id="people">people seen</span></div>
       <div class="battery">
         <div id="bar" role="img" aria-label="Battery"><i id="left"></i><i id="kept"></i></div>
         <span id="battery">battery</span>

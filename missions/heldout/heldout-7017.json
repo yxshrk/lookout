@@ -1,0 +1,200 @@
+{
+ "title": "Canoas, held out: 7017",
+ "map": "canoas",
+ "seed": 7017,
+ "missing": 7,
+ "brief": "The dyke failed and the neighbourhood is under water. Seven people are missing. A mother and her son were last seen by the round garden. A delivery driver stayed behind at the long low building around the flooded yard. Two friends are missing. An old couple are missing. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "driver",
+    "how_many": 1,
+    "wears": [],
+    "status": null
+   },
+   {
+    "person": "friends",
+    "how_many": 2,
+    "wears": [],
+    "status": null
+   },
+   {
+    "person": "couple",
+    "how_many": 2,
+    "wears": [],
+    "status": null
+   },
+   {
+    "person": "mother and son",
+    "how_many": 2,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [
+   {
+    "person": "driver",
+    "place": "U-shaped building",
+    "strength": "likely"
+   },
+   {
+    "person": "mother and son",
+    "place": "round garden",
+    "strength": "likely"
+   }
+  ],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Hospital",
+   "text": "A neighbour thinks the two friends may have gone by the fenced sports pitches on the east side.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "friends",
+      "place": "park with football pitches",
+      "strength": "possible"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 48,
+   "source": "Fire service",
+   "text": "We can see the old couple waving at the far end of the embankment, away from the base, wearing brown and green.",
+   "key": {
+    "people": [
+     {
+      "person": "couple",
+      "how_many": 2,
+      "wears": [
+       "brown",
+       "green"
+      ],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "couple",
+      "place": "dyke road, western part",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 84,
+   "source": "Relative",
+   "text": "We have picked up some other elderly people on the middle part of the dyke road. They are safe with us.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 208,
+   "source": "Caller",
+   "text": "Our boats went through in the fan streets this morning. Nobody is left there.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "fan streets"
+    ]
+   }
+  },
+  {
+   "t": 286,
+   "source": "Bus driver",
+   "text": "We have just picked up the mother and her son. All of them are safe with us.",
+   "rescue": true,
+   "key": {
+    "people": [
+     {
+      "person": "mother and son",
+      "how_many": null,
+      "wears": [],
+      "status": "safe"
+     }
+    ],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 300,
+   "source": "Police",
+   "text": "Our boats went through in the apartment blocks this morning. Nobody is left there.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "apartment blocks"
+    ]
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 500.0,
+   "y": 899.4,
+   "pose": "sitting",
+   "wearing": "white",
+   "about": "driver at U-shaped building (brief)",
+   "group": "driver",
+   "mentioned": true
+  },
+  {
+   "x": 1755.9,
+   "y": 643.6,
+   "pose": "sitting",
+   "wearing": "brown",
+   "about": "friends at park with football pitches (hearsay)",
+   "group": "friends",
+   "mentioned": true
+  },
+  {
+   "x": 1761.3,
+   "y": 643.1,
+   "pose": "lying",
+   "wearing": "orange",
+   "about": "friends at park with football pitches (hearsay)",
+   "group": "friends",
+   "mentioned": true
+  },
+  {
+   "x": 147.9,
+   "y": 52.7,
+   "pose": "lying",
+   "wearing": "green",
+   "about": "couple at dyke road, western part (clear)",
+   "group": "couple",
+   "mentioned": true
+  },
+  {
+   "x": 144.4,
+   "y": 55.7,
+   "pose": "standing",
+   "wearing": "brown",
+   "about": "couple at dyke road, western part (clear)",
+   "group": "couple",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

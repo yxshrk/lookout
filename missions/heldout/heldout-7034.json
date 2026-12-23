@@ -1,0 +1,191 @@
+{
+ "title": "Canoas, held out: 7034",
+ "map": "canoas",
+ "seed": 7034,
+ "missing": 6,
+ "brief": "The dyke failed and the neighbourhood is under water. Six people are missing. Two friends are missing. We know nothing about the other 4. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "friends",
+    "how_many": 2,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Church helper",
+   "text": "The two friends are among the houses on the slanting streets south of the traffic island, a neighbour told us.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "friends",
+      "place": "southern fan streets",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 100,
+   "source": "Caller",
+   "text": "A message came through from an elderly neighbour: still halfway along the embankment.",
+   "key": {
+    "people": [
+     {
+      "person": "neighbour",
+      "how_many": 1,
+      "wears": [],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "neighbour",
+      "place": "dyke road, middle part",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 155,
+   "source": "Volunteer",
+   "text": "Most people who stayed behind climbed onto roofs or the embankment.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 241,
+   "source": "Bus driver",
+   "text": "Our boats went through on the big red metal roof north of the shops this morning. Nobody is left there.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "rusty roof"
+    ]
+   }
+  },
+  {
+   "t": 273,
+   "source": "Neighbour",
+   "text": "Correction about the two friends: the neighbour mixed up the buildings. They are on the white building, not there.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "friends",
+      "place": "white building",
+      "strength": "likely"
+     }
+    ],
+    "retract": [
+     1
+    ],
+    "cleared": []
+   }
+  },
+  {
+   "t": 345,
+   "source": "Relative",
+   "text": "A mother and her son are stuck by the round garden, wearing black and white.",
+   "key": {
+    "people": [
+     {
+      "person": "mother and son",
+      "how_many": 2,
+      "wears": [
+       "black",
+       "white"
+      ],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "mother and son",
+      "place": "round garden",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 726.6,
+   "y": 88.2,
+   "pose": "sitting",
+   "wearing": "blue",
+   "about": "neighbour at dyke road, middle part (clear)",
+   "group": "neighbour",
+   "mentioned": true
+  },
+  {
+   "x": 1360.3,
+   "y": 636.8,
+   "pose": "lying",
+   "wearing": "black",
+   "about": "mother and son at round garden (late)",
+   "group": "mother and son",
+   "mentioned": true
+  },
+  {
+   "x": 1362.3,
+   "y": 633.6,
+   "pose": "lying",
+   "wearing": "white",
+   "about": "mother and son at round garden (late)",
+   "group": "mother and son",
+   "mentioned": true
+  },
+  {
+   "x": 540.7,
+   "y": 648.5,
+   "pose": "lying",
+   "wearing": "orange",
+   "about": "nurse at main avenue (unknown)",
+   "group": "nurse",
+   "mentioned": false
+  },
+  {
+   "x": 368.8,
+   "y": 1038.6,
+   "pose": "standing",
+   "wearing": "green",
+   "about": "friends at white building (corrected)",
+   "group": "friends",
+   "mentioned": true
+  },
+  {
+   "x": 367.8,
+   "y": 1041.5,
+   "pose": "sitting",
+   "wearing": "black",
+   "about": "friends at white building (corrected)",
+   "group": "friends",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

@@ -1,0 +1,198 @@
+{
+ "title": "Canoas, held out: 7050",
+ "map": "canoas",
+ "seed": 7050,
+ "missing": 7,
+ "brief": "The dyke failed and the neighbourhood is under water. Seven people are missing. The owner of a shop was last seen on the white building. A family of three stayed behind on the raised dirt road, about halfway along. We know nothing about the other 3. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "family",
+    "how_many": 3,
+    "wears": [],
+    "status": null
+   },
+   {
+    "person": "shop owner",
+    "how_many": 1,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [
+   {
+    "person": "family",
+    "place": "dyke road, middle part",
+    "strength": "likely"
+   },
+   {
+    "person": "shop owner",
+    "place": "white building",
+    "strength": "likely"
+   }
+  ],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Hospital",
+   "text": "We searched at the long low building around the flooded yard an hour ago and found nobody.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "U-shaped building"
+    ]
+   }
+  },
+  {
+   "t": 74,
+   "source": "Bus driver",
+   "text": "We have just picked up the shop owner. They are safe with us.",
+   "rescue": true,
+   "key": {
+    "people": [
+     {
+      "person": "shop owner",
+      "how_many": null,
+      "wears": [],
+      "status": "safe"
+     }
+    ],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 83,
+   "source": "Caller",
+   "text": "A mother and her son are in the apartment blocks.",
+   "key": {
+    "people": [
+     {
+      "person": "mother and son",
+      "how_many": 2,
+      "wears": [],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "mother and son",
+      "place": "apartment blocks",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 179,
+   "source": "Volunteer",
+   "text": "A relative called back about the mother and her son: they are wearing green and white.",
+   "key": {
+    "people": [
+     {
+      "person": "mother and son",
+      "how_many": 2,
+      "wears": [
+       "green",
+       "white"
+      ],
+      "status": null
+     }
+    ],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 331,
+   "source": "Church helper",
+   "text": "A nurse from the clinic is stuck on the rusty roof.",
+   "key": {
+    "people": [
+     {
+      "person": "nurse",
+      "how_many": 1,
+      "wears": [],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "nurse",
+      "place": "rusty roof",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 667.8,
+   "y": 81.5,
+   "pose": "standing",
+   "wearing": "brown",
+   "about": "family at dyke road, middle part (brief)",
+   "group": "family",
+   "mentioned": true
+  },
+  {
+   "x": 666.8,
+   "y": 84.1,
+   "pose": "lying",
+   "wearing": "black",
+   "about": "family at dyke road, middle part (brief)",
+   "group": "family",
+   "mentioned": true
+  },
+  {
+   "x": 665.5,
+   "y": 82.4,
+   "pose": "standing",
+   "wearing": "yellow",
+   "about": "family at dyke road, middle part (brief)",
+   "group": "family",
+   "mentioned": true
+  },
+  {
+   "x": 371.2,
+   "y": 972.5,
+   "pose": "standing",
+   "wearing": "white",
+   "about": "mother and son at apartment blocks (clothes)",
+   "group": "mother and son",
+   "mentioned": true
+  },
+  {
+   "x": 376.0,
+   "y": 971.6,
+   "pose": "sitting",
+   "wearing": "green",
+   "about": "mother and son at apartment blocks (clothes)",
+   "group": "mother and son",
+   "mentioned": true
+  },
+  {
+   "x": 655.2,
+   "y": 473.5,
+   "pose": "sitting",
+   "wearing": "black",
+   "about": "nurse at rusty roof (late)",
+   "group": "nurse",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

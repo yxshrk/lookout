@@ -1,0 +1,100 @@
+{
+ "title": "Canoas, held out: 7019",
+ "map": "canoas",
+ "seed": 7019,
+ "missing": 3,
+ "brief": "The dyke failed and the neighbourhood is under water. Three people are missing. A mother and her son are missing. We know nothing about the other 1. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "mother and son",
+    "how_many": 2,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Boat crew",
+   "text": "The mother and her son are on the curved roof of the big hall in the east, a neighbour told us.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "mother and son",
+      "place": "arched hall",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 240,
+   "source": "Church helper",
+   "text": "We have picked up some other children in the southern fan streets. They are safe with us.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 245,
+   "source": "Hospital",
+   "text": "Correction about the mother and her son: the neighbour mixed up the buildings. They are by the round garden, not there.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "mother and son",
+      "place": "round garden",
+      "strength": "likely"
+     }
+    ],
+    "retract": [
+     1
+    ],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 550.4,
+   "y": 894.0,
+   "pose": "standing",
+   "wearing": "orange",
+   "about": "driver at U-shaped building (unknown)",
+   "group": "driver",
+   "mentioned": false
+  },
+  {
+   "x": 1335.9,
+   "y": 645.7,
+   "pose": "sitting",
+   "wearing": "brown",
+   "about": "mother and son at round garden (corrected)",
+   "group": "mother and son",
+   "mentioned": true
+  },
+  {
+   "x": 1339.3,
+   "y": 648.0,
+   "pose": "lying",
+   "wearing": "red",
+   "about": "mother and son at round garden (corrected)",
+   "group": "mother and son",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

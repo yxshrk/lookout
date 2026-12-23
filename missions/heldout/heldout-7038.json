@@ -1,0 +1,145 @@
+{
+ "title": "Canoas, held out: 7038",
+ "map": "canoas",
+ "seed": 7038,
+ "missing": 4,
+ "brief": "The dyke failed and the neighbourhood is under water. Four people are missing. The night guard stayed behind on the big red metal roof north of the shops. We know nothing about the other 3. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "guard",
+    "how_many": 1,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [
+   {
+    "person": "guard",
+    "place": "rusty roof",
+    "strength": "likely"
+   }
+  ],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Bus driver",
+   "text": "Most people who stayed behind climbed onto roofs or the embankment.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 175,
+   "source": "Civil defence",
+   "text": "Our boats went through by the round garden this morning. Nobody is left there.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "round garden"
+    ]
+   }
+  },
+  {
+   "t": 256,
+   "source": "Church helper",
+   "text": "A message came through from two workers: still on the white building, wearing blue and yellow.",
+   "key": {
+    "people": [
+     {
+      "person": "workers",
+      "how_many": 2,
+      "wears": [
+       "blue",
+       "yellow"
+      ],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "workers",
+      "place": "white building",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 343,
+   "source": "Neighbour",
+   "text": "We can see a teacher waving in the streets south of the oval island, wearing yellow.",
+   "key": {
+    "people": [
+     {
+      "person": "teacher",
+      "how_many": 1,
+      "wears": [
+       "yellow"
+      ],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "teacher",
+      "place": "southern fan streets",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 623.2,
+   "y": 453.6,
+   "pose": "lying",
+   "wearing": "brown",
+   "about": "guard at rusty roof (brief)",
+   "group": "guard",
+   "mentioned": true
+  },
+  {
+   "x": 1583.6,
+   "y": 944.7,
+   "pose": "lying",
+   "wearing": "yellow",
+   "about": "teacher at southern fan streets (late)",
+   "group": "teacher",
+   "mentioned": true
+  },
+  {
+   "x": 405.8,
+   "y": 1043.6,
+   "pose": "standing",
+   "wearing": "yellow",
+   "about": "workers at white building (late)",
+   "group": "workers",
+   "mentioned": true
+  },
+  {
+   "x": 404.7,
+   "y": 1038.9,
+   "pose": "lying",
+   "wearing": "blue",
+   "about": "workers at white building (late)",
+   "group": "workers",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

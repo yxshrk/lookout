@@ -1,0 +1,120 @@
+{
+ "title": "Canoas, held out: 7044",
+ "map": "canoas",
+ "seed": 7044,
+ "missing": 3,
+ "brief": "The dyke failed and the neighbourhood is under water. Three people are missing. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [],
+  "targets": [],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Boat crew",
+   "text": "A message came through from an elderly neighbour: still in the streets south of the oval island, wearing green.",
+   "key": {
+    "people": [
+     {
+      "person": "neighbour",
+      "how_many": 1,
+      "wears": [
+       "green"
+      ],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "neighbour",
+      "place": "southern fan streets",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 233,
+   "source": "Police",
+   "text": "Our boats went through in the fan streets this morning. Nobody is left there.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "fan streets"
+    ]
+   }
+  },
+  {
+   "t": 356,
+   "source": "Bus driver",
+   "text": "We have picked up some other elderly people on the white building. They are safe with us.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 399,
+   "source": "Church helper",
+   "text": "The owner of a shop is stuck on the blue roof.",
+   "key": {
+    "people": [
+     {
+      "person": "shop owner",
+      "how_many": 1,
+      "wears": [],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "shop owner",
+      "place": "blue roof",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 210.7,
+   "y": 1137.0,
+   "pose": "sitting",
+   "wearing": "yellow",
+   "about": "shop owner at blue roof (late)",
+   "group": "shop owner",
+   "mentioned": true
+  },
+  {
+   "x": 1427.2,
+   "y": 920.2,
+   "pose": "lying",
+   "wearing": "green",
+   "about": "neighbour at southern fan streets (clear)",
+   "group": "neighbour",
+   "mentioned": true
+  },
+  {
+   "x": 679.4,
+   "y": 484.7,
+   "pose": "sitting",
+   "wearing": "black",
+   "about": "mechanic at rusty roof (unknown)",
+   "group": "mechanic",
+   "mentioned": false
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

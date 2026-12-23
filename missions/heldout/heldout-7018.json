@@ -1,0 +1,150 @@
+{
+ "title": "Canoas, held out: 7018",
+ "map": "canoas",
+ "seed": 7018,
+ "missing": 5,
+ "brief": "The dyke failed and the neighbourhood is under water. Five people are missing. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [],
+  "targets": [],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Relative",
+   "text": "We have picked up some other children among the houses on the slanting streets south of the traffic island. They are safe with us.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 355,
+   "source": "Neighbour",
+   "text": "The owner of a shop is stuck on the blue roof.",
+   "key": {
+    "people": [
+     {
+      "person": "shop owner",
+      "how_many": 1,
+      "wears": [],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "shop owner",
+      "place": "blue roof",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 396,
+   "source": "Fire service",
+   "text": "A message came through from a mother and her son: still on the largest building, the one covered in solar panels, wearing brown and orange.",
+   "key": {
+    "people": [
+     {
+      "person": "mother and son",
+      "how_many": 2,
+      "wears": [
+       "brown",
+       "orange"
+      ],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "mother and son",
+      "place": "white building",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 403,
+   "source": "Civil defence",
+   "text": "Two friends are stuck among the small houses north of the big traffic island.",
+   "key": {
+    "people": [
+     {
+      "person": "friends",
+      "how_many": 2,
+      "wears": [],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "friends",
+      "place": "fan streets",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 1571.2,
+   "y": 250.2,
+   "pose": "standing",
+   "wearing": "white",
+   "about": "friends at fan streets (late)",
+   "group": "friends",
+   "mentioned": true
+  },
+  {
+   "x": 1570.7,
+   "y": 251.9,
+   "pose": "sitting",
+   "wearing": "green",
+   "about": "friends at fan streets (late)",
+   "group": "friends",
+   "mentioned": true
+  },
+  {
+   "x": 356.8,
+   "y": 1053.1,
+   "pose": "sitting",
+   "wearing": "brown",
+   "about": "mother and son at white building (late)",
+   "group": "mother and son",
+   "mentioned": true
+  },
+  {
+   "x": 360.1,
+   "y": 1049.7,
+   "pose": "sitting",
+   "wearing": "orange",
+   "about": "mother and son at white building (late)",
+   "group": "mother and son",
+   "mentioned": true
+  },
+  {
+   "x": 221.5,
+   "y": 1149.9,
+   "pose": "sitting",
+   "wearing": "white",
+   "about": "shop owner at blue roof (late)",
+   "group": "shop owner",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

@@ -1,0 +1,144 @@
+{
+ "title": "Canoas, held out: 7022",
+ "map": "canoas",
+ "seed": 7022,
+ "missing": 5,
+ "brief": "The dyke failed and the neighbourhood is under water. Five people are missing. A mother and her son were last seen on the western part of the dyke road. Two brothers are missing. We know nothing about the other 1. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "brothers",
+    "how_many": 2,
+    "wears": [],
+    "status": null
+   },
+   {
+    "person": "mother and son",
+    "how_many": 2,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [
+   {
+    "person": "mother and son",
+    "place": "dyke road, western part",
+    "strength": "likely"
+   }
+  ],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Hospital",
+   "text": "The brothers are by the raised car park in the south-west, a neighbour told us.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "brothers",
+      "place": "blue roof",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 126,
+   "source": "Fire service",
+   "text": "We searched on the rusty roof an hour ago and found nobody.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "rusty roof"
+    ]
+   }
+  },
+  {
+   "t": 144,
+   "source": "Relative",
+   "text": "The water is still rising in the lower streets.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 163,
+   "source": "Neighbour",
+   "text": "We have just picked up the mother and her son. All of them are safe with us.",
+   "rescue": true,
+   "key": {
+    "people": [
+     {
+      "person": "mother and son",
+      "how_many": null,
+      "wears": [],
+      "status": "safe"
+     }
+    ],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 259,
+   "source": "Volunteer",
+   "text": "Correction about the brothers: the neighbour mixed up the buildings. They are in the little streets that spread out north of the oval island, not there.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "brothers",
+      "place": "fan streets",
+      "strength": "likely"
+     }
+    ],
+    "retract": [
+     1
+    ],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 402.4,
+   "y": 1084.7,
+   "pose": "lying",
+   "wearing": "orange",
+   "about": "driver at white building (unknown)",
+   "group": "driver",
+   "mentioned": false
+  },
+  {
+   "x": 1317.5,
+   "y": 294.4,
+   "pose": "lying",
+   "wearing": "yellow",
+   "about": "brothers at fan streets (corrected)",
+   "group": "brothers",
+   "mentioned": true
+  },
+  {
+   "x": 1317.5,
+   "y": 291.4,
+   "pose": "lying",
+   "wearing": "white",
+   "about": "brothers at fan streets (corrected)",
+   "group": "brothers",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

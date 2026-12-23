@@ -1,0 +1,103 @@
+{
+ "title": "Canoas, held out: 7010",
+ "map": "canoas",
+ "seed": 7010,
+ "missing": 4,
+ "brief": "The dyke failed and the neighbourhood is under water. Four people are missing. Two friends are missing. We know nothing about the other 2. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "friends",
+    "how_many": 2,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Church helper",
+   "text": "A message came through from the two friends: still among the small houses north of the big traffic island.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "friends",
+      "place": "fan streets",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 202,
+   "source": "Boat crew",
+   "text": "Our boats went through where the raised dirt road ends in the west this morning. Nobody is left there.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "dyke road, western part"
+    ]
+   }
+  },
+  {
+   "t": 353,
+   "source": "Radio operator",
+   "text": "We have picked up some other children on the white building. They are safe with us.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 1579.9,
+   "y": 725.9,
+   "pose": "standing",
+   "wearing": "brown",
+   "about": "brothers at southern fan streets (unknown)",
+   "group": "brothers",
+   "mentioned": false
+  },
+  {
+   "x": 1576.7,
+   "y": 724.2,
+   "pose": "standing",
+   "wearing": "yellow",
+   "about": "brothers at southern fan streets (unknown)",
+   "group": "brothers",
+   "mentioned": false
+  },
+  {
+   "x": 1477.1,
+   "y": 311.2,
+   "pose": "sitting",
+   "wearing": "red",
+   "about": "friends at fan streets (clear)",
+   "group": "friends",
+   "mentioned": true
+  },
+  {
+   "x": 1480.3,
+   "y": 307.8,
+   "pose": "sitting",
+   "wearing": "green",
+   "about": "friends at fan streets (clear)",
+   "group": "friends",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

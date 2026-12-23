@@ -1,0 +1,149 @@
+{
+ "title": "Canoas, held out: 7002",
+ "map": "canoas",
+ "seed": 7002,
+ "missing": 6,
+ "brief": "The dyke failed and the neighbourhood is under water. Six people are missing. A family of three are missing. A mother and her son were last seen on the rusty roof. We know nothing about the other 1. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "family",
+    "how_many": 3,
+    "wears": [],
+    "status": null
+   },
+   {
+    "person": "mother and son",
+    "how_many": 2,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [
+   {
+    "person": "mother and son",
+    "place": "rusty roof",
+    "strength": "likely"
+   }
+  ],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Police",
+   "text": "A message came through from a nurse from the clinic: still in the fan streets, wearing brown.",
+   "key": {
+    "people": [
+     {
+      "person": "nurse",
+      "how_many": 1,
+      "wears": [
+       "brown"
+      ],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "nurse",
+      "place": "fan streets",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 133,
+   "source": "Hospital",
+   "text": "Our boats went through at the arched hall this morning. Nobody is left there.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "arched hall"
+    ]
+   }
+  },
+  {
+   "t": 135,
+   "source": "Church helper",
+   "text": "We have just picked up the mother and her son. All of them are safe with us.",
+   "rescue": true,
+   "key": {
+    "people": [
+     {
+      "person": "mother and son",
+      "how_many": null,
+      "wears": [],
+      "status": "safe"
+     }
+    ],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 331,
+   "source": "Volunteer",
+   "text": "A message came through from the family: still in the park with the football pitches.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "family",
+      "place": "park with football pitches",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 1856.0,
+   "y": 644.7,
+   "pose": "standing",
+   "wearing": "orange",
+   "about": "family at park with football pitches (late)",
+   "group": "family",
+   "mentioned": true
+  },
+  {
+   "x": 1853.1,
+   "y": 642.9,
+   "pose": "sitting",
+   "wearing": "blue",
+   "about": "family at park with football pitches (late)",
+   "group": "family",
+   "mentioned": true
+  },
+  {
+   "x": 1850.9,
+   "y": 645.7,
+   "pose": "lying",
+   "wearing": "blue",
+   "about": "family at park with football pitches (late)",
+   "group": "family",
+   "mentioned": true
+  },
+  {
+   "x": 1527.8,
+   "y": 206.4,
+   "pose": "standing",
+   "wearing": "brown",
+   "about": "nurse at fan streets (clear)",
+   "group": "nurse",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

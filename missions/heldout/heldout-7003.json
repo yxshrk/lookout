@@ -1,0 +1,70 @@
+{
+ "title": "Canoas, held out: 7003",
+ "map": "canoas",
+ "seed": 7003,
+ "missing": 3,
+ "brief": "The dyke failed and the neighbourhood is under water. Three people are missing. A mechanic stayed behind on the middle part of the dyke road. We know nothing about the other 2. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "mechanic",
+    "how_many": 1,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [
+   {
+    "person": "mechanic",
+    "place": "dyke road, middle part",
+    "strength": "likely"
+   }
+  ],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Fire service",
+   "text": "Most people who stayed behind climbed onto roofs or the embankment.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 1445.0,
+   "y": 599.2,
+   "pose": "standing",
+   "wearing": "green",
+   "about": "workers at fan streets (unknown)",
+   "group": "workers",
+   "mentioned": false
+  },
+  {
+   "x": 1447.6,
+   "y": 597.8,
+   "pose": "standing",
+   "wearing": "yellow",
+   "about": "workers at fan streets (unknown)",
+   "group": "workers",
+   "mentioned": false
+  },
+  {
+   "x": 614.3,
+   "y": 66.2,
+   "pose": "lying",
+   "wearing": "orange",
+   "about": "mechanic at dyke road, middle part (brief)",
+   "group": "mechanic",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

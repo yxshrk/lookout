@@ -1,0 +1,234 @@
+{
+ "title": "Canoas, held out: 7049",
+ "map": "canoas",
+ "seed": 7049,
+ "missing": 7,
+ "brief": "The dyke failed and the neighbourhood is under water. Seven people are missing. Two brothers are missing. A mother and her son are missing. The night guard was last seen on the rusty roof. We know nothing about the other 2. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "mother and son",
+    "how_many": 2,
+    "wears": [],
+    "status": null
+   },
+   {
+    "person": "brothers",
+    "how_many": 2,
+    "wears": [],
+    "status": null
+   },
+   {
+    "person": "guard",
+    "how_many": 1,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [
+   {
+    "person": "guard",
+    "place": "rusty roof",
+    "strength": "likely"
+   }
+  ],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Bus driver",
+   "text": "A neighbour thinks the brothers may have gone on the big flooded avenue with the shops.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "brothers",
+      "place": "main avenue",
+      "strength": "possible"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 6,
+   "source": "Civil defence",
+   "text": "Two workers are stuck in the fan streets, wearing white and yellow.",
+   "key": {
+    "people": [
+     {
+      "person": "workers",
+      "how_many": 2,
+      "wears": [
+       "white",
+       "yellow"
+      ],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "workers",
+      "place": "fan streets",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 33,
+   "source": "Church helper",
+   "text": "We searched by the round garden an hour ago and found nobody.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "round garden"
+    ]
+   }
+  },
+  {
+   "t": 136,
+   "source": "Hospital",
+   "text": "The mother and her son are by the round garden, a neighbour told us.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "mother and son",
+      "place": "round garden",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 182,
+   "source": "Radio operator",
+   "text": "We searched on the middle part of the dyke road an hour ago and found nobody.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "dyke road, middle part"
+    ]
+   }
+  },
+  {
+   "t": 206,
+   "source": "Police",
+   "text": "Correction about the mother and her son: the neighbour mixed up the buildings. They are on the raised dirt road, the stretch nearest the base, not there.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "mother and son",
+      "place": "dyke road, eastern part",
+      "strength": "likely"
+     }
+    ],
+    "retract": [
+     4
+    ],
+    "cleared": []
+   }
+  },
+  {
+   "t": 212,
+   "source": "Volunteer",
+   "text": "We have just picked up the guard. They are safe with us.",
+   "rescue": true,
+   "key": {
+    "people": [
+     {
+      "person": "guard",
+      "how_many": null,
+      "wears": [],
+      "status": "safe"
+     }
+    ],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 343,
+   "source": "Neighbour",
+   "text": "We have picked up some other children on the blue roof. They are safe with us.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 1245.6,
+   "y": 130.1,
+   "pose": "lying",
+   "wearing": "white",
+   "about": "mother and son at dyke road, eastern part (corrected)",
+   "group": "mother and son",
+   "mentioned": true
+  },
+  {
+   "x": 1247.6,
+   "y": 131.0,
+   "pose": "sitting",
+   "wearing": "orange",
+   "about": "mother and son at dyke road, eastern part (corrected)",
+   "group": "mother and son",
+   "mentioned": true
+  },
+  {
+   "x": 1254.2,
+   "y": 314.6,
+   "pose": "sitting",
+   "wearing": "yellow",
+   "about": "workers at fan streets (clear)",
+   "group": "workers",
+   "mentioned": true
+  },
+  {
+   "x": 1256.6,
+   "y": 312.0,
+   "pose": "standing",
+   "wearing": "white",
+   "about": "workers at fan streets (clear)",
+   "group": "workers",
+   "mentioned": true
+  },
+  {
+   "x": 767.4,
+   "y": 656.0,
+   "pose": "sitting",
+   "wearing": "black",
+   "about": "brothers at main avenue (hearsay)",
+   "group": "brothers",
+   "mentioned": true
+  },
+  {
+   "x": 769.6,
+   "y": 657.1,
+   "pose": "lying",
+   "wearing": "green",
+   "about": "brothers at main avenue (hearsay)",
+   "group": "brothers",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

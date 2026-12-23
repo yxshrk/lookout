@@ -46,6 +46,9 @@ class Scenario:
     bystanders: tuple[tuple[float, float], ...] = ()  # real people who were there when the map was photographed
     satellite: np.ndarray | None = None  # the same ground from space, taken before the flight
     satellite_date: str = ""
+    rescues: frozenset[int] = frozenset()  # reports that announce a real rescue of somebody missing: the team knows them
+    key: dict | None = None  # what a perfect reader changes on each report (0 is the brief); only the perfect reader and scoring use it
+    mentioned: tuple[bool, ...] = ()  # per person: whether a report or the brief says where they really are
 
     def intel(self) -> Intel:
         """A fresh copy for one flight, since reports move from scheduled to delivered."""
@@ -61,8 +64,9 @@ def load(name: str, folder: Path = MISSIONS) -> Scenario:
     if name not in available(folder):
         raise ValueError(f"there is no mission {name!r}; choose from {', '.join(available(folder))}")
     data = json.loads((folder / f"{name}.json").read_text())
-    chart = json.loads((folder / "maps" / f"{data['map']}.json").read_text())
-    root = folder.resolve().parent
+    base = folder if (folder / "maps").is_dir() else folder.parent  # a set of missions in a folder of its own shares the maps
+    chart = json.loads((base / "maps" / f"{data['map']}.json").read_text())
+    root = base.resolve().parent
     ground = _ground(root / chart["image"], chart.get("gsd"))
     people = [(p["x"], p["y"], p["pose"], p.get("wearing"), p.get("height")) for p in data["people"]]
     return Scenario(
@@ -72,14 +76,17 @@ def load(name: str, folder: Path = MISSIONS) -> Scenario:
         brief=data["brief"],
         reports=tuple(FieldReport(i, r["t"], r["source"], r["text"]) for i, r in enumerate(data["reports"], 1)),
         documents=tuple(Document(p.read_text().splitlines()[0].lstrip("# "), p.read_text().split("\n", 1)[1])
-                        for p in sorted((folder / "guidance").glob("*.md"))),
+                        for p in sorted((base / "guidance").glob("*.md"))),
         spec=DroneSpec(battery_s=data.get("battery_s", 600.0), **chart.get("drone", {})), credit=chart["credit"], seed=data["seed"],
         missing=data.get("missing", len(people)), no_fly=tuple(tuple(box) for box in chart.get("no_fly", ())),
         bystanders=tuple(tuple(spot) for spot in chart.get("bystanders", ())),
         camera=Camera(**chart.get("camera", {})),
         rules=Rules(**{k: tuple(v) if isinstance(v, list) else v for k, v in chart.get("rules", {}).items()}),
         satellite=_satellite(root / chart["satellite"], root / chart["image"]) if "satellite" in chart else None,
-        satellite_date=chart.get("satellite_date", ""))
+        satellite_date=chart.get("satellite_date", ""),
+        rescues=frozenset(i for i, r in enumerate(data["reports"], 1) if r.get("rescue")),
+        key={0: data["brief_key"], **{i: r["key"] for i, r in enumerate(data["reports"], 1)}} if "brief_key" in data else None,
+        mentioned=tuple(p.get("mentioned", True) for p in data["people"]))
 
 
 @lru_cache(maxsize=1)

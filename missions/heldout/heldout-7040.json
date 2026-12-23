@@ -1,0 +1,107 @@
+{
+ "title": "Canoas, held out: 7040",
+ "map": "canoas",
+ "seed": 7040,
+ "missing": 4,
+ "brief": "The dyke failed and the neighbourhood is under water. Four people are missing. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [],
+  "targets": [],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Police",
+   "text": "We can see a family of three waving outside the shops on the wide avenue through the middle, wearing blue and white and yellow.",
+   "key": {
+    "people": [
+     {
+      "person": "family",
+      "how_many": 3,
+      "wears": [
+       "blue",
+       "white",
+       "yellow"
+      ],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "family",
+      "place": "main avenue",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 151,
+   "source": "Fire service",
+   "text": "A neighbour thinks a mechanic may have gone on the hall with the blue solar panels in the south-west.",
+   "key": {
+    "people": [
+     {
+      "person": "mechanic",
+      "how_many": 1,
+      "wears": [],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "mechanic",
+      "place": "blue roof",
+      "strength": "possible"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 194.7,
+   "y": 1146.7,
+   "pose": "lying",
+   "wearing": "blue",
+   "about": "mechanic at blue roof (hearsay)",
+   "group": "mechanic",
+   "mentioned": true
+  },
+  {
+   "x": 1114.1,
+   "y": 626.8,
+   "pose": "sitting",
+   "wearing": "blue",
+   "about": "family at main avenue (clear)",
+   "group": "family",
+   "mentioned": true
+  },
+  {
+   "x": 1109.0,
+   "y": 628.3,
+   "pose": "lying",
+   "wearing": "white",
+   "about": "family at main avenue (clear)",
+   "group": "family",
+   "mentioned": true
+  },
+  {
+   "x": 1113.1,
+   "y": 631.0,
+   "pose": "lying",
+   "wearing": "yellow",
+   "about": "family at main avenue (clear)",
+   "group": "family",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

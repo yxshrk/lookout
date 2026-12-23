@@ -1,0 +1,191 @@
+{
+ "title": "Canoas, held out: 7006",
+ "map": "canoas",
+ "seed": 7006,
+ "missing": 6,
+ "brief": "The dyke failed and the neighbourhood is under water. Six people are missing. The night guard stayed behind in the flooded park beside the long grey buildings. Two friends were last seen by the raised car park in the south-west. We know nothing about the other 3. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "guard",
+    "how_many": 1,
+    "wears": [],
+    "status": null
+   },
+   {
+    "person": "friends",
+    "how_many": 2,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [
+   {
+    "person": "guard",
+    "place": "park with football pitches",
+    "strength": "likely"
+   },
+   {
+    "person": "friends",
+    "place": "blue roof",
+    "strength": "likely"
+   }
+  ],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Relative",
+   "text": "The water is still rising in the lower streets.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 173,
+   "source": "Neighbour",
+   "text": "We have just picked up the two friends. All of them are safe with us.",
+   "rescue": true,
+   "key": {
+    "people": [
+     {
+      "person": "friends",
+      "how_many": null,
+      "wears": [],
+      "status": "safe"
+     }
+    ],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 184,
+   "source": "Hospital",
+   "text": "We can see an elderly neighbour waving halfway along the embankment.",
+   "key": {
+    "people": [
+     {
+      "person": "neighbour",
+      "how_many": 1,
+      "wears": [],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "neighbour",
+      "place": "dyke road, middle part",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 199,
+   "source": "Caller",
+   "text": "Two sisters are on the eastern part of the dyke road.",
+   "key": {
+    "people": [
+     {
+      "person": "sisters",
+      "how_many": 2,
+      "wears": [],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "sisters",
+      "place": "dyke road, eastern part",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 210,
+   "source": "Radio operator",
+   "text": "Our boats went through in the apartment blocks this morning. Nobody is left there.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "apartment blocks"
+    ]
+   }
+  },
+  {
+   "t": 264,
+   "source": "Bus driver",
+   "text": "A relative called back about the sisters: they are wearing blue and brown.",
+   "key": {
+    "people": [
+     {
+      "person": "sisters",
+      "how_many": 2,
+      "wears": [
+       "blue",
+       "brown"
+      ],
+      "status": null
+     }
+    ],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 1401.9,
+   "y": 104.4,
+   "pose": "lying",
+   "wearing": "brown",
+   "about": "sisters at dyke road, eastern part (clothes)",
+   "group": "sisters",
+   "mentioned": true
+  },
+  {
+   "x": 1404.3,
+   "y": 104.1,
+   "pose": "sitting",
+   "wearing": "blue",
+   "about": "sisters at dyke road, eastern part (clothes)",
+   "group": "sisters",
+   "mentioned": true
+  },
+  {
+   "x": 1722.0,
+   "y": 746.1,
+   "pose": "sitting",
+   "wearing": "orange",
+   "about": "guard at park with football pitches (brief)",
+   "group": "guard",
+   "mentioned": true
+  },
+  {
+   "x": 1042.6,
+   "y": 119.6,
+   "pose": "standing",
+   "wearing": "green",
+   "about": "neighbour at dyke road, middle part (clear)",
+   "group": "neighbour",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

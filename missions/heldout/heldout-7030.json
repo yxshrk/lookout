@@ -1,0 +1,192 @@
+{
+ "title": "Canoas, held out: 7030",
+ "map": "canoas",
+ "seed": 7030,
+ "missing": 4,
+ "brief": "The dyke failed and the neighbourhood is under water. Four people are missing. Two workers are missing. We know nothing about the other 2. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "workers",
+    "how_many": 2,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Boat crew",
+   "text": "A teacher is at the U-shaped building.",
+   "key": {
+    "people": [
+     {
+      "person": "teacher",
+      "how_many": 1,
+      "wears": [],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "teacher",
+      "place": "U-shaped building",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 84,
+   "source": "Fire service",
+   "text": "The two workers are on the white building, a neighbour told us.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "workers",
+      "place": "white building",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 127,
+   "source": "Civil defence",
+   "text": "Our boats went through on the rusty roof this morning. Nobody is left there.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "rusty roof"
+    ]
+   }
+  },
+  {
+   "t": 144,
+   "source": "Volunteer",
+   "text": "Correction about the two workers: the neighbour mixed up the buildings. They are at the arched hall, not there.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "workers",
+      "place": "arched hall",
+      "strength": "likely"
+     }
+    ],
+    "retract": [
+     2
+    ],
+    "cleared": []
+   }
+  },
+  {
+   "t": 163,
+   "source": "Police",
+   "text": "A relative called back about the teacher: they are wearing brown.",
+   "key": {
+    "people": [
+     {
+      "person": "teacher",
+      "how_many": 1,
+      "wears": [
+       "brown"
+      ],
+      "status": null
+     }
+    ],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 247,
+   "source": "Radio operator",
+   "text": "A message came through from the night guard: still by the round garden.",
+   "key": {
+    "people": [
+     {
+      "person": "guard",
+      "how_many": 1,
+      "wears": [],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "guard",
+      "place": "round garden",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 247,
+   "source": "Neighbour",
+   "text": "We searched in the fan streets an hour ago and found nobody.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "fan streets"
+    ]
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 560.7,
+   "y": 914.2,
+   "pose": "standing",
+   "wearing": "brown",
+   "about": "teacher at U-shaped building (clothes)",
+   "group": "teacher",
+   "mentioned": true
+  },
+  {
+   "x": 1336.2,
+   "y": 646.8,
+   "pose": "standing",
+   "wearing": "white",
+   "about": "guard at round garden (late)",
+   "group": "guard",
+   "mentioned": true
+  },
+  {
+   "x": 1850.6,
+   "y": 490.8,
+   "pose": "standing",
+   "wearing": "black",
+   "about": "workers at arched hall (corrected)",
+   "group": "workers",
+   "mentioned": true
+  },
+  {
+   "x": 1846.4,
+   "y": 487.1,
+   "pose": "sitting",
+   "wearing": "yellow",
+   "about": "workers at arched hall (corrected)",
+   "group": "workers",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

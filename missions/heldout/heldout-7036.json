@@ -1,0 +1,205 @@
+{
+ "title": "Canoas, held out: 7036",
+ "map": "canoas",
+ "seed": 7036,
+ "missing": 6,
+ "brief": "The dyke failed and the neighbourhood is under water. Six people are missing. An elderly neighbour is missing. Two sisters are missing. A mechanic is missing. An old couple are missing. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "neighbour",
+    "how_many": 1,
+    "wears": [],
+    "status": null
+   },
+   {
+    "person": "couple",
+    "how_many": 2,
+    "wears": [],
+    "status": null
+   },
+   {
+    "person": "sisters",
+    "how_many": 2,
+    "wears": [],
+    "status": null
+   },
+   {
+    "person": "mechanic",
+    "how_many": 1,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Neighbour",
+   "text": "The mechanic is by the long low building just east of the flats, a neighbour told us.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "mechanic",
+      "place": "U-shaped building",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 46,
+   "source": "Radio operator",
+   "text": "The neighbour is on the curved roof of the big hall in the east.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "neighbour",
+      "place": "arched hall",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 76,
+   "source": "Volunteer",
+   "text": "A neighbour thinks the old couple may have gone on the raised dirt road, the stretch nearest the base.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "couple",
+      "place": "dyke road, eastern part",
+      "strength": "possible"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 102,
+   "source": "Bus driver",
+   "text": "A neighbour thinks the sisters may have gone on the hall with the blue solar panels in the south-west.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "sisters",
+      "place": "blue roof",
+      "strength": "possible"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 116,
+   "source": "Fire service",
+   "text": "Correction about the mechanic: the neighbour mixed up the buildings. They are on the big red metal roof north of the shops, not there.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "mechanic",
+      "place": "rusty roof",
+      "strength": "likely"
+     }
+    ],
+    "retract": [
+     1
+    ],
+    "cleared": []
+   }
+  },
+  {
+   "t": 185,
+   "source": "Civil defence",
+   "text": "A relative called back about the neighbour: they are wearing yellow.",
+   "key": {
+    "people": [
+     {
+      "person": "neighbour",
+      "how_many": 1,
+      "wears": [
+       "yellow"
+      ],
+      "status": null
+     }
+    ],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 1879.1,
+   "y": 494.8,
+   "pose": "standing",
+   "wearing": "yellow",
+   "about": "neighbour at arched hall (clothes)",
+   "group": "neighbour",
+   "mentioned": true
+  },
+  {
+   "x": 1221.5,
+   "y": 136.5,
+   "pose": "standing",
+   "wearing": "blue",
+   "about": "couple at dyke road, eastern part (hearsay)",
+   "group": "couple",
+   "mentioned": true
+  },
+  {
+   "x": 1223.0,
+   "y": 134.5,
+   "pose": "standing",
+   "wearing": "red",
+   "about": "couple at dyke road, eastern part (hearsay)",
+   "group": "couple",
+   "mentioned": true
+  },
+  {
+   "x": 225.5,
+   "y": 1140.4,
+   "pose": "sitting",
+   "wearing": "black",
+   "about": "sisters at blue roof (hearsay)",
+   "group": "sisters",
+   "mentioned": true
+  },
+  {
+   "x": 228.3,
+   "y": 1140.6,
+   "pose": "standing",
+   "wearing": "red",
+   "about": "sisters at blue roof (hearsay)",
+   "group": "sisters",
+   "mentioned": true
+  },
+  {
+   "x": 631.2,
+   "y": 461.0,
+   "pose": "lying",
+   "wearing": "white",
+   "about": "mechanic at rusty roof (corrected)",
+   "group": "mechanic",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

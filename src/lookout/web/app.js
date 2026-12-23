@@ -14,7 +14,7 @@ let now = 0, follow = true, playing = true, flying = false, rate = 4;
 let shown = 0, state = null;
 
 function blank() {
-  return {info: null, poses: [], photos: [], leads: new Map(), task: null, expect: null, doing: "Waiting for take-off", thinking: false, debrief: null};
+  return {info: null, poses: [], photos: [], leads: new Map(), seen: new Map(), targets: [], task: null, expect: null, doing: "Waiting for take-off", thinking: false, debrief: null};
 }
 
 // ------------------------------------------------------------ what each event means
@@ -25,22 +25,28 @@ function apply(s, e) {
     case "pose":
       s.poses.push(e);
       s.doing = {home: "Flying home", check: "Going lower for a closer look", wide: `Flying high to ${s.task?.name || "new ground"} to see what is there`,
-                 order: `Searching where the agent asked: ${s.task?.name}`, own: s.task ? `Searching low: ${s.task.name}` : "Choosing where to go"}[e.why];
+                 own: s.task ? `Searching low: ${s.task.name}` : "Choosing where to go"}[e.why];
       break;
     case "photo": s.photos.push(e); break;
     case "lead": s.leads.set(e.id, e); break;
+    case "sighting": s.seen.set(e.lead, e); break;
     case "task": s.task = e; break;
     case "task_done": s.task = null; break;
     case "expect": s.expect = e; break;
     case "thinking": s.thinking = true; break;
-    case "decision": case "agent_lost": s.thinking = false; break;
+    case "decision": s.targets = e.search; s.thinking = false; break;
+    case "agent_lost": case "dropped": case "no_answer": s.thinking = false; break;
     case "homeward": s.task = null; break;
     case "landed": s.doing = "Landed"; s.thinking = false; break;
     case "debrief": s.debrief = e; break;
   }
 }
 
-const spot = at => at.side === "in" ? at.place : `${at.side} ${at.place}`;
+const source = s => /^\d+$/.test(s) ? (s === "0" ? "the brief" : `report ${s}`) : `${s[0] === "V" ? "visit" : "sighting"} ${s}`;
+const who = likely => {  // who a sighting is most likely to be, in words
+  const [name, chance] = Object.entries(likely || {}).sort((a, b) => b[1] - a[1])[0] || [];
+  return name && chance >= .05 ? `${percent(chance)} likely one of ${name === "others" ? "the others missing" : `the ${name}`}` : "probably nobody who is missing";
+};
 function card(e) {
   const build = (cls, who, text, small, list = []) => {
     const li = document.createElement("li"), top = document.createElement("header"), time = document.createElement("time");
@@ -62,27 +68,34 @@ function card(e) {
     case "report": return build("report", e.source, e.text);
     case "looked_up": return build("agent", "Agent looked it up", `“${e.query}”`, e.titles.join(", ") || "Nothing found");
     case "decision": {
-      if (e.action === "look_up") return null;
-      const list = [...e.clues.map(c => [c.effect === "more likely" ? "up" : "down", `${spot(c)} (report ${c.report || "brief"}, ${c.trust} trust)`]),
-                    ...e.drop.map(r => ["off", `report ${r || "brief"} no longer counts`]),
-                    ["go", {search: `Go down and search ${spot(e)}`, survey: `Look at ${spot(e)} from high up`, carry_on: "Let the drone carry on", go_home: "Go home"}[e.action]]];
-      return build("agent", "Agent", e.thought, e.seconds >= .1 ? `Decided in ${e.seconds.toFixed(1)} s` : "", list);
+      const person = p => `${p.person}${p.how_many ? ` (${p.how_many})` : ""}${p.wears.length ? `, wears ${p.wears.join(" and ")}` : ""}${p.status ? `, ${p.status}` : ""}`;
+      const list = [...e.retract.map(r => ["off", `${source(r)} no longer counts`]),
+                    ...e.people.map(p => [p.status === "safe" ? "off" : "go", `${person(p)} (${source(p.source)})`]),
+                    ...e.targets.map(t => ["up", `${t.person}: ${t.strength} at ${t.place} (${source(t.source)})`]),
+                    ...e.ground.map(g => ["go", `${g.person}: ${g.reading === "any" ? "search any ground" : "trust the ground reading again"} at ${g.place} (${source(g.source)})`]),
+                    ...e.cleared.map(c => ["down", `${c.place} ruled out (${source(c.source)})`]),
+                    ...e.refused.map(r => ["off", `Not used: ${r}`])];
+      if (!list.length) list.push(["go", e.on_ground ? "Nothing more to change: take off" : "Nothing to change"]);
+      return build("agent", "Agent", e.thought, e.seconds >= .1 ? `Answered in ${e.seconds.toFixed(1)} s` : "", list);
     }
+    case "dropped": return build("agent", "Agent", "Started again", `Its thought was about old news: ${e.why}.`);
+    case "no_answer": return build("agent", "Agent gave no answer", "The drone carries on with the targets it has.", e.why);
+    case "sighting": return build("drone", `Sighting ${e.name}`, `In ${e.place}: ${who(e.likely)}.`);
+    case "visit": return build("drone", `Visit ${e.name} ended`, `${e.place}: ${e.photos} photo${e.photos === 1 ? "" : "s"}, `
+                               + `${e.sightings.length ? `saw ${e.sightings.join(", ")}` : "nobody seen"}, now ${percent(e.searched)} searched.`);
     case "task":
       if (e.wide) return null;
-      return build("drone", e.by === "agent" ? "Drone takes the order" : "Why here", `${e.name}: expects ${value(e)} of battery.`,
+      return build("drone", "Why here", `${e.name}: expects ${value(e)} of battery.`,
                    e.others.length ? `Next best: ${e.others.map(o => `${o.name}, ${few(60 * o.finds / o.seconds)} a minute`).join("; ")}` : "");
     case "photo":
       if (e.why !== "wide") return null;
       return build("drone", "High-altitude model", Object.entries(e.cover).filter(([, v]) => v >= .05).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${percent(v)} ${k}`).join(", "));
-    case "refused": return build("drone", "Drone refused", e.why);
     case "agent_lost": return build("agent", "Agent lost", "The drone carries on by itself.", e.why);
     case "lead":
-      return {confirmed: () => build("found", "Person found", `${percent(e.score)} sure, ${at}${look}`, e.note),
+      return {confirmed: () => build("found", "Person seen", `${percent(e.score)} sure it is a person, ${at}${look}`, e.note),
               unsure: () => build("drone", "Not settled", `Possible person, ${at}${look}`, e.note),
               open: () => build("drone", "Possible person", `${percent(e.score)}, ${at}${look}`, e.note),
               rejected: () => build("drone", "Ruled out", `The sighting ${at}`, e.note)}[e.status]();
-    case "task_done": return e.by === "agent" ? build("drone", "Drone", `${e.name} ${e.how}: ${e.taken} of ${e.photos} photo${e.photos === 1 ? "" : "s"} taken`) : null;
     case "homeward": return build("drone", "Drone", `Flying home: ${e.reason}`);
     case "landed": return build("drone", "Drone", "Landed safely");
     case "debrief": return build("result", "Result", `Found ${e.found} of ${e.total} people, with ${e.false_alarms} false alarm${e.false_alarms === 1 ? "" : "s"}`,
@@ -112,7 +125,7 @@ function catchUp() {
   $("doing").textContent = state.doing;
   const people = [...state.leads.values()].filter(v => v.status === "confirmed").length, truth = state.debrief;
   $("count").textContent = truth ? `${truth.found} of ${truth.total}` : people;
-  $("people").textContent = people === 1 && !truth ? "person found" : "people found";
+  $("people").textContent = truth ? "people found" : people === 1 ? "person seen" : "people seen";
   drawCamera();
   drawFinds();
 }
@@ -172,9 +185,14 @@ function drawMap() {
   labels(c, [...state.info.no_fly.map(box => ["no-fly zone", box]),
              ...($("names").checked ? state.info.places.map(p => [p.name, p.box]) : [])], k, u);
 
+  for (const target of state.targets) {  // where the agent's reading of the reports puts somebody
+    const [x0, y0, x1, y1] = target.box;
+    c.strokeStyle = COLOUR.agent; c.lineWidth = (target.strength === "likely" ? 2.4 : 1.4) * u;
+    c.strokeRect(x0 * k, y0 * k, (x1 - x0) * k, (y1 - y0) * k);
+  }
   if (state.task) {
     const [x0, y0, x1, y1] = state.task.box;
-    c.strokeStyle = state.task.by === "agent" ? COLOUR.agent : COLOUR.drone; c.lineWidth = 2 * u; c.setLineDash([8 * u, 5 * u]);
+    c.strokeStyle = COLOUR.drone; c.lineWidth = 2 * u; c.setLineDash([8 * u, 5 * u]);
     c.strokeRect(x0 * k, y0 * k, (x1 - x0) * k, (y1 - y0) * k); c.setLineDash([]);
   }
 
@@ -326,7 +344,7 @@ function drawCamera() {
 
 function drawFinds() {
   const box = $("finds"), leads = [...state.leads.values()].filter(v => v.status !== "rejected");
-  const key = leads.map(v => `${v.id}${v.status}${v.photo}${v.x}${wrong(v)}`).join();
+  const key = leads.map(v => `${v.id}${v.status}${v.photo}${v.x}${wrong(v)}${JSON.stringify(state.seen.get(v.id)?.likely)}`).join();
   if (box.dataset.key === key) return;
   box.dataset.key = key;
   if (!leads.length) {
@@ -339,7 +357,8 @@ function drawFinds() {
     div.className = `find ${v.status}`; canvas.width = canvas.height = 300;
     if (wrong(v)) div.className = "find wrong";
     b.textContent = wrong(v) ? "False alarm" : {confirmed: `Person, ${percent(v.score)} sure`, unsure: "Not settled", open: "Checking"}[v.status];
-    span.textContent = `${v.where || "sighting"}${v.wearing ? `, wearing ${v.wearing}` : ""}, ${clock(v.t)}`;
+    const seen = state.seen.get(v.id);
+    span.textContent = `${seen ? `${seen.name}: ` : ""}${v.where || "sighting"}${v.wearing ? `, wearing ${v.wearing}` : ""}, ${clock(v.t)}${seen ? `. ${who(seen.likely)}` : ""}`;
     div.append(canvas, b, span);
     const shot = state.photos.find(p => p.id === v.photo);
     if (shot) photo(file(v.photo), img => {
@@ -377,7 +396,7 @@ function listen() {
     for (const [id, text] of Object.entries({mission: e.title, ...e.models}))  // after a reload, show what is flying
       for (const option of $(id).options) if (option.text === text) option.selected = true;
     $("credit").textContent = `${e.credit}. The mission is made up: people are painted onto the map. Commander: ${e.models.commander}. `
-      + `High-altitude model: ${e.models.high}. Low-altitude model: ${e.models.low}.`;
+      + `High-altitude model: ${e.models.high}. Low-altitude model: ${e.models.low}. Second look: ${e.models.judge}.`;
     $("base").textContent = e.satellite ? `Satellite picture from ${e.satellite}. Sharper where the drone has been.` : "";
   };
   stream.addEventListener("over", () => { stream.close(); setFlying(false); });
@@ -400,7 +419,7 @@ $("setup").addEventListener("submit", async e => {
   $("launch").disabled = true; $("launch").textContent = "Preparing";
   try {
     rate = +$("rate").value;
-    await send("start", {rate, ...Object.fromEntries(["mission", "commander", "high", "low"].map(id => [id, $(id).value]))});
+    await send("start", {rate, ...Object.fromEntries(["mission", "commander", "high", "low", "judge"].map(id => [id, $(id).value]))});
     listen(); setPlaying(true);
   } catch (error) { $("doing").textContent = error.message; $("launch").textContent = "Launch"; }
   $("launch").disabled = false;

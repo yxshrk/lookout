@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from lookout.scout import CLASSES, ColourScout
+from lookout.scout import CLASSES, ByDetail, ColourScout
 
 
 def share(image, name, gsd=0.3):
@@ -31,3 +31,15 @@ def test_any_size_of_picture_gives_whole_numbers_of_classes():
     for shape, gsd in (((960, 1280, 3), 0.13), ((50, 70, 3), 2.0)):
         classes = ColourScout().analyse(np.zeros(shape, np.uint8), gsd)
         assert classes.ndim == 2 and classes.dtype == np.uint8 and classes.max() < len(CLASSES)
+
+
+def test_sharp_and_blurry_pictures_can_go_to_different_models():
+    class Always:
+        def __init__(self, k):
+            self.k = k
+
+        def analyse(self, image, gsd):
+            return np.full((2, 2), self.k, np.uint8)
+
+    scout, picture = ByDetail(Always(1), Always(2), 0.5), np.zeros((8, 8, 3), np.uint8)
+    assert scout.analyse(picture, 0.13)[0, 0] == 1 and scout.analyse(picture, 0.79)[0, 0] == 2

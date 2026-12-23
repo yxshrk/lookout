@@ -1,0 +1,168 @@
+{
+ "title": "Canoas, held out: 7024",
+ "map": "canoas",
+ "seed": 7024,
+ "missing": 6,
+ "brief": "The dyke failed and the neighbourhood is under water. Six people are missing. A nurse from the clinic is missing. We know nothing about the other 5. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "nurse",
+    "how_many": 1,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Hospital",
+   "text": "Our boats went through on the flat roofs of the grey flats this morning. Nobody is left there.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "apartment blocks"
+    ]
+   }
+  },
+  {
+   "t": 176,
+   "source": "Fire service",
+   "text": "The nurse is stuck on the big red metal roof north of the shops, wearing brown.",
+   "key": {
+    "people": [
+     {
+      "person": "nurse",
+      "how_many": 1,
+      "wears": [
+       "brown"
+      ],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "nurse",
+      "place": "rusty roof",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 185,
+   "source": "Police",
+   "text": "Most people who stayed behind climbed onto roofs or the embankment.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 250,
+   "source": "Radio operator",
+   "text": "We have picked up some other children on the roof of the biggest building, between the solar panels. They are safe with us.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 270,
+   "source": "Bus driver",
+   "text": "A message came through from two workers: still outside the shops on the wide avenue through the middle, wearing black and blue.",
+   "key": {
+    "people": [
+     {
+      "person": "workers",
+      "how_many": 2,
+      "wears": [
+       "black",
+       "blue"
+      ],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "workers",
+      "place": "main avenue",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 494.6,
+   "y": 896.0,
+   "pose": "standing",
+   "wearing": "blue",
+   "about": "shop owner at U-shaped building (unknown)",
+   "group": "shop owner",
+   "mentioned": false
+  },
+  {
+   "x": 1202.7,
+   "y": 630.1,
+   "pose": "standing",
+   "wearing": "blue",
+   "about": "workers at main avenue (late)",
+   "group": "workers",
+   "mentioned": true
+  },
+  {
+   "x": 1203.4,
+   "y": 635.1,
+   "pose": "lying",
+   "wearing": "black",
+   "about": "workers at main avenue (late)",
+   "group": "workers",
+   "mentioned": true
+  },
+  {
+   "x": 1533.2,
+   "y": 305.9,
+   "pose": "standing",
+   "wearing": "orange",
+   "about": "sisters at fan streets (unknown)",
+   "group": "sisters",
+   "mentioned": false
+  },
+  {
+   "x": 1539.1,
+   "y": 306.0,
+   "pose": "sitting",
+   "wearing": "green",
+   "about": "sisters at fan streets (unknown)",
+   "group": "sisters",
+   "mentioned": false
+  },
+  {
+   "x": 612.5,
+   "y": 493.1,
+   "pose": "standing",
+   "wearing": "brown",
+   "about": "nurse at rusty roof (clear)",
+   "group": "nurse",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

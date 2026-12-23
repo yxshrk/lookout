@@ -1,4 +1,4 @@
-"""The two MCP servers, as any MCP client sees them."""
+"""The mission's MCP server, as any MCP client sees it."""
 
 import asyncio
 import json
@@ -10,77 +10,114 @@ pytest.importorskip("mcp.server.mcpserver")
 from mcp import Client  # noqa: E402
 
 from lookout.detect import SimulatedDetector  # noqa: E402
-from lookout.drone_server import MissionControl, build_drone_server, build_intel_server  # noqa: E402
+from lookout.drone_server import MissionControl, build_server  # noqa: E402
 from lookout.intel import Document, FieldReport, Intel, Place  # noqa: E402
 from lookout.onboard import Onboard  # noqa: E402
 from lookout.scene import Target  # noqa: E402
 from lookout.sim import Drone, DroneSpec  # noqa: E402
 
+NOTHING = dict(thought="", retract=[], people=[], targets=[], ground=[], cleared=[])
+
 
 @pytest.fixture
 def control():
     scene = blank_scene(gsd=0.05, persons=[Target(61.37, 41.93, 1.7, 0.5)])
-    intel = Intel("Find them.", [Place("barn", 40, 30, 80, 60), Place("mill", 100, 5, 115, 20, "by the stream")], [Document("Notes", "Children: they hide.")],
+    intel = Intel("Find the two of them.", [Place("barn", 40, 30, 80, 60), Place("mill", 100, 5, 115, 20, "by the stream")],
+                  [Document("Notes", "Children: they hide.")],
                   [FieldReport(1, 0, "Police", "Car found."), FieldReport(2, 999, "Farmer", "Not yet sent.")])
-    return MissionControl(Onboard(Drone(scene, DroneSpec(battery_s=120)), SimulatedDetector(scene)), intel)
+    return MissionControl(Onboard(Drone(scene, DroneSpec(battery_s=120)), SimulatedDetector(scene), missing=2), intel)
 
 
-def talk(server, *calls):
+def talk(control, *calls, fly=False):
     async def go():
-        async with Client(server) as client:
-            return [await client.call_tool(name, args) for name, args in calls]
-    return asyncio.run(go())
+        async with Client(build_server(control)) as client:
+            flight = asyncio.create_task(control.fly(agent=True))
+            await asyncio.sleep(0)
+            answers = [await client.call_tool(name, args) for name, args in calls]
+            if fly:
+                control.release()
+                await flight
+            flight.cancel()
+            return answers
+    return asyncio.run(asyncio.wait_for(go(), 30))
 
 
-def test_orders_reach_the_drone_and_bad_ones_explain_themselves(control):
-    good, bad, high, home, late = talk(
-        build_drone_server(control), ("search", dict(place="barn")), ("search", dict(place="castle")),
-        ("survey", dict(place="barn")), ("return_home", {}), ("search", dict(place="barn")))
-    assert not good.is_error and "searching barn" in good.content[0].text
-    assert bad.is_error and "no place called" in bad.content[0].text
-    assert high.is_error and "no high-altitude model" in high.content[0].text
-    assert not home.is_error and late.is_error and "going home" in late.content[0].text
+def test_the_first_news_is_everything_known_before_take_off(control):
+    [news] = [a.structured_content for a in talk(control, ("wait_for_news", {}))]
+    assert news["on_ground"] and not news["landed"] and news["new_reports"] == [0, 1]
+    assert news["places"] == ["barn", "mill"] and news["reports"] == ["0", "1"] and news["sightings"] == []
+    assert 'Report 1, Police: "Car found."' in news["message"] and "others (2), missing. No targets." in news["message"]
+    assert "mill: by the stream" in news["message"]
 
 
-def test_clues_change_what_places_are_worth(control):
-    before, *_, after, _, dropped = [a.structured_content for a in talk(
-        build_drone_server(control), ("situation", {}),
-        ("add_clue", dict(report=1, place="mill", likely=True, trust="high")),
-        ("add_clue", dict(report=1, place="barn", likely=False, trust="high")), ("situation", {}),
-        ("drop_report", dict(report=1)), ("situation", {}))]
-    worth = [{o["name"]: o["expected"] for o in s["options"]} for s in (before, after, dropped)]
-    assert worth[1]["mill"] > 5 * worth[0]["mill"] and worth[1]["barn"] < worth[0]["barn"]
-    assert worth[2] == pytest.approx(worth[0]) and len(after["clues"]) == 2 and dropped["clues"] == []
-    assert after["options"][0]["name"] == "mill" and len(after["next_best"]) == 3
+def test_an_answer_changes_the_search_and_the_next_news_shows_it(control):
+    answer = {**NOTHING, "people": [dict(person="driver", how_many=1, wears=["red"], status=None, source="1")],
+              "targets": [dict(person="driver", place="South of mill", strength="likely", source="1")]}
+    applied, news = [a.structured_content for a in talk(control, ("wait_for_news", {}), ("update_search", answer), ("wait_for_news", {}))[1:]]
+    assert applied == {"refused": [], "changed": True}
+    assert "driver (1), missing, wears red. Targets: south of mill, likely (report 1)" in news["message"]
+    assert "others (1), missing" in news["message"] and "south of mill:" in news["message"].split("PLACES")[1]
+    assert control.onboard.map.share("driver", control.onboard.choose.box("south of mill")) > 0.7
 
 
-def test_a_clue_needs_a_real_place_and_a_known_kind_of_trust(control):
-    for wrong in (dict(report=1, place="castle", likely=True, trust="high"), dict(report=1, place="barn", likely=True, trust="total")):
-        assert talk(build_drone_server(control), ("add_clue", wrong))[0].is_error
+def test_the_agent_can_set_a_ground_reading_aside_and_reads_that_it_did(control):
+    target = dict(person="others", place="barn", strength="likely", source="1")
+    ground = dict(person="others", place="barn", reading="any", source="1")
+    _, applied, news = [a.structured_content for a in talk(
+        control, ("wait_for_news", {}), ("update_search", {**NOTHING, "targets": [target], "ground": [ground]}), ("wait_for_news", {}))]
+    assert applied == {"refused": [], "changed": True} and news["visits"] == []
+    assert "barn, likely (report 1), any ground (report 1)" in news["message"]
 
 
-def test_no_tool_returns_a_photo_or_the_answers(control):
-    flight = talk(build_drone_server(control), ("situation", {}))[0]
-    while not control.onboard.drone.landed:
-        control.onboard.step()
-    control.onboard.leads.clear()  # as if the detector had missed them
-    after = talk(build_drone_server(control), ("situation", {}), ("wait_for_news", {}))
-    intel = talk(build_intel_server(control.intel), ("brief", {}), ("list_places", {}), ("search_intel", dict(query="farmer sent car")))
-    for answer in [flight, *after, *intel]:
-        assert all(part.type == "text" for part in answer.content)
+def test_what_cannot_be_used_is_refused_with_the_reason_and_changes_nothing(control):
+    wrong = {**NOTHING, "retract": ["0", "7"], "cleared": [dict(place="castle", source="1")],
+             "people": [dict(person="driver", how_many=3, wears=[], status=None, source="1"),
+                        dict(person="others", how_many=None, wears=[], status="safe", source="1")],
+             "targets": [dict(person="nobody we know", place="barn", strength="likely", source="1")]}
+    before = control.onboard.map.weight.copy()
+    _, applied, news = [a.structured_content for a in talk(control, ("wait_for_news", {}), ("update_search", wrong), ("wait_for_news", {}))]
+    assert len(applied["refused"]) == 6 and (control.onboard.map.weight == before).all()
+    assert "The brief cannot be taken back." in applied["refused"] and news["message"].count("Refused: ") == 6
+    bad = talk(control, ("update_search", {**NOTHING, "targets": [dict(person="others", place="barn", strength="certain", source="1")]}))[0]
+    assert bad.is_error  # a form that does not fit never reaches the search
+
+
+def test_no_tool_returns_a_photo_the_answers_or_a_report_still_to_come(control):
+    answer = {**NOTHING, "targets": [dict(person="others", place="barn", strength="likely", source="1")]}
+    answers = talk(control, ("wait_for_news", {}), ("search_notes", dict(query="farmer sent car children")), ("update_search", answer),
+                   ("update_search", NOTHING), ("wait_for_news", {}), ("update_search", NOTHING), ("wait_for_news", {}), fly=True)
+    assert control.onboard.sightings and control.onboard.drone.landed
+    for answer in answers:
+        assert not answer.is_error and all(part.type == "text" for part in answer.content)
         text = json.dumps(answer.structured_content)
         assert "61.3" not in text and "41.9" not in text and "Not yet sent" not in text
+    assert "Sighting S1" in json.dumps([a.structured_content for a in answers])
 
 
 def test_waiting_ends_at_the_latest_when_the_drone_lands(control):
     async def go():
-        async with Client(build_drone_server(control)) as client:
-            flight = asyncio.create_task(control.fly())
-            news = [(await client.call_tool("wait_for_news", dict(longest_s=1e6))).structured_content]
+        async with Client(build_server(control)) as client:
+            flight = asyncio.create_task(control.fly(agent=True))
+            news = [(await client.call_tool("wait_for_news", {})).structured_content]
+            await client.call_tool("update_search", NOTHING)
             while not news[-1]["landed"]:
-                news.append((await client.call_tool("wait_for_news", dict(longest_s=1e6))).structured_content)
+                news.append((await client.call_tool("wait_for_news", {})).structured_content)
             await flight
             return news
     news = asyncio.run(asyncio.wait_for(go(), 20))
-    assert news[0]["reports"] == ["Report 1, Police, at 0 s: Car found."]
-    assert "has landed" in news[-1]["events"][-1]
+    assert news[0]["on_ground"] and not news[-1]["on_ground"] and news[-1]["landed"]
+    assert len(control.steps) == len(news) and control.steps[0]["answer"]["thought"] == ""
+
+
+def test_a_verdict_that_comes_after_landing_still_counts_and_the_clock_waited_for_it():
+    from test_onboard import Cut
+
+    from lookout.judge import StandInJudge
+
+    scene = blank_scene(persons=[Target(60, 45, 1.7, 0.5)], gsd=0.03)
+    judge = StandInJudge("person", seconds=0.3)
+    onboard = Onboard(Drone(scene, DroneSpec(battery_s=120)), Cut(60, 45, lambda altitude: 0.35), judge=judge)
+    control = MissionControl(onboard, Intel("Find them.", [Place("barn", 40, 30, 80, 60)], [], [], []))
+    asyncio.run(control.fly())
+    assert onboard.drone.landed and not onboard.judging and judge.sheets
+    assert [lead.status for lead in onboard.leads] == ["unsure"] and len(onboard.reports()) == 1

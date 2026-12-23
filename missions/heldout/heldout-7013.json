@@ -1,0 +1,83 @@
+{
+ "title": "Canoas, held out: 7013",
+ "map": "canoas",
+ "seed": 7013,
+ "missing": 3,
+ "brief": "The dyke failed and the neighbourhood is under water. Three people are missing. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [],
+  "targets": [],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Neighbour",
+   "text": "We searched by the big hall with the curved white roof an hour ago and found nobody.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "arched hall"
+    ]
+   }
+  },
+  {
+   "t": 344,
+   "source": "Bus driver",
+   "text": "A message came through from an elderly neighbour: still in the apartment blocks.",
+   "key": {
+    "people": [
+     {
+      "person": "neighbour",
+      "how_many": 1,
+      "wears": [],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "neighbour",
+      "place": "apartment blocks",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 1762.8,
+   "y": 648.6,
+   "pose": "lying",
+   "wearing": "orange",
+   "about": "friends at park with football pitches (unknown)",
+   "group": "friends",
+   "mentioned": false
+  },
+  {
+   "x": 1758.2,
+   "y": 647.4,
+   "pose": "sitting",
+   "wearing": "white",
+   "about": "friends at park with football pitches (unknown)",
+   "group": "friends",
+   "mentioned": false
+  },
+  {
+   "x": 284.5,
+   "y": 876.6,
+   "pose": "lying",
+   "wearing": "blue",
+   "about": "neighbour at apartment blocks (late)",
+   "group": "neighbour",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

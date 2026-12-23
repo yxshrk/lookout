@@ -1,0 +1,175 @@
+{
+ "title": "Canoas, held out: 7043",
+ "map": "canoas",
+ "seed": 7043,
+ "missing": 5,
+ "brief": "The dyke failed and the neighbourhood is under water. Five people are missing. A mother and her son stayed behind on the main avenue. We know nothing about the other 3. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "mother and son",
+    "how_many": 2,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [
+   {
+    "person": "mother and son",
+    "place": "main avenue",
+    "strength": "likely"
+   }
+  ],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Volunteer",
+   "text": "We have picked up some other elderly people in the apartment blocks. They are safe with us.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 175,
+   "source": "Church helper",
+   "text": "We searched in the grey blocks of flats an hour ago and found nobody.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "apartment blocks"
+    ]
+   }
+  },
+  {
+   "t": 196,
+   "source": "Boat crew",
+   "text": "The water is still rising in the lower streets.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 224,
+   "source": "Neighbour",
+   "text": "We searched in the flooded park beside the long grey buildings an hour ago and found nobody.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "park with football pitches"
+    ]
+   }
+  },
+  {
+   "t": 302,
+   "source": "Bus driver",
+   "text": "An old fisherman is stuck on the largest building, the one covered in solar panels, wearing green.",
+   "key": {
+    "people": [
+     {
+      "person": "fisherman",
+      "how_many": 1,
+      "wears": [
+       "green"
+      ],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "fisherman",
+      "place": "white building",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 306,
+   "source": "Fire service",
+   "text": "A message came through from an old couple: still on the blue roof.",
+   "key": {
+    "people": [
+     {
+      "person": "couple",
+      "how_many": 2,
+      "wears": [],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "couple",
+      "place": "blue roof",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 398.5,
+   "y": 1040.1,
+   "pose": "lying",
+   "wearing": "green",
+   "about": "fisherman at white building (late)",
+   "group": "fisherman",
+   "mentioned": true
+  },
+  {
+   "x": 175.1,
+   "y": 1126.5,
+   "pose": "standing",
+   "wearing": "green",
+   "about": "couple at blue roof (late)",
+   "group": "couple",
+   "mentioned": true
+  },
+  {
+   "x": 173.1,
+   "y": 1129.1,
+   "pose": "lying",
+   "wearing": "orange",
+   "about": "couple at blue roof (late)",
+   "group": "couple",
+   "mentioned": true
+  },
+  {
+   "x": 536.0,
+   "y": 585.0,
+   "pose": "standing",
+   "wearing": "brown",
+   "about": "mother and son at main avenue (brief)",
+   "group": "mother and son",
+   "mentioned": true
+  },
+  {
+   "x": 537.9,
+   "y": 588.6,
+   "pose": "standing",
+   "wearing": "green",
+   "about": "mother and son at main avenue (brief)",
+   "group": "mother and son",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

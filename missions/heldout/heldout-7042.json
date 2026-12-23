@@ -1,0 +1,124 @@
+{
+ "title": "Canoas, held out: 7042",
+ "map": "canoas",
+ "seed": 7042,
+ "missing": 4,
+ "brief": "The dyke failed and the neighbourhood is under water. Four people are missing. A family of three are missing. A teacher is missing. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "family",
+    "how_many": 3,
+    "wears": [],
+    "status": null
+   },
+   {
+    "person": "teacher",
+    "how_many": 1,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Bus driver",
+   "text": "A neighbour thinks the family may have gone in the fan streets.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "family",
+      "place": "fan streets",
+      "strength": "possible"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 256,
+   "source": "Volunteer",
+   "text": "We searched on the flat roofs of the grey flats an hour ago and found nobody.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "apartment blocks"
+    ]
+   }
+  },
+  {
+   "t": 343,
+   "source": "Hospital",
+   "text": "We can see the teacher waving on the blue roof, wearing red.",
+   "key": {
+    "people": [
+     {
+      "person": "teacher",
+      "how_many": 1,
+      "wears": [
+       "red"
+      ],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "teacher",
+      "place": "blue roof",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 1315.6,
+   "y": 321.3,
+   "pose": "sitting",
+   "wearing": "white",
+   "about": "family at fan streets (hearsay)",
+   "group": "family",
+   "mentioned": true
+  },
+  {
+   "x": 1317.2,
+   "y": 322.9,
+   "pose": "standing",
+   "wearing": "orange",
+   "about": "family at fan streets (hearsay)",
+   "group": "family",
+   "mentioned": true
+  },
+  {
+   "x": 1316.3,
+   "y": 318.5,
+   "pose": "lying",
+   "wearing": "black",
+   "about": "family at fan streets (hearsay)",
+   "group": "family",
+   "mentioned": true
+  },
+  {
+   "x": 222.3,
+   "y": 1151.9,
+   "pose": "sitting",
+   "wearing": "red",
+   "about": "teacher at blue roof (late)",
+   "group": "teacher",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

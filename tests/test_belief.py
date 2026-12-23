@@ -1,76 +1,87 @@
-"""The map of where people are expected, and what reports, ground cover and photos do to it."""
+"""The map of where people are expected, and what targets, ground cover and photos do to it."""
 
 import numpy as np
 import pytest
 
-from lookout.belief import Clue, SearchMap, Sight, spotting_chance
+from lookout.belief import Group, SearchMap, Sight, spotting_chance
 from lookout.scout import CLASSES, UNKNOWN
 
-
-def clue(report=1, box=(60, 60, 100, 100), likely=True, trust="high", place="barn"):
-    return Clue(report, place, box, likely, trust)
+BARN, MILL = (60, 60, 100, 100), (140, 10, 180, 50)
 
 
 def expected(m, box):
     return m.summary(box)["expected"]
 
 
+def one(*targets, how_many=1, seen=0.0):
+    return [Group("guard", how_many, tuple(targets), seen)]
+
+
 def test_everyone_missing_is_somewhere_on_the_map():
     m = SearchMap(200, 100, people=4)
-    assert m.weight.sum() == pytest.approx(4)
-    m.add_clue(clue())
-    assert m.weight.sum() == pytest.approx(4)
-    m.add_find(10, 10)
-    assert m.weight.sum() == pytest.approx(3)
+    assert m.weight.sum() == pytest.approx(4) and m.people == 4
+    m.set_search([Group("brothers", 2, ((BARN, "likely"),)), Group("others", 1)])
+    assert m.weight.sum() == pytest.approx(3)  # the fourth is safe, and has left the search
+    assert m.layer("brothers").sum() == pytest.approx(1)
 
 
-def test_a_clue_moves_people_by_how_far_it_is_trusted():
-    shares = []
-    for trust in ("low", "medium", "high"):
-        m = SearchMap(200, 100)
-        m.add_clue(clue(trust=trust))
-        shares.append(expected(m, (60, 60, 100, 100)))
-    assert shares[0] < shares[1] < shares[2] and shares[2] > 0.7
+def test_a_report_moves_a_person_by_how_much_it_says():
+    m = SearchMap(200, 100)
+    everywhere = expected(m, BARN)
+    shares = {}
+    for strength in ("possible", "likely"):
+        m.set_search(one((BARN, strength)))
+        shares[strength] = m.share("guard", BARN)
+    assert shares["possible"] == pytest.approx(0.4 + 0.6 * everywhere) and shares["likely"] == pytest.approx(0.7 + 0.3 * everywhere)
 
 
-def test_dropping_a_report_leaves_no_trace_of_it():
+def test_taking_the_target_away_leaves_no_trace_of_it():
     m = SearchMap(200, 100)
     before = m.weight.copy()
-    m.add_clue(clue(report=3))
-    m.add_clue(clue(report=3, place="gully", box=(0, 0, 40, 40), likely=False))
-    assert m.drop_report(3) == 2 and np.allclose(m.weight, before) and m.drop_report(3) == 0
+    m.set_search(one((BARN, "likely")))
+    assert not np.allclose(m.weight, before)
+    m.set_search(one())
+    assert np.allclose(m.weight, before)
 
 
-def test_the_same_report_about_the_same_place_counts_once():
-    m, twice = SearchMap(200, 100), SearchMap(200, 100)
-    m.add_clue(clue())
-    twice.add_clue(clue(trust="low"))
-    twice.add_clue(clue())
-    assert np.allclose(m.weight, twice.weight)
+def test_reports_that_agree_multiply_their_doubts():
+    m = SearchMap(2000, 1000)
+    m.set_search(one((BARN, "likely"), (BARN, "likely")))
+    assert m.share("guard", BARN) == pytest.approx(0.91, abs=0.005)
+    m.set_search(one((BARN, "likely"), (BARN, "possible")))
+    assert m.share("guard", BARN) == pytest.approx(0.82, abs=0.005)
 
 
-def test_two_reports_about_one_place_are_about_one_person():
-    m = SearchMap(200, 100, people=5)
-    m.add_clue(clue(report=1))
-    m.add_clue(clue(report=2))
-    assert 0.9 < expected(m, (60, 60, 100, 100)) < 1.4
+def test_reports_that_differ_cannot_all_be_right():
+    m = SearchMap(2000, 1000)
+    m.set_search(one((BARN, "likely"), (MILL, "likely")))
+    assert m.share("guard", BARN) == pytest.approx(7 / 17, abs=0.005) and m.share("guard", MILL) == pytest.approx(7 / 17, abs=0.005)
+    m.set_search(one((BARN, "likely"), (MILL, "possible")))
+    assert m.share("guard", BARN) == pytest.approx(0.583, abs=0.005) and m.share("guard", MILL) == pytest.approx(0.167, abs=0.005)
 
 
-def test_a_find_settles_the_clue_that_led_there_until_it_is_given_again():
-    m = SearchMap(400, 400, people=3)
-    m.add_clue(clue(place="town", box=(0, 0, 300, 300), report=2))
-    m.add_clue(clue())
-    m.add_find(80, 80)
-    assert m.settled == {(1, "barn")} and expected(m, (60, 60, 100, 100)) < 0.2
-    m.add_clue(clue())
-    assert not m.settled and expected(m, (60, 60, 100, 100)) > 0.7
+def test_each_group_has_a_layer_of_its_own():
+    m = SearchMap(2000, 1000)
+    m.set_search([Group("brothers", 2, ((BARN, "likely"),)), Group("couple", 2, ((MILL, "likely"),)), Group("others", 1)])
+    assert m.share("brothers", MILL) < 0.01 and m.share("couple", BARN) < 0.01
+    assert expected(m, BARN) == pytest.approx(1.4, abs=0.02) and expected(m, MILL) == pytest.approx(1.4, abs=0.02)
+    m.set_search([Group("couple", 2, ((MILL, "likely"),)), Group("others", 1)])  # the brothers are safe
+    assert expected(m, BARN) < 0.02 and expected(m, MILL) == pytest.approx(1.4, abs=0.02)
 
 
-def test_unlikely_places_thin_out():
+def test_a_cleared_place_keeps_a_tenth_for_everyone():
+    m = SearchMap(2000, 1000, people=3)
+    before = expected(m, BARN)
+    m.set_search([Group("others", 3)], cleared=(BARN,))
+    assert expected(m, BARN) == pytest.approx(before / 10, rel=0.02) and m.weight.sum() == pytest.approx(3)
+    m.set_search(one((BARN, "likely")), cleared=(BARN,))
+    assert m.share("guard", BARN) < 0.2
+
+
+def test_somebody_probably_seen_already_counts_for_less():
     m = SearchMap(200, 100)
-    before = expected(m, (60, 60, 100, 100))
-    m.add_clue(clue(likely=False))
-    assert expected(m, (60, 60, 100, 100)) == pytest.approx(before * 0.3)
+    m.set_search(one((BARN, "likely"), how_many=2, seen=0.6))
+    assert m.weight.sum() == pytest.approx(0.8)
 
 
 def test_open_water_holds_fewer_people_than_roofs():
@@ -81,6 +92,35 @@ def test_open_water_holds_fewer_people_than_roofs():
     assert expected(m, (100, 0, 200, 100)) > 5 * expected(m, (0, 0, 100, 100))
     assert m.cover_at(150, 50) == "buildings" and m.cover_at(20, 50) == "water"
     assert m.summary((0, 0, 100, 100))["cover"] == {"water": 1.0}
+
+
+def half_flooded() -> SearchMap:
+    """The barn stands half in the water."""
+    m = SearchMap(200, 100)
+    classes = np.full((100, 200), CLASSES.index("buildings"), np.uint8)
+    classes[:, :80] = CLASSES.index("water")
+    m.add_cover(100, 50, 200, 100, classes)
+    return m
+
+
+def test_setting_the_ground_reading_aside_spreads_a_person_evenly_inside_that_place_and_nowhere_else():
+    m, wet, dry, elsewhere = half_flooded(), (60, 60, 80, 100), (80, 60, 100, 100), (0, 0, 60, 100)
+    m.set_search(one((BARN, "likely"), (MILL, "possible")))
+    trusted = {box: m.share("guard", box) for box in (BARN, MILL, wet, dry, elsewhere)}
+    assert trusted[dry] > 5 * trusted[wet]
+    m.set_search([Group("guard", 1, ((BARN, "likely"), (MILL, "possible")), any_ground=(BARN,)), Group("others", 1)])
+    assert m.share("guard", wet) == pytest.approx(m.share("guard", dry), rel=0.05)
+    for box in (BARN, MILL, elsewhere):  # how likely the place is has not changed, only where in it to look
+        assert m.share("guard", box) == pytest.approx(trusted[box])
+    assert m.share("others", (80, 60, 100, 100)) > 5 * m.share("others", wet)  # nor has it for anybody else
+
+
+def test_how_much_of_each_kind_of_ground_has_been_photographed():
+    m = half_flooded()
+    assert m.photographed(BARN) == {"water": (32, 0), "buildings": (32, 0)}
+    m.add_look(90, 80, 20, 20, 0.36)
+    m.add_look(90, 80, 20, 20, 0.36)  # the same ground again
+    assert m.photographed(BARN) == {"water": (32, 0), "buildings": (32, 16)}
 
 
 def test_a_picture_that_reaches_past_the_map_says_nothing_about_what_is_there():
@@ -94,13 +134,24 @@ def test_a_picture_that_reaches_past_the_map_says_nothing_about_what_is_there():
     assert m.summary((0, 0, 100, 100))["cover"] == {"trees": 1.0}
 
 
-def test_a_photo_uses_up_the_chance_there_and_a_repeat_adds_nothing():
+def test_a_second_look_adds_a_little_as_measured_and_a_fifth_nothing():
     m = SearchMap(200, 100)
-    first = m.gain(50, 50, 40, 30, 0.8)
-    assert m.added([(50, 50)], 40, 30, 0.8) == pytest.approx(first)
-    m.add_look(50, 50, 40, 30, 0.8)
-    assert m.gain(50, 50, 40, 30, 0.8) == pytest.approx(0) and 0 < m.gain(50, 50, 40, 30, 0.9) < first / 5
-    assert m.searched == pytest.approx(first)
+    first = m.gain(50, 50, 40, 30, 0.21)
+    assert m.added([(50, 50)], 40, 30, 0.21) == pytest.approx(first)
+    seen = []
+    for _ in range(5):
+        m.add_look(50, 50, 40, 30, 0.21)
+        seen.append(float(m.seen.max()))
+    assert seen == pytest.approx([0.21, 0.2625, 0.2919, 0.3129, 0.3129])  # measured: 21%, 27%, 30% and 32% after 1 to 4
+    assert m.gain(50, 50, 40, 30, 0.21) == pytest.approx(0) and m.looks_at(50, 50) == 5
+    assert m.searched == pytest.approx(first / 0.21 * 0.3129)
+
+
+def test_looking_again_never_counts_for_more_than_a_fresh_try():
+    m = SearchMap(200, 100)
+    for _ in range(4):
+        m.add_look(50, 50, 40, 30, 0.99)
+    assert 0.99 <= m.seen.max() <= 1
 
 
 def test_measured_sight_replaces_the_stand_in_and_fades_past_what_was_measured():
@@ -113,15 +164,17 @@ def test_measured_sight_replaces_the_stand_in_and_fades_past_what_was_measured()
 def test_many_gains_at_once_match_adding_up_the_cells():
     rng = np.random.default_rng(0)
     m = SearchMap(130, 90)
+    groups = []
     for i in range(6):
         x, y = rng.uniform(0, 100), rng.uniform(0, 70)
-        m.add_clue(clue(report=i, box=(x, y, x + 30, y + 20), likely=bool(i % 2)))
+        groups.append(Group(f"person {i}", 1, (((x, y, x + 30, y + 20), "likely" if i % 2 else "possible"),)))
         m.add_look(y, x / 2, 40, 30, rng.uniform(0, 1))
+    m.set_search(groups)
     centres = rng.uniform(-10, 140, (50, 2))
     by_hand = []
     for x, y in centres:
         inside = (abs(m._x[None, :] - x) < 20) & (abs(m._y[:, None] - y) < 15)
-        by_hand.append((m.weight * np.maximum(0.7 - m.seen, 0))[inside].sum())
+        by_hand.append((m.weight * m.more(0.7))[inside].sum())
     assert m.gains(centres, 40, 30, 0.7) == pytest.approx(by_hand)
 
 
@@ -147,6 +200,33 @@ def test_people_are_easier_to_spot_from_lower():
 
 def test_the_picture_for_the_page_runs_from_0_to_1():
     m = SearchMap(2000, 1000)
-    m.add_clue(clue())
+    m.set_search(one((BARN, "likely")))
     left = m.left(100)
     assert left.shape[1] <= 100 and left.max() == 1 and left.min() >= 0
+
+
+def test_a_part_named_by_a_report_gets_most_of_its_share_and_the_rest_of_the_place_keeps_some():
+    west, east = (60, 60, 80, 100), (80, 60, 100, 100)
+    m = SearchMap(200, 120)
+    m.set_search(one())
+    background = m.share("guard", BARN) / (1 + 0.7 / 0.3)  # what "somewhere else" leaves in the barn beside the report
+    m.set_search(one((BARN, "likely")))
+    whole = m.share("guard", BARN)
+    assert m.share("guard", west) == pytest.approx(m.share("guard", east))
+    m.set_search(one((BARN, "likely", west)))
+    assert m.share("guard", BARN) == pytest.approx(whole)  # where in the place, not how likely the place
+    report = whole - background
+    assert m.share("guard", west) == pytest.approx(background / 2 + 0.8 * report)
+    assert m.share("guard", east) == pytest.approx(background / 2 + 0.2 * report)
+
+
+def test_reports_that_point_at_different_parts_share_the_place_by_how_strongly_they_say_so():
+    west, east = (60, 60, 80, 100), (80, 60, 100, 100)
+    m = SearchMap(200, 120)
+    m.set_search(one())
+    background = m.share("guard", BARN) / (1 + (1 - 0.3 * 0.6) / (0.3 * 0.6))
+    m.set_search(one((BARN, "likely", west), (BARN, "possible", east)))
+    reports = m.share("guard", BARN) - background
+    weight = {"west": 0.7 / 1.1, "east": 0.4 / 1.1}
+    assert m.share("guard", west) == pytest.approx(background / 2 + reports * (weight["west"] * 0.8 + weight["east"] * 0.2))
+    assert m.share("guard", east) == pytest.approx(background / 2 + reports * (weight["east"] * 0.8 + weight["west"] * 0.2))

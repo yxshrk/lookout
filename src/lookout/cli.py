@@ -1,5 +1,5 @@
 """Command line: `lookout watch` flies missions with the agent; `demo`, `bench` and `scene` fly plain sweeps;
-`crops`, `train` and `eval` make the detector."""
+`crops`, `mix`, `train` and `eval` make the detector, `flood` and `train-ground` the high-altitude model."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from . import heridal, visdrone
+from . import floodnet, heridal, visdrone
 from .detect import SimulatedDetector
 from .mission import aggregate, benchmark, markdown_table, run_mission, save_results
 from .render import render_mission
@@ -23,6 +23,7 @@ from .strategies import Sweep
 
 HERIDAL = Path("data/heridal/heridal_keras_retinanet_voc")
 VISDRONE = Path("data/visdrone/VisDrone2019-DET-train")
+DETECTOR = Path("runs/detector-mixed/checkpoint_best_total.pth")
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -79,12 +80,53 @@ def main(argv: list[str] | None = None) -> None:
     ev.add_argument("--device")
     ev.add_argument("--out", type=Path, default=Path("runs/eval"))
 
+    flood = sub.add_parser("flood", help="shrink the FloodNet photos to what the drone sees from high up")
+    flood.add_argument("--zip", type=Path, default=Path("data/floodnet/FloodNet.zip"))
+    flood.add_argument("--out", type=Path, default=Path("data/floodnet/small"))
+
+    ground = sub.add_parser("train-ground", help="train the high-altitude model on the shrunk flood photos")
+    ground.add_argument("--data", type=Path, default=Path("data/floodnet/small"))
+    ground.add_argument("--detector", type=Path, default=DETECTOR, help="whose image backbone to build on")
+    ground.add_argument("--steps", type=int, default=1500)
+    ground.add_argument("--whole", action="store_true", help="train the backbone too, not just the new layers")
+    ground.add_argument("--device", help="cuda, mps or cpu; picked automatically if left out")
+    ground.add_argument("--out", type=Path, default=Path("runs/ground"))
+
     watch = sub.add_parser("watch", help="fly missions with the agent in command and watch them in the browser")
     watch.add_argument("--port", type=int, default=8765)
 
+    sit = sub.add_parser("situations", help="test the agent alone on written situations with fixed answers")
+    sit.add_argument("--commander", default="qwen-4b", help="an entry under [commander] in models.toml")
+    sit.add_argument("--model", help="ask this model on the entry's server instead of the one in models.toml")
+    sit.add_argument("--only", help="only situations whose name contains this")
+    sit.add_argument("--out", type=Path, help="save every answer here as JSON")
+
     args = parser.parse_args(argv)
-    {"watch": _watch, "demo": _demo, "bench": _bench, "scene": _scene,
-     "crops": _crops, "mix": _mix, "train": _train, "eval": _eval}[args.command](args)
+    {"situations": _situations, "watch": _watch, "demo": _demo, "bench": _bench, "scene": _scene,
+     "crops": _crops, "mix": _mix, "train": _train, "eval": _eval,
+     "flood": _flood, "train-ground": _train_ground}[args.command](args)
+
+
+def _situations(args: argparse.Namespace) -> None:
+    from . import models, situations
+
+    entry = dict(models.read()["commander"][args.commander])
+    if args.model:
+        entry["model"] = args.model
+    planner = models.commander(entry)
+    if not hasattr(planner, "ask"):
+        raise SystemExit(f"{args.commander} is not a language model")
+    chosen = [s for s in situations.load() if (args.only or "") in s.name]
+
+    def tell(result: situations.Result) -> None:
+        print(f"{'ok  ' if result.passed else 'FAIL'} {result.seconds:5.1f} s  {result.name}", flush=True)
+        for line in result.problems + [f"refused: {r}" for r in result.refused]:
+            print(f"                 {line}", flush=True)
+
+    results = situations.run(planner, chosen, tell)
+    print("\n" + situations.summary(results))
+    if args.out:
+        situations.save(results, args.out)
 
 
 def _watch(args: argparse.Namespace) -> None:
@@ -200,6 +242,15 @@ def _eval(args: argparse.Namespace) -> None:
               f"| {at['precision']:.0%} | {at['false_alarms_per_photo']:.2f} |")
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / f"{args.on}_{args.split}.json").write_text(json.dumps(rows, indent=2))
+
+
+def _flood(args: argparse.Namespace) -> None:
+    print(", ".join(f"{part} {n}" for part, n in floodnet.prepare(args.zip, args.out).items()), "photos")
+
+
+def _train_ground(args: argparse.Namespace) -> None:
+    from .ground import train
+    print(f"best checkpoint: {train(args.data, args.detector, args.out, args.steps, whole=args.whole, device=args.device)}")
 
 
 class _SavingDetector:

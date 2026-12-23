@@ -1,0 +1,114 @@
+{
+ "title": "Canoas, held out: 7027",
+ "map": "canoas",
+ "seed": 7027,
+ "missing": 5,
+ "brief": "The dyke failed and the neighbourhood is under water. Five people are missing. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [],
+  "targets": [],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Police",
+   "text": "We have picked up some other children on the blue roof. They are safe with us.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 162,
+   "source": "Hospital",
+   "text": "Our boats went through on the curved roof of the big hall in the east this morning. Nobody is left there.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "arched hall"
+    ]
+   }
+  },
+  {
+   "t": 177,
+   "source": "Church helper",
+   "text": "A message came through from a nurse from the clinic: still in the grey blocks of flats, wearing brown.",
+   "key": {
+    "people": [
+     {
+      "person": "nurse",
+      "how_many": 1,
+      "wears": [
+       "brown"
+      ],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "nurse",
+      "place": "apartment blocks",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 1738.1,
+   "y": 694.9,
+   "pose": "lying",
+   "wearing": "yellow",
+   "about": "shop owner at park with football pitches (unknown)",
+   "group": "shop owner",
+   "mentioned": false
+  },
+  {
+   "x": 1355.9,
+   "y": 913.0,
+   "pose": "sitting",
+   "wearing": "blue",
+   "about": "family at southern fan streets (unknown)",
+   "group": "family",
+   "mentioned": false
+  },
+  {
+   "x": 1359.7,
+   "y": 913.6,
+   "pose": "standing",
+   "wearing": "yellow",
+   "about": "family at southern fan streets (unknown)",
+   "group": "family",
+   "mentioned": false
+  },
+  {
+   "x": 1359.8,
+   "y": 915.6,
+   "pose": "lying",
+   "wearing": "brown",
+   "about": "family at southern fan streets (unknown)",
+   "group": "family",
+   "mentioned": false
+  },
+  {
+   "x": 292.2,
+   "y": 970.1,
+   "pose": "standing",
+   "wearing": "brown",
+   "about": "nurse at apartment blocks (clear)",
+   "group": "nurse",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

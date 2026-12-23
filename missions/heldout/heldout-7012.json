@@ -1,0 +1,103 @@
+{
+ "title": "Canoas, held out: 7012",
+ "map": "canoas",
+ "seed": 7012,
+ "missing": 4,
+ "brief": "The dyke failed and the neighbourhood is under water. Four people are missing. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [],
+  "targets": [],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Bus driver",
+   "text": "Our boats went through on the traffic island full of trees this morning. Nobody is left there.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "round garden"
+    ]
+   }
+  },
+  {
+   "t": 100,
+   "source": "Volunteer",
+   "text": "We have picked up some other children on the main avenue. They are safe with us.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 132,
+   "source": "Caller",
+   "text": "A neighbour thinks two brothers may have gone in the park with the football pitches.",
+   "key": {
+    "people": [
+     {
+      "person": "brothers",
+      "how_many": 2,
+      "wears": [],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "brothers",
+      "place": "park with football pitches",
+      "strength": "possible"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 1119.4,
+   "y": 112.3,
+   "pose": "sitting",
+   "wearing": "white",
+   "about": "nurse at dyke road, eastern part (unknown)",
+   "group": "nurse",
+   "mentioned": false
+  },
+  {
+   "x": 641.3,
+   "y": 487.5,
+   "pose": "lying",
+   "wearing": "yellow",
+   "about": "teacher at rusty roof (unknown)",
+   "group": "teacher",
+   "mentioned": false
+  },
+  {
+   "x": 1849.2,
+   "y": 665.0,
+   "pose": "sitting",
+   "wearing": "white",
+   "about": "brothers at park with football pitches (hearsay)",
+   "group": "brothers",
+   "mentioned": true
+  },
+  {
+   "x": 1852.3,
+   "y": 661.5,
+   "pose": "standing",
+   "wearing": "red",
+   "about": "brothers at park with football pitches (hearsay)",
+   "group": "brothers",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

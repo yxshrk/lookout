@@ -1,0 +1,148 @@
+{
+ "title": "Canoas, held out: 7028",
+ "map": "canoas",
+ "seed": 7028,
+ "missing": 5,
+ "brief": "The dyke failed and the neighbourhood is under water. Five people are missing. Two workers are missing. A teacher is missing. We know nothing about the other 2. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "teacher",
+    "how_many": 1,
+    "wears": [],
+    "status": null
+   },
+   {
+    "person": "workers",
+    "how_many": 2,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Volunteer",
+   "text": "The teacher is stuck on the main avenue.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "teacher",
+      "place": "main avenue",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 149,
+   "source": "Radio operator",
+   "text": "A neighbour thinks the two workers may have gone on the blue roof.",
+   "key": {
+    "people": [],
+    "targets": [
+     {
+      "person": "workers",
+      "place": "blue roof",
+      "strength": "possible"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  },
+  {
+   "t": 227,
+   "source": "Neighbour",
+   "text": "Our boats went through on the eastern part of the dyke road this morning. Nobody is left there.",
+   "key": {
+    "people": [],
+    "targets": [],
+    "retract": [],
+    "cleared": [
+     "dyke road, eastern part"
+    ]
+   }
+  },
+  {
+   "t": 359,
+   "source": "Relative",
+   "text": "An old fisherman is stuck on the traffic island full of trees.",
+   "key": {
+    "people": [
+     {
+      "person": "fisherman",
+      "how_many": 1,
+      "wears": [],
+      "status": null
+     }
+    ],
+    "targets": [
+     {
+      "person": "fisherman",
+      "place": "round garden",
+      "strength": "likely"
+     }
+    ],
+    "retract": [],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 551.0,
+   "y": 923.0,
+   "pose": "sitting",
+   "wearing": "white",
+   "about": "shop owner at U-shaped building (unknown)",
+   "group": "shop owner",
+   "mentioned": false
+  },
+  {
+   "x": 760.1,
+   "y": 605.7,
+   "pose": "lying",
+   "wearing": "black",
+   "about": "teacher at main avenue (clear)",
+   "group": "teacher",
+   "mentioned": true
+  },
+  {
+   "x": 1377.9,
+   "y": 653.3,
+   "pose": "standing",
+   "wearing": "white",
+   "about": "fisherman at round garden (late)",
+   "group": "fisherman",
+   "mentioned": true
+  },
+  {
+   "x": 190.6,
+   "y": 1156.8,
+   "pose": "sitting",
+   "wearing": "yellow",
+   "about": "workers at blue roof (hearsay)",
+   "group": "workers",
+   "mentioned": true
+  },
+  {
+   "x": 191.7,
+   "y": 1155.6,
+   "pose": "standing",
+   "wearing": "red",
+   "about": "workers at blue roof (hearsay)",
+   "group": "workers",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

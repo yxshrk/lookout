@@ -1,0 +1,89 @@
+{
+ "title": "Canoas, held out: 7047",
+ "map": "canoas",
+ "seed": 7047,
+ "missing": 5,
+ "brief": "The dyke failed and the neighbourhood is under water. Five people are missing. Two brothers were last seen in the southern fan streets. The owner of a shop stayed behind on the traffic island full of trees. We know nothing about the other 2. Find as many as you can before the battery runs out.",
+ "brief_key": {
+  "people": [
+   {
+    "person": "shop owner",
+    "how_many": 1,
+    "wears": [],
+    "status": null
+   },
+   {
+    "person": "brothers",
+    "how_many": 2,
+    "wears": [],
+    "status": null
+   }
+  ],
+  "targets": [
+   {
+    "person": "shop owner",
+    "place": "round garden",
+    "strength": "likely"
+   },
+   {
+    "person": "brothers",
+    "place": "southern fan streets",
+    "strength": "likely"
+   }
+  ],
+  "retract": [],
+  "cleared": []
+ },
+ "reports": [
+  {
+   "t": 0,
+   "source": "Fire service",
+   "text": "We have just picked up the brothers. All of them are safe with us.",
+   "rescue": true,
+   "key": {
+    "people": [
+     {
+      "person": "brothers",
+      "how_many": null,
+      "wears": [],
+      "status": "safe"
+     }
+    ],
+    "targets": [],
+    "retract": [],
+    "cleared": []
+   }
+  }
+ ],
+ "people": [
+  {
+   "x": 1374.7,
+   "y": 205.5,
+   "pose": "sitting",
+   "wearing": "orange",
+   "about": "mother and son at fan streets (unknown)",
+   "group": "mother and son",
+   "mentioned": false
+  },
+  {
+   "x": 1376.1,
+   "y": 206.3,
+   "pose": "lying",
+   "wearing": "green",
+   "about": "mother and son at fan streets (unknown)",
+   "group": "mother and son",
+   "mentioned": false
+  },
+  {
+   "x": 1309.5,
+   "y": 626.6,
+   "pose": "lying",
+   "wearing": "blue",
+   "about": "shop owner at round garden (brief)",
+   "group": "shop owner",
+   "mentioned": true
+  }
+ ],
+ "decoys": 60,
+ "made_by": "lookout.heldout"
+}

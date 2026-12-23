@@ -29,6 +29,7 @@ from .strategies import lawnmower
 
 WORTH_KEEPING = 0.25  # photos with less than this share of the visit's best photo are skipped
 LOOK_CLOSELY_AT = 30  # candidates worked out exactly, after a quick estimate of all of them
+LARGEST_TOO = 5  # and the ones with the most finds in all, whatever they are worth per second
 SIDES = {"north of": (0, -1), "east of": (1, 0), "south of": (0, 1), "west of": (-1, 0)}
 NEXT_TO = (60.0, 120.0)  # metres; how far "north of" a place reaches: as far as the place is deep, within these
 MOST_PHOTOS = 12  # in one visit; a bigger place is searched one part at a time, so the drone stays free to react
@@ -175,14 +176,34 @@ class Chooser:
             seconds = climbs + away / d.spec.speed_mps + photos * (d.spec.capture_s + high / d.spec.speed_mps)
             there_and_home = away + np.hypot(centres[:, 0] - d.home[0], centres[:, 1] - d.home[1]) - 2 * across
             reachable = (finds > 1e-6) & (there_and_home / d.spec.speed_mps <= self.budget())  # at the very best
-            guesses += [(finds[i] / seconds[i], names[i], altitude) for i in np.flatnonzero(reachable)]
+            guesses += [(finds[i] / seconds[i], names[i], altitude, finds[i]) for i in np.flatnonzero(reachable)]
         visits = []
-        for _, name, altitude in sorted(guesses, reverse=True):
+        for _, name, altitude, _ in sorted(guesses, reverse=True):
             if visit := self._exact(name, altitude):
                 visits.append(visit)
                 if len(visits) == LOOK_CLOSELY_AT:
                     break
+        worked_out = {(v.name, v.altitude) for v in visits}
+        for _, name, altitude, _ in sorted(guesses, key=lambda g: -g[3])[:LARGEST_TOO]:  # the largest, however far
+            if (name, altitude) not in worked_out and (visit := self._exact(name, altitude)):
+                visits.append(visit)
         return sorted(visits, key=lambda v: -v.finds / v.seconds)
+
+    def best(self) -> tuple[Visit | None, list[Visit]]:
+        """The visit to make now, and the rest of the ranking.
+
+        Most finds per second is the rule. Followed blindly it has one flaw: many small visits close by can each
+        beat one large visit far away, until the battery no longer reaches the large one. So before a visit is
+        chosen, the one with the most finds in all gets a last chance: if it can be made now but could not be
+        made after the chosen visit, the drone goes there first."""
+        ranked = self.ranked()
+        if not ranked:
+            return None, []
+        first, d, budget = ranked[0], self.drone, self.budget()
+        largest = max(ranked, key=lambda v: v.finds)
+        still_fits = first.seconds + largest.seconds + d.return_cost(*largest.route[-1], largest.altitude) <= budget
+        chosen = first if still_fits or largest.finds <= first.finds else largest
+        return chosen, [v for v in ranked if v is not chosen]
 
     def _exact(self, name: str, altitude: float) -> Visit | None:
         d, spots = self.drone, self._spots[name][altitude]
@@ -192,7 +213,7 @@ class Chooser:
         gains = self.map.gains(spots, *size, chance)
         if gains.max() <= 1e-6:
             return None
-        route = [(float(x), float(y)) for (x, y), gain in zip(spots, gains) if gain >= WORTH_KEEPING * gains.max()]
+        route = [self._shifted((float(x), float(y)), size) for (x, y), gain in zip(spots, gains) if gain >= WORTH_KEEPING * gains.max()]
         here = d.x, d.y
         if math.dist(route[-1], here) < math.dist(route[0], here):
             route.reverse()
@@ -209,6 +230,14 @@ class Chooser:
             seconds, taken = more, taken + 1
         route = route[:taken]
         return Visit(name, box, altitude, tuple(route), self.map.added(route, *size, chance), seconds, wide_first)
+
+    def _shifted(self, spot: Point, size: tuple[float, float]) -> Point:
+        """A second photo of the same ground is taken from a little to the side. The same picture twice would show
+        the detector nothing new, and the measured gain of a second look is for a shifted one."""
+        again = self.map.looks_at(*spot) % 3
+        x = min(max(spot[0] + again * size[0] / 3, 0), self.map.width_m)
+        y = min(max(spot[1] + again * size[1] / 3, 0), self.map.height_m)
+        return spot if not again or self.drone.banned(x, y) else (x, y)
 
     # ----------------------------------------------------------- the view from high up
 
