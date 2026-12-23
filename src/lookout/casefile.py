@@ -213,10 +213,13 @@ class Casefile:
     def people(self) -> list[Person]:
         """Everyone the agent has named, from the changes that still stand. Somebody none of whose mentions stands
         any more is gone, and counts among the others again."""
+        return self._people_without(self.taken_back)
+
+    def _people_without(self, sources: set[str]) -> list[Person]:
         people: dict[str, Person] = {}
         for change in self._people:
             key = change.person.lower()
-            if change.source in self.taken_back:
+            if change.source in sources:
                 continue
             if key not in people:
                 people[key] = Person(change.person, change.how_many or 1, tuple(change.wears), change.status or "missing")
@@ -285,21 +288,28 @@ class Casefile:
                 refused.append(f"Change to {change.person!r} refused: {problem}")
                 continue
             old, source = self._named(change.person), source_key(change.source)
-            size, fewer, stands = change.how_many, self._fewer(change), True
+            size, fewer, stands = change.how_many, self._fewer(change, old), True
             if change.status == "safe":
-                if self._confirmed(change):
-                    size = self._how_many(change)  # what was confirmed, for good
+                said = change.how_many or (old.how_many if old else 1)
+                everyone = said + fewer  # the whole group, also when the line gives a smaller number
+                closed = self._rescued(change, everyone)
+                if closed:
+                    size = everyone  # what was confirmed, for good
+                elif fewer and (closed := self._rescued(change, said)):  # the rest of the group is still out there
+                    self._take_off(source, old, said)
+                    change, size = change.model_copy(update={"status": None}), fewer
                 else:
                     refused.append(f"{change.person!r} stays missing: only the ground team can close a case, and their records "
-                                   f"do not show all {self._how_many(change)} rescued in report {source}. The search goes on.")
-                    change, size = change.model_copy(update={"status": None}), None if fewer else size
+                                   f"do not show all {everyone} rescued in report {source}. The search goes on.")
+                    change, size = change.model_copy(update={"status": None}), None if old else size
                     stands = size is not None or bool(change.wears)  # what else the line says still counts
+                self.safe_calls.append((change.person.strip(), source, closed))
             elif fewer and not self._rescued(change, fewer):
                 refused.append(f"{old.name!r} stays {old.how_many}: only the ground team can take people off a group, and their "
                                f"records do not show {fewer} of them rescued in report {source}. The search goes on for all of them.")
                 size = None
             elif fewer:
-                self._taken_off[source, old.name.lower()] = self._taken_off.get((source, old.name.lower()), 0) + fewer
+                self._take_off(source, old, fewer)
             if stands:
                 self._people.append(change.model_copy(update={
                     "person": old.name if old else change.person.strip(), "source": source, "how_many": size}))
@@ -379,21 +389,20 @@ class Casefile:
     def _named(self, text: str) -> Person | None:
         return next((p for p in self.people if p.name.lower() == text.strip().lower()), None)
 
-    def _how_many(self, change: PersonChange) -> int:
-        old = self._named(change.person)
-        return change.how_many or (old.how_many if old else 1)
-
-    def _fewer(self, change: PersonChange) -> int:
-        """How many people this line takes off a group that is still missing. Reading the report that gave the
-        group's size once more, to correct a slip, takes nobody off."""
-        old = self._named(change.person)
-        if old is None or old.status == "safe" or self._how_many(change) >= old.how_many:
+    def _fewer(self, change: PersonChange, old: Person | None) -> int:
+        """How many people this line takes off a group that is still missing. Reading a report again, to correct a
+        slip, takes nobody off as long as the group stays as big as the other reports make it."""
+        if old is None or old.status == "safe" or not change.how_many or change.how_many >= old.how_many:
             return 0
-        sized_by = next(c.source for c in reversed(self._people) if c.person.lower() == old.name.lower()
-                        and c.how_many and c.source not in self.taken_back)
-        source = source_key(change.source)
-        slip = source == sized_by and (source, old.name.lower()) not in self._taken_off and change.status != "safe"
-        return 0 if slip else old.how_many - change.how_many
+        if change.status == "safe":
+            return old.how_many - change.how_many  # no slip in the group's size: the number says how many were rescued
+        others = self._people_without(self.taken_back | {source_key(change.source)})
+        say = next((p.how_many for p in others if p.name.lower() == old.name.lower()), 1)
+        return 0 if change.how_many >= say else old.how_many - change.how_many
+
+    def _take_off(self, source: str, group: Person, how_many: int) -> None:
+        key = source, group.name.lower()
+        self._taken_off[key] = self._taken_off.get(key, 0) + how_many
 
     def _rescued(self, change: PersonChange, how_many: int) -> bool:
         """Whether the ground team's records show this many of them rescued in this report, on top of those it has
@@ -401,12 +410,6 @@ class Casefile:
         key, who = source_key(change.source), change.person.strip()
         return (key.isdigit() and self.confirms(int(key), who, how_many + self._taken_off.get((key, who.lower()), 0))
                 and self._closed_by.setdefault(key, who.lower()) == who.lower())
-
-    def _confirmed(self, change: PersonChange) -> bool:
-        """The ground team's answer to a call that somebody is safe, which is kept."""
-        confirmed = self._rescued(change, self._how_many(change))
-        self.safe_calls.append((change.person.strip(), source_key(change.source), confirmed))
-        return confirmed
 
     def _source_problem(self, text: str, only_a_report_can: str | None = None) -> str | None:
         key = source_key(text)

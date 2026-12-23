@@ -17,7 +17,6 @@ import json
 import logging
 import math
 import time
-from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -62,8 +61,8 @@ class Flight:
         self.drone = Drone(scene, scenario.spec, scenario.camera, scenario.home, scenario.no_fly)
         self.onboard = Onboard(self.drone, models.low(chosen["low"], scene, scenario.seed), scenario.rules, self.emit,
                                models.high(chosen["high"]), missing=scenario.missing, judge=models.judge(chosen["judge"]))
-        self.rescues = dict(scenario.rescues)  # the ground team knows whom it has rescued, also what it types in during the flight
-        self.onboard.case.confirms = partial(in_records, self.rescues)
+        self.typed: dict[int, tuple[str, int]] = {}  # reports marked as a rescue on the page -> of whom, and how many
+        self.onboard.case.confirms = self.rescued  # the ground team knows whom it has rescued
         self.planner = models.commander(chosen["commander"])
         if isinstance(self.planner, KeyReader):  # the perfect reader reads this mission's own key
             self.planner.key = scenario.key or {}
@@ -109,7 +108,15 @@ class Flight:
         """Someone on the ground sends in a report, and says if it is a rescue: of whom, and how many."""
         number = self.control.add_report("You", text)
         if rescued:
-            self.rescues[number] = rescued
+            self.typed[number] = rescued
+
+    def rescued(self, report: int, person: str, how_many: int) -> bool:
+        """What the ground team's records say. One typed on the page was marked with a name from the agent's own list,
+        so it is about exactly that person or group, and not about another whose name holds the same words."""
+        if report in self.typed:
+            who, size = self.typed[report]
+            return how_many <= size and person.strip().lower() == who.lower()
+        return in_records(self.scenario.rescues, report, person, how_many)
 
     async def run(self) -> None:
         try:

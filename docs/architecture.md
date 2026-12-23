@@ -315,7 +315,7 @@ not been tuned.
 | Home and the no-fly zone are the autopilot's | A wrong answer can waste battery but cannot lose the drone |
 | An answer that names a place, person or report that does not exist is refused, with the reason | The agent corrects it in the next step |
 | "Safe" is accepted only when the rescue team's own records show that this person, and that many people, were rescued in the report it cites. One rescue closes one case, and a rescued group can't grow afterwards. A rescue typed in on the live page goes into those records when the sender marks whom it is about | A wrong "safe" ends the search for somebody who is still out there. It is the worst mistake a commander can make |
-| A group gets smaller only by a rescue in those records, or when the report that gave its size is read again | Otherwise a rumour that two of three got out would end the search for them where they were last seen |
+| A group gets smaller only by a rescue in those records, or when a report is read again to correct a slip, and then not below what the other reports say. If only some of a group are rescued, the rest stay missing with their targets | Otherwise a rumour that two of three got out would end the search for them where they were last seen |
 | "Cleared" needs a report as its source | An empty search can never rule a place out |
 | A sighting never closes a case | Most sightings are residents |
 | The judge only judges spots the detector found, and sees no report, no list of people and no map | It can't invent a person, and what it says doesn't depend on what the commander hopes for |

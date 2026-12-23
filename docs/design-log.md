@@ -1391,7 +1391,8 @@ more reports in its 8 flights, mostly of residents. It is left as it is, and nam
 
 ## 21. Corrections after a code review (23 December)
 
-A review of the code on GitHub found twelve faults. All are corrected, each with a test. **No flight has been flown since, so
+A review of the code on GitHub found twelve faults, and a check of the corrections found one more: a rescue of
+part of a group closed the whole case. All are corrected, each with a test. **No flight has been flown since, so
 the figures of section 19 describe the code before these changes.** One published figure was wrong and is corrected: the
 places Qwen called empty, above.
 
@@ -1401,7 +1402,8 @@ places Qwen called empty, above.
 |---|---|
 | Somebody whose first report was taken back could never be named again, and nobody was told | The first report that still stands names them |
 | A "safe" that was refused still made the group smaller, if the line gave a smaller number | Only what doesn't shrink the group is kept from such a line |
-| Lowering a group's number took people off it without asking the ground team | It needs a rescue in their records, like "safe". Reading the report that gave the number again, to correct a slip, is still allowed |
+| Lowering a group's number took people off it without asking the ground team | It needs a rescue in their records, like "safe". Reading a report again, to correct a slip, is still allowed, but not below what the other reports say |
+| "Safe" with a smaller number than the group closed the whole case, and the rest lost their targets | If the records show the whole group, the case closes. If they show only that many, the rest stay missing with their targets |
 | Reports a failed step had left unread waited for the next event, which could be minutes away | They are tried again 15 s of flight later |
 
 **The drone**
@@ -1422,7 +1424,7 @@ an estimate, not a new flight.
 
 **The live page.** A flight that reported nobody showed no result, because "infinitely far" is not valid JSON. A rescue typed
 in during the flight could never close a case, because it was not on the ground team's records. The sender now says whom it
-is about and how many. A flight that breaks off says so.
+is about and how many, and it counts for exactly that person or group. A flight that breaks off says so.
 
 **The benchmark**
 

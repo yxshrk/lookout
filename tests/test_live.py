@@ -177,3 +177,19 @@ def test_an_agent_that_breaks_is_not_a_crash_of_the_flight(client, monkeypatch):
     client.post("/api/start", json={**START, "rate": 100})
     kinds = [e["kind"] for e in follow(client)]
     assert "agent_lost" in kinds and "landed" in kinds and "crashed" not in kinds
+
+
+@pytest.mark.parametrize("marked, claimed, right", [("man", "man", True), ("man", "Man", True), ("man", "old man", False), ("他", "nurse", False)])
+def test_a_rescue_typed_on_the_page_is_of_exactly_the_people_who_were_marked(client, marked, claimed, right):
+    client.post("/api/start", json=START)
+    flight = client.app.state.station.flight
+    flight.report("We have them", (marked, 1))
+    number = max(r.id for r in flight.control.intel.reports)
+    assert flight.onboard.case.confirms(number, claimed, 1) == right
+    client.post("/api/recall", json={})
+
+
+def test_a_record_that_names_nobody_confirms_nobody():
+    from lookout.scenarios import in_records
+    assert in_records({1: ("couple", 2)}, 1, "the old couple", 2)
+    assert not in_records({1: ("he", 1)}, 1, "nurse", 1) and not in_records({}, 1, "nurse", 1)
