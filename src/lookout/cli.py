@@ -96,7 +96,7 @@ def main(argv: list[str] | None = None) -> None:
     watch.add_argument("--port", type=int, default=8765)
 
     sit = sub.add_parser("situations", help="test the agent alone on written situations with fixed answers")
-    sit.add_argument("--commander", default="qwen-4b", help="an entry under [commander] in models.toml")
+    sit.add_argument("--commander", default="claude-sonnet", help="an entry under [commander] in models.toml")
     sit.add_argument("--model", help="ask this model on the entry's server instead of the one in models.toml")
     sit.add_argument("--only", help="only situations whose name contains this")
     sit.add_argument("--out", type=Path, help="save every answer here as JSON")

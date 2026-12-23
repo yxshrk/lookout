@@ -291,8 +291,9 @@ class Casefile:
                                                                   "source": source_key(change.source)}))
             else:
                 name = next((p.name for p in self.people if p.name.lower() == change.person.strip().lower()), change.person.strip())
+                size = self._how_many(change) if change.status == "safe" else change.how_many  # what was confirmed, for good
                 self._people.append(change.model_copy(update={
-                    "person": name, "source": source_key(change.source)}))
+                    "person": name, "source": source_key(change.source), "how_many": size}))
         for target in answer.targets:
             place, who = self._place(target.place), self._who(target.person)
             if problem := (self._source_problem(target.source) or self._place_problem(target.place, place)
