@@ -60,7 +60,8 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; pa
 aside { display: grid; gap: 18px; }
 #camera { width: 100%; border-radius: 8px; display: block; background: #0d1012; }
 #thinking { color: var(--agent); }
-#say { display: flex; gap: 8px; margin-bottom: 10px; }
+#say { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+#rescued { order: 1; flex-basis: 100%; max-width: 100%; }
 #words { flex: 1; min-width: 0; }
 #feed { list-style: none; padding: 0; display: grid; gap: 8px; max-height: 560px; overflow-y: auto; }
 #feed > li:not(.empty) { background: var(--panel); border-radius: 7px; padding: 9px 12px; font-size: 14px; }

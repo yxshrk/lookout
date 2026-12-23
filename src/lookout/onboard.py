@@ -63,7 +63,8 @@ class Rules:
     look_shift_m: float = 2.5  # each further look is taken from a little to the side
     confirm_above: float = 0.6  # average score of the closer looks
     reject_below: float = 0.4
-    same_place_m: float = 3.0
+    same_place_m: float = 3.0  # a box this close to a lead from an earlier photo is the same person seen again
+    apart_m: float = 1.5  # boxes in one photo at least this far apart are two people; closer ones are often one, boxed twice
     tick_s: float = 1.0  # longest stretch of flying in one step
     spare_s: float = 1.0  # kept on top of the reserve, so rounding never trips the simulator's own limit
 
@@ -452,8 +453,11 @@ class Onboard:
                 sightings.append(seen)
             elif self.judge and found.score >= self.judge.floor:
                 unsure.append(seen)
-        # an unsure spot near a lead, or near someone clear in this photo, is the same person seen again
-        unsure = [u for u in unsure if self._near(self.leads, u[0], u[1]) is None
+        close = frame.altitude <= self._allowed(self.rules.look_altitudes_m[0]) + 0.5
+        # an unsure spot near a lead, or near someone clear in this photo, is the same person seen again. But a lead that
+        # was ruled out, or that this closer look may rule out, hides nobody: the judge gets the spot
+        known = [v for v in self.leads if v.status in ("confirmed", "unsure") or (v.status == "open" and not close)]
+        unsure = [u for u in unsure if self._near(known, u[0], u[1]) is None
                   and all(math.dist(u[:2], s[:2]) > self.rules.same_place_m for s in sightings)]
         # with a judge, a photo counts for what the judge and detector spot together once the verdicts are in
         chance = (self.alone if unsure else self.map.sight).chance(frame.gsd)
@@ -464,27 +468,56 @@ class Onboard:
                   altitude=frame.altitude, why=stop.why,
                   sightings=[{"px": px, "py": py, "size": size, "score": score} for _, _, score, px, py, size in sightings])
 
-        close = frame.altitude <= self._allowed(self.rules.look_altitudes_m[0]) + 0.5
-        for x, y, score, *_ in sightings:
-            if score >= self.rules.ignore_below and self._near(self.leads, x, y) is None:
-                lead = Lead(len(self.leads), x, y, score, frame.index, frame.t, wearing=clothing(frame, x, y),
-                            first_photo=frame.index)
-                self.leads.append(lead)
-                if score >= self.rules.sure_above:
+        shown = {}  # lead -> what this photo shows of it
+        for seen, lead in self._who_is_who(sightings):
+            x, y, score = seen[:3]
+            clear = score >= self.rules.sure_above
+            if lead is None:
+                fresh = score >= self.rules.ignore_below
+            else:  # what was ruled out is taken up again once it would be reported without a closer look
+                fresh = lead.status == "rejected" and (clear or (close and score >= self.rules.confirm_above))
+            if fresh:
+                lead = self._take_up(lead, x, y, score, frame, frame.t)
+                if clear:
                     self._settle(lead, "confirmed", f"Clear from {frame.altitude:.0f} m.")
                 elif not close:
                     lead.note = f"Seen from {frame.altitude:.0f} m. Going down for a closer look."
                     self._tell(lead)
+            if lead:
+                shown[lead.id] = seen
         if close:
             for lead in self.leads:
                 if lead.status == "open" and frame.contains(lead.x, lead.y):
-                    self._judge(lead, frame, sightings)
+                    self._judge(lead, frame, shown.get(lead.id))
 
         if stop.why == "own" and self.task:
             self.task.spots.pop(0)
             self.task.taken += 1
             if not self.task.spots:
                 self._finish("done")
+
+    def _who_is_who(self, sightings: list[tuple]) -> list[tuple[tuple, Lead | None]]:
+        """The people in one photo, each with the lead it is, or None for somebody new. Boxes closer than `apart_m` are
+        one person. A lead is at most one of the people, nearest first, so two side by side stay two. What was ruled
+        out stands for its own spot only, not for the ground round it."""
+        people: list[tuple] = []
+        for seen in sorted(sightings, key=lambda s: -s[2]):
+            if all(math.dist(seen[:2], other[:2]) >= self.rules.apart_m for other in people):
+                people.append(seen)
+        pairs = sorted((math.dist(seen[:2], (v.x, v.y)), i, v.id) for i, seen in enumerate(people) for v in self.leads)
+        found: dict[int, int] = {}  # person in the photo -> lead
+        for far, i, lead in pairs:
+            reach = self.rules.apart_m if self.leads[lead].status == "rejected" else self.rules.same_place_m
+            if far <= reach and i not in found and lead not in found.values():
+                found[i] = lead
+        return [(seen, self.leads[found[i]] if i in found else None) for i, seen in enumerate(people)]
+
+    def _take_up(self, ruled_out: Lead | None, x: float, y: float, score: float, frame: Frame, t: float) -> Lead:
+        """A new lead, or one that was ruled out and is seen again: that one starts afresh from this photo."""
+        lead = Lead(ruled_out.id if ruled_out else len(self.leads), x, y, score, frame.index, t,
+                    wearing=clothing(frame, x, y), first_photo=frame.index)
+        self.leads[lead.id:lead.id + 1] = [lead]
+        return lead
 
     def _ask_judge(self, frame: Frame, unsure: list[tuple]) -> None:
         picture, chosen = sheet(frame.image, frame.gsd, [Spot(px, py, score) for _, _, score, px, py, _ in unsure])
@@ -508,22 +541,18 @@ class Onboard:
             self.judge_usage.append(usage)
             self.map.add_credit(frame.x, frame.y, frame.width_m, frame.height_m, self.map.sight.chance(frame.gsd))
             for (x, y, score), answer in zip(call.spots, answers):
-                if answer == "person" and self._near(self.leads, x, y) is None:
-                    lead = Lead(len(self.leads), x, y, score, frame.index, self.drone.t, wearing=clothing(frame, x, y),
-                                first_photo=frame.index)
-                    self.leads.append(lead)
+                if answer == "person" and self._near([v for v in self.leads if v.status != "rejected"], x, y) is None:
+                    lead = self._take_up(self._near(self.leads, x, y), x, y, score, frame, self.drone.t)
                     self._settle(lead, "unsure", f"Second look at a cut-out from {frame.altitude:.0f} m: a person.")
             self.emit("judged", photo=call.photo, answers=list(answers))
         self._report_left()
 
-    def _judge(self, lead: Lead, frame: Frame, sightings: list[tuple]) -> None:
-        """Weigh one closer look at a lead together with any before it."""
-        here = [s for s in sightings if math.dist(s[:2], (lead.x, lead.y)) <= self.rules.same_place_m]
-        best = max(here, key=lambda s: s[2], default=None)
-        lead.looks.append(best[2] if best else 0.0)
+    def _judge(self, lead: Lead, frame: Frame, shown: tuple | None) -> None:
+        """Weigh one closer look at a lead, and what it showed of it, together with any before it."""
+        lead.looks.append(shown[2] if shown else 0.0)
         lead.photo_id = frame.index
-        if best:
-            lead.x, lead.y = best[:2]
+        if shown:
+            lead.x, lead.y = shown[:2]
             lead.wearing = clothing(frame, lead.x, lead.y) or lead.wearing
         average = sum(lead.looks) / len(lead.looks)
         seen = f"{'Looks' if len(lead.looks) > 1 else 'Look'} from {frame.altitude:.0f} m"

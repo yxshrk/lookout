@@ -22,6 +22,11 @@ def count(flight: dict, what: str, mentioned: bool | None = None) -> int:
     return sum(p[what] for p in flight["people"] if mentioned is None or p["mentioned"] == mentioned)
 
 
+def near(person: dict) -> bool:
+    """A report within 5 m of them. A flight that reported nobody has no nearest one."""
+    return person["nearest_m"] is not None and person["nearest_m"] <= 5
+
+
 def share(flight: dict) -> float:
     """The main figure: of the missing people whose place a report or the brief gives, the share in a low photo."""
     return count(flight, "photographed", True) / count(flight, "mentioned")
@@ -51,7 +56,7 @@ def report(flights: list[dict]) -> str:
         steps = [s for f in mine for s in f["step_seconds"]]
         out.append(
             f"{arm:9}{sum(count(f, 'photographed', True) for f in mine):>9} of {len(people) - len(silent):<3}"
-            f"{sum(p['found'] for p in people):>4} of {len(people):<3}{sum(p['nearest_m'] <= 5 for p in people):>6}"
+            f"{sum(p['found'] for p in people):>4} of {len(people):<3}{sum(near(p) for p in people):>6}"
             f"{sum(p['photographed'] for p in silent):>11} of {len(silent):<2}{np.mean([f['false_alarms'] for f in mine]):>14.1f}"
             f"{sum(len(f['refused']) for f in mine):>6} of {sum(f['lines'] for f in mine):<3}{sum(f['failed_steps'] for f in mine):>7}"
             f"{sum(not ok for f in mine for _, _, ok in f['safe_calls']):>7}{np.mean(steps) if steps else 0:>7.1f}"
@@ -61,10 +66,10 @@ def report(flights: list[dict]) -> str:
         people = [p for m in common for p in by[arm][m]["people"]]
         out.append(f"{arm:9}" + "".join(f"{sum(p['photographed'] for p in people if p['clue'] == c):>5} of {sum(p['clue'] == c for p in people):<2}"
                                         for c in CLUES).rstrip())
-    out += ["", "Lines that take something out of the search, against the mission's key (added after the flights)",
+    out += ["", "Lines that take something out of the search, against the mission's key, each counted once a flight (added after the flights)",
             f"{'':9}{'a place called empty':>28}{'a report taken back':>28}"]
     for arm in MAIN:
-        cleared, back = ([x[-1] for m in common for x in by[arm][m][kind]] for kind in ("cleared", "taken_back"))
+        cleared, back = ([right for m in common for *_, right in {tuple(line) for line in by[arm][m][kind]}] for kind in ("cleared", "taken_back"))
         out.append(f"{arm:9}{f'{len(cleared) - sum(cleared)} of {len(cleared)} wrong':>28}{f'{len(back) - sum(back)} of {len(back)} wrong':>28}")
     rng = np.random.default_rng(20261222)
     out += ["", "First commander minus second, a mission: mean and 90% range. Shown only if the range leaves out zero."]

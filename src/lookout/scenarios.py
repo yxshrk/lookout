@@ -54,9 +54,6 @@ class Scenario:
         """A fresh copy for one flight, since reports move from scheduled to delivered."""
         return Intel(self.brief, list(self.places), list(self.documents), list(self.reports))
 
-    def rescued(self, report: int, person: str, how_many: int) -> bool:
-        return in_records(self.rescues, report, person, how_many)
-
 
 def available(folder: Path = MISSIONS) -> dict[str, str]:
     """Mission names and titles."""
@@ -109,7 +106,8 @@ def in_records(records: dict[int, tuple[str, int]], report: int, person: str, ho
     "the old couple" is the team's "couple", but a name that lacks the team's words is somebody else, and a rescue of
     three does not close a case of five."""
     who, size = records.get(report, ("", 0))
-    return how_many <= size and set(words(who)) <= set(words(person))
+    named = set(words(who))
+    return how_many <= size and bool(named) and named <= set(words(person))
 
 
 @lru_cache(maxsize=1)

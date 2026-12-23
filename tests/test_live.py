@@ -103,3 +103,93 @@ def test_the_page_is_told_what_can_be_chosen_and_what_is_not_ready(client):
     choices = client.get("/api/choices").json()
     assert set(choices["models"]) == {"commander", "high", "low", "judge"} and choices["models"]["commander"]["rules"]["problem"] is None
     assert all(len(colour) == 3 for colour in choices["colours"].values())
+
+
+def strictly(text):
+    """JSON as a browser reads it: it knows no Infinity and no NaN."""
+    return json.loads(text, parse_constant=lambda word: pytest.fail(f"{word} is not JSON"))
+
+
+def test_a_flight_that_saw_nobody_still_shows_its_result(client):
+    client.post("/api/start", json={**START, "rate": 100})
+    client.post("/api/recall", json={})
+    with client.stream("GET", "/api/events") as stream:
+        events = [strictly(line[6:]) for line in stream.iter_lines() if line.startswith("data: {") and line != "data: {}"]
+    debrief = events[-1]
+    assert debrief["kind"] == "debrief" and debrief["reports"] == debrief["found"] == 0
+    assert debrief["people"][0]["nearest_m"] is None
+
+
+class NamesTheHiker:
+    """Puts one hiker on the list, and calls them safe once a report says so."""
+
+    name = "names the hiker"
+
+    def ask(self, instructions, message, answer_type):
+        new = message.split("\nNEW\n")[1].split("\n\n")[0]
+        line = {"person": "hiker", "how_many": 1, "wears": [], "status": None, "source": "0"}
+        if "picked up" in new:
+            line |= {"how_many": None, "status": "safe", "source": "2"}
+        elif "hiker (1)" in message:
+            line = None
+        return answer_type(thought="", retract=[], people=[line] if line else [], targets=[], ground=[], cleared=[],
+                           **({"look_up": None} if "look_up" in answer_type.model_fields else {}))
+
+
+@pytest.mark.parametrize("on_record", [True, False])
+def test_a_rescue_typed_on_the_page_closes_the_case_only_if_it_is_marked_as_one(client, monkeypatch, on_record):
+    monkeypatch.setattr(models, "commander", lambda entry: NamesTheHiker())
+    client.post("/api/start", json=START)
+    flight = client.app.state.station.flight
+    until = time.time() + 20
+    while flight.drone.t < 1 and time.time() < until:
+        time.sleep(0.02)
+    said = {"text": "We have picked up the hiker"}
+    for wrong in ({"rescued": "postman", "how_many": 1}, {"rescued": "hiker", "how_many": 2}, {"rescued": "hiker"}, {"rescued": "hiker", "how_many": 0}):
+        assert client.post("/api/report", json=said | wrong).status_code == 400
+    assert client.post("/api/report", json=said | ({"rescued": "hiker", "how_many": 1} if on_record else {})).status_code == 200
+    while not flight.onboard.case.safe_calls and time.time() < until:
+        time.sleep(0.02)
+    client.post("/api/recall", json={})
+    decisions = [e for e in follow(client) if e["kind"] == "decision"]
+    assert decisions[0]["missing"] == [{"person": "hiker", "how_many": 1}]
+    assert flight.onboard.case.safe_calls[0] == ("hiker", "2", on_record)
+    assert [p.status for p in flight.onboard.case.people] == ["safe" if on_record else "missing"]
+
+
+def test_a_flight_that_breaks_off_says_so_and_still_shows_its_result(client, monkeypatch):
+    def broken(self):
+        raise RuntimeError("out of memory")
+    monkeypatch.setattr(live.Onboard, "step", broken)
+    client.post("/api/start", json={**START, "commander": "none"})
+    events = list(follow(client))
+    assert [e["why"] for e in events if e["kind"] == "crashed"] == ["RuntimeError: out of memory"] and events[-1]["kind"] == "debrief"
+    assert not any(e["kind"] == "landed" for e in events)
+
+
+def test_an_agent_that_breaks_is_not_a_crash_of_the_flight(client, monkeypatch):
+    class Broken:
+        name = "broken"
+
+        def ask(self, *_):
+            raise ZeroDivisionError("bug")
+    monkeypatch.setattr(models, "commander", lambda entry: Broken())
+    client.post("/api/start", json={**START, "rate": 100})
+    kinds = [e["kind"] for e in follow(client)]
+    assert "agent_lost" in kinds and "landed" in kinds and "crashed" not in kinds
+
+
+@pytest.mark.parametrize("marked, claimed, right", [("man", "man", True), ("man", "Man", True), ("man", "old man", False), ("他", "nurse", False)])
+def test_a_rescue_typed_on_the_page_is_of_exactly_the_people_who_were_marked(client, marked, claimed, right):
+    client.post("/api/start", json=START)
+    flight = client.app.state.station.flight
+    flight.report("We have them", (marked, 1))
+    number = max(r.id for r in flight.control.intel.reports)
+    assert flight.onboard.case.confirms(number, claimed, 1) == right
+    client.post("/api/recall", json={})
+
+
+def test_a_record_that_names_nobody_confirms_nobody():
+    from lookout.scenarios import in_records
+    assert in_records({1: ("couple", 2)}, 1, "the old couple", 2)
+    assert not in_records({1: ("he", 1)}, 1, "nurse", 1) and not in_records({}, 1, "nurse", 1)

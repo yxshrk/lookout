@@ -34,7 +34,7 @@ from .bigmap import TiledGround
 from .drone_server import MissionControl
 from .onboard import Onboard
 from .planners import KeyReader
-from .scenarios import Scenario, available, load
+from .scenarios import Scenario, available, in_records, load
 from .scoring import score_reports
 from .scout import CLASSES
 from .sim import Drone
@@ -61,7 +61,8 @@ class Flight:
         self.drone = Drone(scene, scenario.spec, scenario.camera, scenario.home, scenario.no_fly)
         self.onboard = Onboard(self.drone, models.low(chosen["low"], scene, scenario.seed), scenario.rules, self.emit,
                                models.high(chosen["high"]), missing=scenario.missing, judge=models.judge(chosen["judge"]))
-        self.onboard.case.confirms = scenario.rescued  # the ground team knows whom it has rescued
+        self.typed: dict[int, tuple[str, int]] = {}  # reports marked as a rescue on the page -> of whom, and how many
+        self.onboard.case.confirms = self.rescued  # the ground team knows whom it has rescued
         self.planner = models.commander(chosen["commander"])
         if isinstance(self.planner, KeyReader):  # the perfect reader reads this mission's own key
             self.planner.key = scenario.key or {}
@@ -88,6 +89,7 @@ class Flight:
             data["search"] = [{"person": t.person, "place": t.place, "strength": t.strength, "box": box(t.place),
                                **({"part": t.part, "part_box": self.onboard.part_box(t.place, t.part)} if t.part else {})}
                               for t in self.onboard.case.targets]
+            data["missing"] = [{"person": p.name, "how_many": p.how_many} for p in self.onboard.case.people if p.status == "missing"]
         self.events.append({"kind": kind, "t": round(self.drone.t, 2), **rounded(data)})
         self._more.set()
         self._more = asyncio.Event()
@@ -102,11 +104,27 @@ class Flight:
             self._drawn = rows
             self.emit("expect", columns=grid.shape[1], rows=rows)
 
+    def report(self, text: str, rescued: tuple[str, int] | None = None) -> None:
+        """Someone on the ground sends in a report, and says if it is a rescue: of whom, and how many."""
+        number = self.control.add_report("You", text)
+        if rescued:
+            self.typed[number] = rescued
+
+    def rescued(self, report: int, person: str, how_many: int) -> bool:
+        """What the ground team's records say. One typed on the page was marked with a name from the agent's own list,
+        so it is about exactly that person or group, and not about another whose name holds the same words."""
+        if report in self.typed:
+            who, size = self.typed[report]
+            return how_many <= size and person.strip().lower() == who.lower()
+        return in_records(self.scenario.rescues, report, person, how_many)
+
     async def run(self) -> None:
         try:
             await fly_mission(self.control, self.planner, self.emit)
-        except Exception:
+        except Exception as error:
             log.exception("the mission went wrong")
+            if not (self.drone.landed and any(e["kind"] == "agent_lost" for e in self.events)):  # it was the flight that broke
+                self.emit("crashed", why=f"{type(error).__name__}: {error}")
         try:
             self.debrief()
         except Exception:  # the flight is over either way: nobody should be left waiting for it
@@ -120,12 +138,13 @@ class Flight:
         low = [f for i, f in self.onboard.photos.items() if i not in self.onboard.covers]  # wide photos are not for people
         score = score_reports(reports, people, bystanders=self.scenario.bystanders)
         found = {person: reports[report].t for report, person in score.matches}
+        nearest = [round(min(math.dist((r.x, r.y), (p.x, p.y)) for r in reports), 1) if reports else None for p in people]
         right = {report for report, _ in score.matches} | set(score.bystanders)
         self.emit("debrief", found=score.found, total=score.total, false_alarms=score.false_alarms,
                   bystanders=len(score.bystanders),
                   wrong=[lead.id for i, lead in enumerate(leads) if i not in right], photos=len(self.onboard.photos), distance=self.drone.distance_m,
                   people=[{"x": p.x, "y": p.y, "found": i in found, "at": found.get(i), "photographed": any(f.contains(p.x, p.y) for f in low),
-                           "nearest_m": round(min((math.dist((r.x, r.y), (p.x, p.y)) for r in reports), default=math.inf), 1),
+                           "nearest_m": nearest[i],  # none if the drone reported nobody
                            "mentioned": i >= len(self.scenario.mentioned) or self.scenario.mentioned[i]}
                           for i, p in enumerate(people)],
                   reports=len(reports), safe_calls=[[c[0], c[1], c[2]] for c in self.onboard.case.safe_calls],
@@ -292,7 +311,14 @@ class Station:
             text = str(wanted.get("text", "")).strip()[:400]
             if not text:
                 return JSONResponse({"error": "the report is empty"}, 400)
-            control.add_report("You", text)
+            rescued = None
+            if "rescued" in wanted:
+                who, how_many = str(wanted["rescued"]).strip(), wanted.get("how_many")
+                named = {p.name: p.how_many for p in self.flight.onboard.case.people if p.status == "missing"}
+                if who not in named or type(how_many) is not int or not 1 <= how_many <= named[who]:
+                    return JSONResponse({"error": "choose somebody who is still missing, and how many of them were rescued"}, 400)
+                rescued = who, how_many
+            self.flight.report(text, rescued)
         elif what == "recall":
             self.flight.onboard.go_home("called back by the team")
         elif what == "rate" and wanted.get("rate") in RATES:

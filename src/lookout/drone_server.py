@@ -33,6 +33,7 @@ home. Your part is to keep that up to date: call wait_for_news, read what it ret
 repeat until the drone has landed."""
 GROUND_S = 60.0  # the longest the agent may plan before the drone takes off anyway
 GROUND_ANSWERS = 4  # and the most answers it may give in that time
+RETRY_S = 15.0  # how long after a step with no answer its unread reports are tried again
 
 
 class News(BaseModel):
@@ -193,10 +194,12 @@ class MissionControl:
         self.rate = rate
         self._wake()
 
-    def add_report(self, source: str, text: str) -> None:
-        """Someone on the ground sends in a report during the flight."""
-        self._take(self.intel.add(self.onboard.drone.t, source, text))
+    def add_report(self, source: str, text: str) -> int:
+        """Someone on the ground sends in a report during the flight. Returns its number."""
+        report = self.intel.add(self.onboard.drone.t, source, text)
+        self._take(report)
         self._wake()
+        return report.id
 
     async def next_report(self) -> None:
         """Returns when the next report arrives. A report is worth dropping a thought about anything else for."""
@@ -210,7 +213,8 @@ class MissionControl:
     async def wait(self) -> News:
         """Before take-off this returns at once, so the agent can see what its last answer changed. In the air it
         returns when something is worth a step: a report, the end of a visit to a target, a sighting that may
-        well be one of the missing, or lines of the last answer that were refused."""
+        well be one of the missing, or lines of the last answer that were refused. If the last step got no answer,
+        the reports it held come back after a short pause."""
         onboard, drone = self.onboard, self.onboard.drone
         on_ground = not self._cleared.is_set()
         if on_ground:
@@ -218,8 +222,10 @@ class MissionControl:
         else:
             self.agent_awake = False
             self._wake()
+            unread = self._unanswered and self._unanswered[0]  # reports of a step that got no answer: do not leave them lying
+            again = drone.t + RETRY_S if unread else math.inf
             try:
-                while not self._has_news():
+                while not self._has_news() and drone.t < again:
                     await asyncio.sleep(0) if math.isinf(self.rate) else await self._changed_or(0.05)
             finally:
                 self.agent_awake = not drone.landed

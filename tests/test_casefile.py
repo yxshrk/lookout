@@ -323,3 +323,68 @@ def test_a_rescue_closes_only_the_case_of_the_people_it_is_about():
     assert "3 of them were rescued" in c.apply(answer(people=[person("family from the flats", 4)]))[0]  # nobody is added after
     assert {p.name: p.status for p in c.people} == {"family from the flats": "safe", "couple": "missing", "other family": "missing"}
 
+
+def test_somebody_taken_back_can_be_named_again_by_the_report_that_corrects_it():
+    c = case()
+    c.apply(answer(people=[person("nurse", source="1")], targets=[Target(person="nurse", place="round garden", strength="likely", source="1")]))
+    right = Target(person="nurse", place="white building", strength="likely", source="2")
+    assert c.apply(answer(retract=["1"], people=[person("nurse", source="2")], targets=[right])) == []
+    assert [(p.name, p.status) for p in c.people] == [("nurse", "missing")] and [t.place for t in c.targets] == ["white building"]
+
+
+def test_a_refused_safe_call_does_not_make_the_group_smaller():
+    c = case(headcount=5)
+    c.confirms = lambda report, person, how_many: False
+    c.apply(answer(people=[person("family", 3)], targets=[Target(person="family", place="white building", strength="likely", source="1")]))
+    [refused] = c.apply(answer(people=[person("family", 2, wears=["red"], status="safe", source="2")]))
+    assert "stays missing" in refused and [(p.how_many, p.wears, p.status) for p in c.people] == [(3, ("red",), "missing")] and c.others == 2
+
+
+def test_a_group_gets_smaller_only_by_a_rescue_the_ground_team_knows_of():
+    c = case(headcount=5)
+    c.confirms = lambda report, person, how_many: (report, person) == (2, "family") and how_many <= 1  # one of them was picked up
+    c.add_report(3, "Neighbour", "I heard two of them got out.")
+    c.apply(answer(people=[person("family", 3)]))
+    [refused] = c.apply(answer(people=[person("family", 1, source="3")]))
+    assert "'family' stays 3" in refused and "2 of them rescued in report 3" in refused and c.people[0].how_many == 3
+    assert c.apply(answer(people=[person("family", 2, source="2")])) == [] and c.people[0].how_many == 2
+    assert "stays 2" in c.apply(answer(people=[person("family", 1, source="2")]))[0]  # the same rescue does not count twice
+    assert "stays missing" in c.apply(answer(people=[person("family", status="safe", source="2")]))[0]  # nor close the case of the rest
+    assert [(p.how_many, p.status) for p in c.people] == [(2, "missing")]
+
+
+def test_a_slip_in_a_groups_size_can_be_corrected_from_the_report_that_gave_it():
+    c = case(headcount=5)
+    c.confirms = lambda report, person, how_many: False
+    c.apply(answer(people=[person("family", 4, source="1")]))
+    assert c.apply(answer(people=[person("family", 3, source="1")])) == [] and c.people[0].how_many == 3
+
+
+def test_reading_a_report_again_never_takes_a_group_below_what_the_other_reports_say():
+    c = case(headcount=5)
+    c.confirms = lambda report, person, how_many: False
+    c.add_report(3, "Neighbour", "I heard one of them got out.")
+    c.apply(answer(people=[person("brothers", 2)]))
+    c.apply(answer(people=[person("brothers", 2, source="3")]))  # the rumour repeats the number, which does not make it its own
+    assert "stays 2" in c.apply(answer(people=[person("brothers", 1, source="3")]))[0] and c.people[0].how_many == 2
+    c.apply(answer(people=[person("brothers", 4, source="3")]))
+    assert "stays 4" in c.apply(answer(people=[person("brothers", 1, source="3")]))[0] and c.people[0].how_many == 4
+    assert c.apply(answer(people=[person("brothers", 2, source="3")])) == [] and c.people[0].how_many == 2  # back to where it was
+
+
+def test_a_rescue_of_part_of_a_group_leaves_the_rest_missing_with_their_targets():
+    c = case(headcount=5)
+    c.confirms = lambda report, person, how_many: (report, person) == (2, "family") and how_many <= 2
+    c.apply(answer(people=[person("family", 3)], targets=[Target(person="family", place="white building", strength="likely", source="1")]))
+    for _ in range(2):  # saying it again changes nothing: the same two people
+        c.apply(answer(people=[person("family", 2, status="safe", source="2")]))
+        assert [(p.how_many, p.status) for p in c.people] == [(1, "missing")] and len(c.targets) == 1
+    assert c.safe_calls[0] == ("family", "2", True)
+
+
+def test_a_rescue_of_the_whole_group_closes_the_case_whatever_number_the_line_gives():
+    c = case(headcount=5)
+    c.confirms = lambda report, person, how_many: how_many <= 3
+    c.apply(answer(people=[person("family", 3)]))
+    assert c.apply(answer(people=[person("family", 1, status="safe", source="2")])) == []
+    assert [(p.how_many, p.status) for p in c.people] == [(3, "safe")] and c.others == 2

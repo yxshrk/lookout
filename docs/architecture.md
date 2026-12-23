@@ -125,6 +125,10 @@ than are missing is refused.
    | 0.20 to 0.62 | Cut out and sent to the judge, at most 24 a photo. "Person" makes it a sighting, marked as unsure. Anything else is dropped |
    | under 0.20 | Dropped |
 
+   Boxes in one photo that are at least 1.5 m apart are different people. A box within 3 m of somebody seen in an earlier
+   photo is that person again. A spot that a closer look ruled out counts again when it is seen clearly, or when the judge
+   says it is a person.
+
    The drone doesn't wait for the judge. When the verdict comes, the photo counts for what the detector and the judge spot
    together. If the call fails, the photo counts for what the detector spots alone.
 5. When a visit ends, back to 1.
@@ -310,13 +314,14 @@ not been tuned.
 | The agent has no tool that flies the drone | It decides what is worth looking at, never where to go this second |
 | Home and the no-fly zone are the autopilot's | A wrong answer can waste battery but cannot lose the drone |
 | An answer that names a place, person or report that does not exist is refused, with the reason | The agent corrects it in the next step |
-| "Safe" is accepted only when the rescue team's own records show that this person, and that many people, were rescued in the report it cites. One rescue closes one case, and a rescued group can't grow afterwards | A wrong "safe" ends the search for somebody who is still out there. It is the worst mistake a commander can make |
+| "Safe" is accepted only when the rescue team's own records show that this person, and that many people, were rescued in the report it cites. One rescue closes one case, and a rescued group can't grow afterwards. A rescue typed in on the live page goes into those records when the sender marks whom it is about | A wrong "safe" ends the search for somebody who is still out there. It is the worst mistake a commander can make |
+| A group gets smaller only by a rescue in those records, or when a report is read again to correct a slip, and then not below what the other reports say. If only some of a group are rescued, the rest stay missing with their targets | Otherwise a rumour that two of three got out would end the search for them where they were last seen |
 | "Cleared" needs a report as its source | An empty search can never rule a place out |
 | A sighting never closes a case | Most sightings are residents |
 | The judge only judges spots the detector found, and sees no report, no list of people and no map | It can't invent a person, and what it says doesn't depend on what the commander hopes for |
 | Everything the agent does carries its source and can be undone | A wrong "safe" must be reversible |
 | The number of missing people is the rescue team's, and changes only through "safe" | The agent cannot lose somebody by leaving them out |
-| No answer in time (45 s for Claude, 60 s for a local model): the step is tried once more at once. If that fails too, its news goes into the next step. After three such steps in a row the keyword rules read the reports, starting with the unread ones, for the rest of the flight | The search never depends on the agent being fast, or being there at all. In the pilot the rules found 8 of 26 people and nobody reading found 2 |
+| No answer in time (45 s for Claude, 60 s for a local model): the step is tried once more at once. If that fails too, its news goes into the next step, which comes within 15 s of flight if a report is still unread. After three such steps in a row the keyword rules read the reports, starting with the unread ones, for the rest of the flight | The search never depends on the agent being fast, or being there at all. In the pilot the rules found 8 of 26 people and nobody reading found 2 |
 | Nothing is trusted completely | 35% for a low photo, never zero for water, 70% for the best report |
 
 ## 9. What is recorded
@@ -388,8 +393,9 @@ The conflicting mission: two brothers, an elderly couple and a fisherman. This i
   the drone still found only 11 of 26 people. One photo from 33 m spots about a third of real people even with the judge.
 - **People the detector gives no score.** Of the 14 times somebody was in a low photo and not found, 11 had no spot for the
   judge to look at ([check](../experiments/benchmark/lost.txt)).
-- **Two people side by side count as one.** Boxes within 3 m of each other are taken for one person, so that the same person
-  is not reported twice. It cost Claude one find in the pilot. A rescue team sent there would meet both.
+- **Two people side by side can count as one.** They are told apart only when one photo shows a box on each, at least 1.5 m
+  apart: the detector sometimes puts two boxes on one person, up to 1.2 m apart. Spots that only the judge calls a person
+  still need 3 m between them. A rescue team sent there would meet both.
 - **Somebody nobody reported is found only by luck.** A flight photographs about 3% of the area from low down.
 - **Callers don't use the team's names for places.** When reports were written in free words, Claude named the right place
   for 67% of them ([check](../experiments/reading/check.txt)). When it also named a part of the place, the part was right 85%
