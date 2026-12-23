@@ -297,5 +297,6 @@ def test_a_rescue_closes_only_the_case_of_the_people_it_is_about():
     assert c.apply(answer(people=[person("family from the flats", 3, status="safe", source="2")])) == []
     assert len(c.apply(answer(people=[person("other family", status="safe", source="2")]))) == 1  # already used
     assert c.apply(answer(people=[person("Family from the flats", status="safe", source="2")])) == []  # the same people again
+    assert "3 of them were rescued" in c.apply(answer(people=[person("family from the flats", 4)]))[0]  # nobody is added after
     assert {p.name: p.status for p in c.people} == {"family from the flats": "safe", "couple": "missing", "other family": "missing"}
 

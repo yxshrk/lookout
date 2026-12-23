@@ -426,6 +426,8 @@ class Casefile:
         if change.how_many is not None and change.how_many < 1:
             return "a group has at least one person. To say somebody is safe, use status."
         old = next((p for p in self.people if p.name.lower() == plain), None)
+        if old and old.status == "safe" and change.status != "missing" and (change.how_many or 0) > old.how_many:
+            return f"{old.how_many} of them were rescued. Anybody still missing is a person or group with a name of their own."
         named = sum(p.how_many for p in self.people) - (old.how_many if old else 0) + (change.how_many or (old.how_many if old else 1))
         if named > self.headcount:
             return f"the rescue team is missing {self.headcount} people, and that would make {named} with a name."
