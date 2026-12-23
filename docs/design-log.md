@@ -1385,6 +1385,50 @@ more reports in its 8 flights, mostly of residents. It is left as it is, and nam
 - **The keyword rules take over when a model stops answering.** Before, the drone was left alone, as Qwen's was on 7004. They
   start at once with the reports the model left unread. The flights of section 19 were flown without this.
 - **Lines that take something out of the search are checked against the key.** Of the places it called empty, Sonnet had 0 of 6
-  wrong and Qwen 14 of 19, with repeats counted (8 different lines). Three of the 8 took "we have picked them up" for "nobody is there", and one
+  wrong and Qwen 8 of 10, each line counted once a flight (first given as 14 of 19, which counted repeats). Three of the 8 took "we have picked them up" for "nobody is there", and one
   called a place empty on a report that people were stuck there. Reports
   taken back were right for both. So nothing more is built to catch a wrong "empty" from Claude.
+
+## 21. Corrections after a code review (23 December)
+
+A review of the code on GitHub found twelve faults. All are corrected, each with a test. **No flight has been flown since, so
+the figures of section 19 describe the code before these changes.** One published figure was wrong and is corrected: the
+places Qwen called empty, above.
+
+**The case file and the agent**
+
+| Fault | Now |
+|---|---|
+| Somebody whose first report was taken back could never be named again, and nobody was told | The first report that still stands names them |
+| A "safe" that was refused still made the group smaller, if the line gave a smaller number | Only what doesn't shrink the group is kept from such a line |
+| Lowering a group's number took people off it without asking the ground team | It needs a rescue in their records, like "safe". Reading the report that gave the number again, to correct a slip, is still allowed |
+| Reports a failed step had left unread waited for the next event, which could be minutes away | They are tried again 15 s of flight later |
+
+**The drone**
+
+| Fault | Now |
+|---|---|
+| A spot ruled out once hid any person within 3 m for the rest of the flight | It is taken up again when seen clearly (over 0.70, or over the cut-off from as low as closer looks go), or when the judge says "person". It stands for 1.5 m round itself, not 3 m |
+| Two boxes in one photo within 3 m of each other became one person | Boxes at least 1.5 m apart are two people |
+
+*Why 1.5 m.* The 36 recorded flights hold 156 pairs of boxes of 0.62 or more within 3 m of each other in one photo. Each box was
+matched with the nearest missing person or known resident within 1.2 m. In 30 of the 89 pairs under 1.5 m, both boxes
+belonged to the same person. In the 67 from 1.5 m up, none did. The held-out missions also place companions no closer than 1.5 m.
+
+*What it costs.* Section 20 left pairs as they were, because splitting them all would send the rescue team many more
+reports. This rule splits fewer. With the boxes of the 36 flights fed through the old and the new matching, on the paths as
+flown, with every box of 0.62 or more counted and none of the judge's spots, reports go from 287 to 321, finds from 24 to 26, and false alarms from 124 to 136. That is
+an estimate, not a new flight.
+
+**The live page.** A flight that reported nobody showed no result, because "infinitely far" is not valid JSON. A rescue typed
+in during the flight could never close a case, because it was not on the ground team's records. The sender now says whom it
+is about and how many. A flight that breaks off says so.
+
+**The benchmark**
+
+- **A flight that crashes in the air is flown again**, as section 19 says. Before, it would have been scored as it was. All 36
+  flights landed, so none is affected.
+- **A timeout counts as a failed answer for every commander.** The runner would have flown a Claude flight with a timeout again,
+  while Qwen's counted. The run's logs show no flight set aside for a timeout, and Claude has no failed answer in
+  any of the 36, as commander or as judge, so the comparison in section 19 stands.
+- **Every line of `flights.jsonl` says where the flight's events are**, so `lost.py` and `replay.py` find flights that `run.py` makes.

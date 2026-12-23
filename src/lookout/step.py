@@ -38,8 +38,8 @@ already on the list. \
 Set how_many when somebody is new or the number changes. Set wears when a report gives clothing colours. Set status to \
 safe only when a report says that this very person has been rescued or is safe. Somebody else being safe does not \
 make them safe, and neither does the drone seeing someone. If only part of a group is safe, lower how_many instead. \
-Only the ground team can close a case: they accept safe when their own records show that rescue, and otherwise refuse \
-it and the search goes on.
+Only the ground team can close a case or take people off a group: they accept it when their own records show that \
+rescue, and otherwise refuse it and the search goes on.
 
 targets: where a person might be. The place is a name from the list exactly as it is written there, or the ground \
 beside one: "north of", "east of", "south of" or "west of" followed by the name. Reports often describe a place \

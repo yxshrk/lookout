@@ -3,7 +3,7 @@
     python -m experiments.benchmark.lost score     prints the table from lost.json
     PYTHONPATH=src python -m experiments.benchmark.lost record     makes lost.json again, in seconds
 
-`record` needs the flights' own photos (runs/fly/, not in this repository) and the trained detector. It runs the detector
+`record` needs the flights' own photos (under runs/, not in this repository; each line of flights.jsonl says where) and the trained detector. It runs the detector
 again on every low photo that shows somebody who was not found, and keeps its best score within 2 m of them. The photos
 were saved as JPEG, so a score can differ a little from the one in flight.
 """
@@ -22,12 +22,11 @@ def record() -> None:
     import numpy as np
     from PIL import Image
 
-    from experiments.benchmark.run import ARMS
     from lookout.detector import TrainedDetector
 
     detector, out = TrainedDetector(WEIGHTS, 0.05), []
     for flight in map(json.loads, (HERE / "flights.jsonl").read_text().splitlines()):
-        folder = Path(f"runs/fly/{ARMS[flight['arm']][0]}-ground-judge-s19-1/{flight['mission']}")
+        folder = Path(flight["folder"])
         events = json.loads((folder / "events.json").read_text())
         people = next(e for e in reversed(events) if e["kind"] == "debrief")["people"]
         for who, p in enumerate(people):

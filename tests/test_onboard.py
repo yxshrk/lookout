@@ -13,7 +13,7 @@ from lookout.casefile import Cleared, GroundReading, PersonChange, Target as Aim
 from lookout.detect import Detection, SimulatedDetector, clothing
 from lookout.figures import WEARING, Light
 from lookout.judge import StandInJudge
-from lookout.onboard import Onboard, Rules
+from lookout.onboard import Onboard, Rules, Stop
 from lookout.scene import Target, generate_scene, place_people_at
 from lookout.scout import CLASSES, UNKNOWN
 from lookout.sim import Drone, DroneSpec, Frame, crosses, render_view
@@ -436,3 +436,72 @@ def test_a_visit_is_told_to_the_agent_only_once_the_judge_has_answered_and_with_
     assert visit["sightings"] == ["S1"] and onboard.sightings[0].lead.status == "unsure"
     assert onboard.sightings[0].others == pytest.approx(1 / (judge.others_in + visit["photos"]))
 
+
+# ----------------------------------------------------------- two people side by side, and spots that were ruled out
+
+class Several(Scripted):
+    """Boxes at these spots, (x, y, score by photo), however high the photo was taken from."""
+
+    def __init__(self, *spots, threshold=0.0):
+        self.spots, self.threshold = spots, threshold
+
+    def detect(self, frame):
+        found = [(x, y, score(frame) if callable(score) else score) for x, y, score in self.spots if frame.contains(x, y)]
+        return [Detection(*frame.to_pixel(x, y), 20, 20, score) for x, y, score in found if score and score >= self.threshold]
+
+
+def over(detector, *altitudes, judge=None, rules=Rules()):
+    """Photos of the same ground, one after another, from these heights. Every verdict is in before the next."""
+    scene = blank_scene(persons=[Target(60, 45, 1.7, 0.5)], gsd=0.03)
+    drone, events = Drone(scene, DroneSpec(battery_s=600)), []
+    onboard = Onboard(drone, detector, rules, emit=lambda kind, **d: events.append((kind, d)), judge=judge)
+    for altitude in altitudes:
+        drone.set_altitude(altitude)
+        drone.fly_to(60, 45)
+        frame = drone.capture()
+        onboard.photos[frame.index] = frame
+        onboard._look_for_people(frame, Stop(60, 45, altitude, "check"))
+        wait([call.verdicts for call in onboard.calls])
+        onboard.collect()
+    return onboard
+
+
+@pytest.mark.parametrize("apart, people", [(1.0, 1), (1.6, 2), (2.5, 2)])
+def test_two_boxes_in_one_photo_are_two_people_unless_they_are_as_close_as_one_boxed_twice(apart, people):
+    onboard = over(Several((60, 45, 0.9), (60 + apart, 45, 0.85)), 40, 30, 40)
+    assert [round(r.x - 60, 1) for r in onboard.reports()] == [0, apart][:people]  # and later photos add nobody
+
+
+def test_one_person_whose_box_moves_a_little_is_still_one():
+    onboard = over(Several((60, 45, lambda f: 0.9 * (f.altitude > 35)), (61.8, 45, lambda f: 0.9 * (f.altitude < 35))), 40, 30, 40)
+    assert len(onboard.reports()) == 1
+
+
+def test_a_closer_look_at_two_people_settles_each_on_its_own_score():
+    one, two = (60, 45, lambda f: 0.6 if f.altitude > 26 else 0.9), (62, 45, lambda f: 0.6 if f.altitude > 26 else 0.0)
+    onboard = over(Several(one, two), 40, 25)
+    assert [(round(v.x), v.status) for v in onboard.leads] == [(60, "confirmed"), (62, "rejected")]
+
+
+def test_a_spot_that_was_ruled_out_is_reported_once_it_is_seen_clearly():
+    scores = iter([0.55, 0.0, 0.6, 0.95, 0.95])
+    onboard = over(Several((60, 45, lambda f: next(scores))), 40, 25, 40)
+    assert [v.status for v in onboard.leads] == ["rejected"] and onboard.reports() == []  # as doubtful as before: no second closer look
+    scores = iter([0.55, 0.0, 0.6, 0.95, 0.95])
+    onboard = over(Several((60, 45, lambda f: next(scores))), 40, 25, 40, 40, 40)
+    assert [v.status for v in onboard.leads] == ["confirmed"] and len(onboard.reports()) == len(onboard.sightings) == 1
+
+
+def test_a_spot_that_was_ruled_out_does_not_hide_somebody_beside_it():
+    onboard = over(Several((60, 45, lambda f: 0.55 * (f.index == 0)), (62, 45, lambda f: 0.55 * (f.index == 2) or 0.9 * (f.index == 3))), 40, 25, 40, 25)
+    assert [(round(v.x), v.status) for v in onboard.leads] == [(60, "rejected"), (62, "confirmed")]
+
+
+def test_the_judge_gets_a_spot_the_closer_look_ruled_out_and_its_word_counts():
+    judge = StandInJudge("person")
+    eyes = lambda: Several((60, 45, lambda f: 0.65 if f.altitude > 26 else 0.4), threshold=0.62)  # noqa: E731
+    onboard = over(eyes(), 40, 25, judge=judge)
+    [lead] = onboard.leads
+    assert judge.sheets == [1] and lead.status == "unsure" and "Second look" in lead.note and len(onboard.reports()) == 1
+    onboard = over(eyes(), 40, 25, judge=StandInJudge("not a person"))
+    assert [v.status for v in onboard.leads] == ["rejected"] and onboard.reports() == []

@@ -3,8 +3,8 @@
     PYTHONPATH=src python -m experiments.benchmark.run --missions 7
 
 It adds a line to flights.jsonl for every flight and skips flights already there, so it can be stopped and run again.
-A flight that lost its connection to Claude or to the local model server is flown again; a commander that answers badly
-or not at all counts as it is. With all five commanders a mission costs about $0.50 and takes about 15 minutes, most of
+A flight that crashed, or lost its connection to Claude or to the local model server, is flown again. A commander that
+answers badly, too late or not at all counts as it is, whichever model it is. With all five commanders a mission costs about $0.50 and takes about 15 minutes, most of
 it Qwen. A line keeps the fingerprint of the code it was flown on, and score.py says so if there is more than one.
 """
 
@@ -24,8 +24,8 @@ FOLDER = "missions/heldout"
 ARMS = {"sonnet": ("claude-sonnet", "claude-sonnet"), "qwen": ("qwen-4b", "claude-sonnet"), "rules": ("rules", "claude-sonnet"),
         "alone": ("none", "claude-sonnet"), "perfect": ("perfect", "claude-sonnet"), "qwen-nojudge": ("qwen-4b", "none"),
         "alone-nojudge": ("none", "none")}  # arm -> commander and judge, entries of models.toml
-BROKEN = ("APIConnectionError", "APITimeoutError", "ConnectError", "ConnectionError", "ReadTimeout", "URLError",
-          "ConnectionRefused")  # the line, not the model
+BROKEN = ("APIConnectionError", "ConnectError", "ConnectionError", "URLError", "ConnectionRefused")  # the line, not the
+# model. A timeout is not here: it is an answer that came too late, and counts against Claude and the local model alike
 
 
 def done() -> set[tuple[str, str]]:
@@ -44,8 +44,13 @@ def online() -> bool:
 
 
 def broken(events: Path) -> str | None:
-    """What in this flight's events says that the line to a model broke, if anything."""
-    for e in json.loads(events.read_text()):
+    """What in this flight's events says that it crashed or that the line to a model broke, if anything."""
+    happened = json.loads(events.read_text())
+    if not any(e["kind"] == "landed" for e in happened):
+        return next((f"crashed: {e['why'][:120]}" for e in happened if e["kind"] == "crashed"), "the drone never landed")
+    for e in happened:
+        if e["kind"] == "crashed":
+            return f"crashed: {e['why'][:120]}"
         text = f"{e.get('why', '')}{e.get('failed', '')}"
         if e["kind"] in ("no_answer", "agent_lost", "judged") and any(word in text for word in BROKEN):
             return f"{e['kind']}: {text[:120]}"
@@ -64,7 +69,7 @@ def fly(arm: str, mission: str) -> bool:
         print(f"{arm} {mission}: not counted, will fly again ({problem})", flush=True)
         return False
     with FLIGHTS.open("a") as f:
-        f.write(json.dumps({"arm": arm, **json.loads(lines[0])}) + "\n")
+        f.write(json.dumps({"arm": arm, **json.loads(lines[0]), "folder": str(out.relative_to(ROOT))}) + "\n")
     print(f"{arm} {mission}: done", flush=True)
     return True
 

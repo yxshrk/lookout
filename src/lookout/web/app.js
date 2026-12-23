@@ -15,7 +15,7 @@ let now = 0, follow = true, playing = true, flying = false, rate = 4;
 let shown = 0, state = null;
 
 function blank() {
-  return {info: null, poses: [], photos: [], leads: new Map(), seen: new Map(), targets: [], task: null, expect: null, doing: "Waiting for take-off", thinking: false, debrief: null};
+  return {info: null, poses: [], photos: [], leads: new Map(), seen: new Map(), targets: [], missing: [], task: null, expect: null, doing: "Waiting for take-off", thinking: false, debrief: null};
 }
 
 // ------------------------------------------------------------ what each event means
@@ -35,7 +35,7 @@ function apply(s, e) {
     case "task_done": s.task = null; break;
     case "expect": s.expect = e; break;
     case "thinking": s.thinking = true; break;
-    case "decision": s.targets = e.search; s.thinking = false; break;
+    case "decision": s.targets = e.search; s.missing = e.missing || []; s.thinking = false; break;
     case "agent_lost": case "dropped": case "no_answer": s.thinking = false; break;
     case "homeward": s.task = null; break;
     case "landed": s.doing = "Landed"; s.thinking = false; break;
@@ -100,6 +100,7 @@ function card(e) {
               rejected: () => build("drone", "Ruled out", `The sighting ${at}`, e.note)}[e.status]();
     case "homeward": return build("drone", "Drone", `Flying home: ${e.reason}`);
     case "landed": return build("drone", "Drone", "Landed safely");
+    case "crashed": return build("result", "The flight broke off", "Something in the program went wrong, so the result only covers the flight up to here.", e.why);
     case "debrief": return build("result", "Result", `Found ${e.found} of ${e.total} people, with ${e.false_alarms} false alarm${e.false_alarms === 1 ? "" : "s"}`,
                                  `${e.photos} photos, ${(e.distance / 1000).toFixed(1)} km flown`
                                  + (e.bystanders ? `. Also spotted ${e.bystanders} real ${e.bystanders === 1 ? "person" : "people"} who happened to be there when the map was photographed` : ""));
@@ -125,6 +126,7 @@ function catchUp() {
   }
   $("thinking").hidden = !state.thinking;
   $("doing").textContent = state.doing;
+  drawRescued();
   const people = [...state.leads.values()].filter(v => v.status === "confirmed").length, truth = state.debrief;
   $("count").textContent = truth ? `${truth.found} of ${truth.total}` : people;
   $("people").textContent = truth ? "people found" : people === 1 ? "person seen" : "people seen";
@@ -344,6 +346,17 @@ function drawCamera() {
   });
 }
 
+function drawRescued() {  // whom a report can say was rescued: the people the agent has named who are still missing
+  const box = $("rescued"), key = JSON.stringify(state.missing);
+  if (box.dataset.key === key) return;
+  const chosen = box.value;
+  box.dataset.key = key; box.hidden = !state.missing.length;
+  box.replaceChildren(new Option("Not a rescue", ""), ...state.missing.flatMap(({person, how_many}) =>
+    Array.from({length: how_many}, (_, i) => how_many - i).map(n =>
+      new Option(`Rescued: ${person}${how_many === 1 ? "" : n === how_many ? `, all ${n}` : `, ${n} of ${how_many}`}`, JSON.stringify([person, n])))));
+  if ([...box.options].some(o => o.value === chosen)) box.value = chosen;
+}
+
 function drawFinds() {
   const box = $("finds"), leads = [...state.leads.values()].filter(v => v.status !== "rejected");
   const key = leads.map(v => `${v.id}${v.status}${v.photo}${v.x}${wrong(v)}${JSON.stringify(state.seen.get(v.id)?.likely)}`).join();
@@ -432,7 +445,8 @@ $("say").addEventListener("submit", async e => {
   e.preventDefault();
   const text = $("words").value.trim();
   if (!text) return;
-  try { await send("report", {text}); $("words").value = ""; } catch (error) { $("doing").textContent = error.message; }
+  const [rescued, how_many] = $("rescued").value ? JSON.parse($("rescued").value) : [];
+  try { await send("report", {text, rescued, how_many}); $("words").value = $("rescued").value = ""; } catch (error) { $("doing").textContent = error.message; }
 });
 $("play").addEventListener("click", () => {
   if (!playing && now >= last() && !flying) { now = 0; follow = false; }

@@ -54,9 +54,6 @@ class Scenario:
         """A fresh copy for one flight, since reports move from scheduled to delivered."""
         return Intel(self.brief, list(self.places), list(self.documents), list(self.reports))
 
-    def rescued(self, report: int, person: str, how_many: int) -> bool:
-        return in_records(self.rescues, report, person, how_many)
-
 
 def available(folder: Path = MISSIONS) -> dict[str, str]:
     """Mission names and titles."""

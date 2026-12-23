@@ -8,11 +8,14 @@ LINES = ("retract", "people", "targets", "ground", "cleared")  # the parts of th
 
 def against_key(steps: list[dict], mission: dict) -> dict:
     """The two kinds of line that take ground or a report out of the search, and whether the mission's key says the same:
-    [place, by which report, right] for a place called empty, [report, right] for a report taken back."""
+    [place, by which report, right] for a place called empty, [report, right] for a report taken back. A
+    place that code refused to call empty is left out: that line changed nothing."""
     keys = {str(i): r["key"] for i, r in enumerate(mission["reports"], 1)}
     empty = {(place, source) for source, key in keys.items() for place in key.get("cleared", ())}
     wrong = {str(number) for key in keys.values() for number in key.get("retract", ())}
-    return {"cleared": [[c["place"], c["source"], (c["place"], c["source"]) in empty] for s in steps for c in s["cleared"]],
+    refused = lambda step, place: any(r.startswith(f"{place!r} not cleared: ") for r in step.get("refused") or ())  # noqa: E731
+    return {"cleared": [[c["place"], c["source"], (c["place"], c["source"]) in empty] for s in steps for c in s["cleared"]
+                        if not refused(s, c["place"])],
             "taken_back": [[number, str(number) in wrong] for s in steps for number in s["retract"]]}
 
 

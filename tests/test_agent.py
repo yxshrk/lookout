@@ -11,7 +11,7 @@ pytest.importorskip("langgraph")
 from lookout.agent import AgentStrategy, fly_mission  # noqa: E402
 from lookout.casefile import Answer  # noqa: E402
 from lookout.detect import Detection  # noqa: E402
-from lookout.drone_server import MissionControl  # noqa: E402
+from lookout.drone_server import RETRY_S, MissionControl  # noqa: E402
 from lookout.intel import Document, FieldReport, Intel, Place  # noqa: E402
 from lookout.onboard import Onboard  # noqa: E402
 from lookout.planners import PlannerFailed, RuleReader  # noqa: E402
@@ -266,10 +266,18 @@ def test_when_a_model_stops_answering_the_keyword_rules_read_on():
 
 def test_the_rules_read_what_the_model_left_unread_without_waiting_for_more():
     planner = Scripted({}, *[PlannerFailed("no signal")] * 20)
-    control, events = fly(planner, people=(), reports=[(10, "x"), (20, "x"), (30, "Somebody at the old bridge")])  # the last one
+    control, events = fly(planner, people=(), reports=[(10, "Somebody at the old bridge")])  # nothing else happens after it
     over = next(t for kind, t, _ in events if kind == "handed_over")
-    assert [t.place for t in control.onboard.case.targets] == ["old bridge"]
+    assert [t.place for t in control.onboard.case.targets] == ["old bridge"] and 10 + 2 * RETRY_S <= over < 10 + 3 * RETRY_S
     assert next(t for kind, t, d in events if kind == "decision" and d["targets"]) == over
+
+
+def test_a_report_the_model_failed_to_read_is_tried_again_soon_and_not_at_the_next_event():
+    down = PlannerFailed("no signal")
+    planner = Scripted({}, down, down, dict(targets=[target("old bridge", "others", "1")]))
+    _, events = fly(planner, people=(), reports=[(10, "Somebody at the old bridge")])
+    told = next(t for kind, t, d in events if kind == "decision" and d["targets"])
+    assert 10 + RETRY_S <= told < 10 + 2 * RETRY_S and not any(kind == "handed_over" for kind, _, _ in events)
 
 
 def test_a_model_that_never_answers_still_leaves_a_flight_that_reads_its_reports():
