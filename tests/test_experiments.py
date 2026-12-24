@@ -37,12 +37,34 @@ LANDED = {"kind": "landed"}
     ([{"kind": "no_answer", "why": "Qwen could not answer (TimeoutError)"}, LANDED], False),  # whichever model it is
     ([{"kind": "no_answer", "why": "Claude could not answer (APIConnectionError)"}, LANDED], True),
     ([{"kind": "judged", "failed": "Claude could not answer (APIConnectionError)"}, LANDED], True),
+    ([{"kind": "no_answer", "why": "No connection to Claude (ConnectTimeout)"}, LANDED], True),
     ([{"kind": "crashed", "why": "RuntimeError: out of memory"}], True),
     ([{"kind": "photo"}], True),  # it never landed
 ])
 def test_only_a_crash_or_a_lost_connection_is_flown_again(benchmark, tmp_path, events, again):
     (tmp_path / "events.json").write_text(json.dumps([*events, {"kind": "debrief"}]))
     assert bool(benchmark("run").broken(tmp_path / "events.json")) == again
+
+
+@pytest.mark.parametrize("cause, again", [("ConnectTimeout", True), ("ConnectError", True), ("WriteTimeout", True), ("ReadError", True), ("ReadTimeout", False)])
+def test_a_connection_that_does_not_open_is_not_held_against_claude_but_a_slow_answer_is(benchmark, tmp_path, cause, again):
+    anthropic = pytest.importorskip("anthropic")
+    import httpx2
+    from lookout.agent.casefile import Answer
+    from lookout.agent.planners import ClaudePlanner, PlannerFailed
+    from lookout.vision.judge import ClaudeJudge, JudgeFailed
+    from PIL import Image
+
+    def fail(request):
+        raise getattr(httpx2, cause)("", request=request)
+    client = anthropic.Anthropic(api_key="test", max_retries=0, http_client=httpx2.Client(transport=httpx2.MockTransport(fail)))
+    with pytest.raises(PlannerFailed) as asked:
+        ClaudePlanner(client=client).ask("", "", Answer)
+    with pytest.raises(JudgeFailed) as judged:
+        ClaudeJudge(client=client).judge(Image.new("RGB", (8, 8)), 1)
+    for event in ({"kind": "no_answer", "why": str(asked.value)}, {"kind": "judged", "failed": str(judged.value)}):
+        (tmp_path / "events.json").write_text(json.dumps([event, LANDED]))
+        assert bool(benchmark("run").broken(tmp_path / "events.json")) == again
 
 
 def test_a_place_called_empty_twice_counts_once_and_one_that_was_refused_not_at_all(benchmark):
@@ -58,6 +80,11 @@ def test_a_place_called_empty_twice_counts_once_and_one_that_was_refused_not_at_
     assert next(line for line in table.splitlines() if line.startswith("sonnet")).split()[1:4] == ["1", "of", "2"]
 
 
+def test_steps_the_keyword_rules_took_for_a_model_that_was_away_are_not_counted_as_its_own(benchmark):
+    kinds = ["decision", "handed_over", "decision", "decision", "handed_back", "decision", "handed_over", "decision"]
+    assert [e["n"] for e in benchmark("record").by_the_model([{"kind": kind, "n": n} for n, kind in enumerate(kinds)])] == [0, 5]
+
+
 def test_a_flight_that_reported_nobody_can_be_scored(benchmark):
     near = benchmark("score").near
     assert not near({"nearest_m": None}) and not near({"nearest_m": 5.1}) and near({"nearest_m": 5.0})
@@ -65,6 +92,6 @@ def test_a_flight_that_reported_nobody_can_be_scored(benchmark):
 
 def test_every_flight_says_where_its_events_are_and_the_replay_page_uses_that(benchmark):
     flights = [json.loads(line) for line in (ROOT / "experiments/benchmark/flights.jsonl").read_text().splitlines()]
-    folders = {Path(f["folder"]) for f in flights}
-    assert len(folders) == len(flights) and all(f["folder"].endswith(f["mission"]) for f in flights)
-    assert {r.events for r in benchmark("replay").RECORDINGS} <= folders
+    flown = {Path(f["folder"]): f["mission"] for f in flights}
+    assert len(flown) == len(flights)
+    assert all(flown[r.events] == r.mission for r in benchmark("replay").RECORDINGS)

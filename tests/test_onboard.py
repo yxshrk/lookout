@@ -504,6 +504,19 @@ def test_a_spot_that_was_ruled_out_does_not_hide_somebody_beside_it():
     assert [(round(v.x), v.status) for v in onboard.leads] == [(60, "rejected"), (62, "confirmed")]
 
 
+def test_a_person_seen_a_little_nearer_to_a_ruled_out_spot_is_still_the_same_person():
+    known, moved = (60, 45, lambda f: 0.9 * (f.index < 2)), (61.2, 45, lambda f: 0.9 * (f.index == 2))
+    decoy = (62, 45, lambda f: 0.55 * (f.index == 0))
+    onboard = over(Several(known, moved, decoy), 40, 25, 40)
+    assert [(round(v.x), v.status) for v in onboard.leads] == [(60, "confirmed"), (62, "rejected")] and len(onboard.reports()) == 1
+
+
+def test_beside_a_person_who_is_known_a_ruled_out_spot_can_still_turn_out_to_be_another():
+    known, beside = (60, 45, 0.9), (62, 45, lambda f: {0: 0.55, 2: 0.9}.get(f.index, 0))
+    onboard = over(Several(known, beside), 40, 25, 40)
+    assert [v.status for v in onboard.leads] == ["confirmed", "confirmed"] and len(onboard.reports()) == 2
+
+
 def test_the_judge_gets_a_spot_the_closer_look_ruled_out_and_its_word_counts():
     judge = StandInJudge("person")
     eyes = lambda: Several((60, 45, lambda f: 0.65 if f.altitude > 26 else 0.4), threshold=0.62)  # noqa: E731

@@ -28,6 +28,7 @@ class Recording:
     name: str  # of its folder on the page
     title: str
     events: Path  # a folder with events.json and the photos, as `Flight.save` leaves it
+    mission: str  # the mission that was flown, by the name of its file
     note: str  # what happens in this flight, in a sentence or two
     moments: tuple[tuple[int, str], ...] = ()  # (second, what to see there), to jump to
 
@@ -111,7 +112,7 @@ def build(recordings: list[Recording], intro: str, out: Path, folder: Path = MIS
         "recordings": json.dumps([{"name": r.name, "title": r.title, "note": r.note, "moments": r.moments} for r in recordings]),
         "speeds": json.dumps(SPEEDS), "colours": json.dumps(COLOURS)})
 
-    scenario = scenarios.load(recordings[0].events.name, folder)
+    scenario = scenarios.load(recordings[0].mission, folder)
     (out / "ground").mkdir(exist_ok=True)
     (out / "ground/map.jpg").write_bytes(shrunk(scenario.scene.image))
     if scenario.satellite is not None:

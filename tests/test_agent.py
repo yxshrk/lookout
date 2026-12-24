@@ -8,10 +8,11 @@ import pytest
 from conftest import blank_scene
 
 pytest.importorskip("langgraph")
+from lookout.agent import drone_server, loop  # noqa: E402
 from lookout.agent.casefile import Answer  # noqa: E402
-from lookout.agent.drone_server import RETRY_S, MissionControl  # noqa: E402
+from lookout.agent.drone_server import MissionControl  # noqa: E402
 from lookout.agent.intel import Document, FieldReport, Intel, Place  # noqa: E402
-from lookout.agent.loop import AgentStrategy, fly_mission  # noqa: E402
+from lookout.agent.loop import ASK_AGAIN_S, AgentStrategy, fly_mission  # noqa: E402
 from lookout.agent.planners import PlannerFailed, RuleReader  # noqa: E402
 from lookout.drone.onboard import Onboard  # noqa: E402
 from lookout.simulator.scene import Target  # noqa: E402
@@ -79,7 +80,7 @@ def fly(planner, reports=(), battery=200, rate=math.inf, people=((100, 20),), du
     async def go():
         jobs = [fly_mission(control, planner, emit)] + ([during(control, events)] if during else [])
         await asyncio.gather(*jobs)
-    asyncio.run(go())
+    asyncio.run(asyncio.wait_for(go(), 60))
     assert onboard.drone.landed and onboard.drone.battery >= onboard.drone.spec.reserve_s - 1e-6
     return control, events
 
@@ -254,44 +255,159 @@ def test_a_new_report_cuts_into_a_thought_about_anything_else():
 
 
 def test_when_a_model_stops_answering_the_keyword_rules_read_on():
-    planner = Scripted(dict(people=[person()], targets=[target("barn")]), {}, *[PlannerFailed("no signal")] * 20)
+    planner = Scripted(dict(people=[person()], targets=[target("barn")]), {}, *[PlannerFailed("no signal")] * 40)
     said = {10: "Somebody waved from the old bridge"}  # arrives while the model is failing
     control, events = fly(planner, people=(), missing=2, reports=[(t, said.get(t, "x")) for t in range(10, 150, 10)])
-    assert len(planner.asked) == 2 + 3 * 2  # three steps, each tried twice, then it is no longer asked
     kinds = [kind for kind, _, _ in events]
-    assert kinds.count("no_answer") == 6 and kinds.count("handed_over") == 1
+    over = kinds.index("handed_over")
+    assert kinds.count("handed_over") == 1 and "handed_back" not in kinds
+    assert kinds[:over].count("no_answer") == 1  # at once, while the model goes on being asked
+    tries = [t for kind, t, _ in events if kind == "thinking" and t > 0]
+    assert len(tries) > 6 and tries[1] - tries[0] < 2  # a second time at once, and later on again and again
     assert {(t.person, t.place) for t in control.onboard.case.targets} == {("guard", "barn"), ("others", "old bridge")}
-    assert "decision" in kinds[kinds.index("handed_over"):] and photos(events, "own")
+    assert "decision" in kinds[over:] and photos(events, "own")
 
 
-def test_the_rules_read_what_the_model_left_unread_without_waiting_for_more():
-    planner = Scripted({}, *[PlannerFailed("no signal")] * 20)
-    control, events = fly(planner, people=(), reports=[(10, "Somebody at the old bridge")])  # nothing else happens after it
-    over = next(t for kind, t, _ in events if kind == "handed_over")
-    assert [t.place for t in control.onboard.case.targets] == ["old bridge"] and 10 + 2 * RETRY_S <= over < 10 + 3 * RETRY_S
-    assert next(t for kind, t, d in events if kind == "decision" and d["targets"]) == over
+def test_a_report_waits_for_one_unanswered_try_and_then_the_rules_read_it():
+    planner = Scripted({}, *[PlannerFailed("it timed out")] * 20)
+    control, events = fly(planner, people=(), battery=300, reports=[(10, "Somebody at the old bridge")])  # nothing else happens after it
+    kinds = [kind for kind, _, _ in events]
+    told = kinds.index("report")
+    read = next(i for i, (kind, _, d) in enumerate(events) if kind == "decision" and d["targets"])
+    assert [k for k in kinds[told:read] if k in ("thinking", "no_answer", "handed_over")] == ["thinking", "no_answer", "handed_over"]
+    assert [t.place for t in control.onboard.case.targets] == ["old bridge"] and events[read][1] < 15
+    asked = [t for kind, t, _ in events if kind == "thinking" and t > 0]
+    assert len(asked) >= 8 and asked[5] < 50 and all(b - a >= ASK_AGAIN_S for a, b in zip(asked[5:], asked[6:]))  # less often after three steps
 
 
-def test_a_report_the_model_failed_to_read_is_tried_again_soon_and_not_at_the_next_event():
-    down = PlannerFailed("no signal")
-    planner = Scripted({}, down, down, dict(targets=[target("old bridge", "others", "1")]))
-    _, events = fly(planner, people=(), reports=[(10, "Somebody at the old bridge")])
-    told = next(t for kind, t, d in events if kind == "decision" and d["targets"])
-    assert 10 + RETRY_S <= told < 10 + 2 * RETRY_S and not any(kind == "handed_over" for kind, _, _ in events)
+def test_a_model_that_went_quiet_with_nothing_to_read_does_not_hold_up_the_next_report():
+    planner = Scripted(dict(people=[person()], targets=[target("barn")]), {}, *[PlannerFailed("it timed out")] * 40)
+    _, events = fly(planner, far=True, people=(), battery=300, reports=[(120, "Somebody at the old bridge")])
+    kinds = [kind for kind, _, _ in events]
+    told = kinds.index("report")
+    read = kinds.index("decision", told)
+    assert "no_answer" in kinds[:told] and "thinking" not in kinds[told:read]  # it failed on a visit
+    assert [t["place"] for t in events[read][2]["targets"]] == ["old bridge"]
 
 
-def test_a_model_that_never_answers_still_leaves_a_flight_that_reads_its_reports():
-    planner = Scripted(*[PlannerFailed("no signal")] * 20)
-    control, events = fly(planner, people=(), reports=[(0, "Look at the barn"), (60, "Now the old bridge")])
-    assert len(planner.asked) == 6 and control.onboard.drone.landed
+def test_a_try_that_fails_once_leaves_the_model_in_command():
+    named = dict(people=[person()], targets=[target("old bridge", source="1")])
+    planner = Scripted({}, PlannerFailed("it timed out"), named)
+    control, events = fly(planner, people=(), reports=[(10, "Smoke at the barn"), (60, "Any news?")])
+    kinds = [kind for kind, _, _ in events if kind in ("handed_over", "handed_back")]
+    assert kinds == ["handed_over", "handed_back"] and "Smoke at the barn" in new(planner.asked[2])
+    assert "guard (1), missing. Targets: old bridge, likely (report 1)" in planner.asked[3] and "Any news?" in new(planner.asked[3])
+    assert not any("report names" in d["thought"] for kind, t, d in events if kind == "decision" and t >= 60)
+
+
+def test_a_slow_model_that_does_answer_never_brings_in_the_rules():
+    planner = Scripted(takes_s=1.0)
+    control, events = fly(planner, people=(), rate=40, reports=[(t, "Smoke at the barn") for t in range(5, 90, 12)])
+    assert not {kind for kind, _, _ in events} & {"handed_over", "handed_back", "no_answer"} and control.onboard.case.targets == []
+
+
+def test_the_drone_takes_off_on_time_while_an_answer_is_awaited(monkeypatch):
+    monkeypatch.setattr(drone_server, "GROUND_S", 0.3)
+    up = []
+
+    async def during(control, events):
+        while control.onboard.drone.t == 0:
+            await asyncio.sleep(0.01)
+        up.append([kind for kind, _, _ in events if kind in ("thinking", "no_answer", "decision")])
+    stalled = Unplugged(-1, math.inf, takes_s=1.0)
+    control, _ = fly(stalled, people=(), during=during, reports=[(0, "Look at the barn")])
+    assert [t.place for t in control.onboard.case.targets] == ["barn"]
+    slow = Scripted(dict(people=[person()], targets=[target("old bridge")]), takes_s=1.0)
+    control, events = fly(slow, people=(), during=during)
+    assert [t.place for t in control.onboard.case.targets] == ["old bridge"]  # its plan still counts when it comes
+    assert up == [["thinking"], ["thinking"]] and not any(kind == "handed_over" for kind, _, _ in events)
+
+
+def test_what_it_wanted_to_look_up_when_the_drone_took_off_is_left(monkeypatch):
+    monkeypatch.setattr(drone_server, "GROUND_S", 0.2)
+    ask = dict(look_up="where do children hide")
+    planner = Scripted(ask, ask, takes_s=0.5)
+    _, events = fly(planner, people=())
+    assert "look_up" in planner.forms[0].model_fields and "look_up" not in planner.forms[1].model_fields
+    assert "Not possible: the notes can only be searched before take-off" in planner.asked[1]
+
+
+class Unplugged(Scripted):
+    """A model whose connection is down from one moment of the flight to another. Each try then takes `takes_s`."""
+
+    def __init__(self, down, up, *answers, takes_s=0.0):
+        super().__init__(*answers)
+        self.down, self.up, self.stalls_s, self.control, self.times = down, up, takes_s, None, []
+
+    async def watch(self, control, events):
+        self.control = control
+
+    def ask(self, instructions, message, answer_type):
+        now = self.control.onboard.drone.t if self.control else 0.0
+        self.times.append(now)
+        if self.down <= now < self.up:
+            self.asked.append(message)
+            time.sleep(self.stalls_s)
+            raise PlannerFailed("no signal")
+        return super().ask(instructions, message, answer_type)
+
+
+def test_a_model_whose_connection_comes_back_is_in_command_again_and_reads_what_it_missed():
+    back = dict(people=[person()], targets=[target("old bridge", source="2")])
+    planner = Unplugged(10, 50, {}, back)
+    control, events = fly(planner, people=(), battery=300, during=planner.watch,
+                          reports=[(10, "Smoke at the barn"), (48, "The guard went to the old bridge"), (200, "Any news?")])
+    when = {kind: t for kind, t, _ in reversed(events) if kind in ("handed_over", "handed_back")}
+    assert when["handed_over"] < 15 and 50 <= when["handed_back"] <= 50 + ASK_AGAIN_S + 5
+    [first] = [message for message, t in zip(planner.asked, planner.times) if t == min(t for t in planner.times if t >= 50)]
+    assert "Smoke at the barn" in new(first) and "The guard went to the old bridge" in new(first)  # the rules have read them, it has not
+    assert ("guard", "old bridge", "2") in {(t.person, t.place, t.source) for t in control.onboard.case.targets}
+    after = [message for message, t in zip(planner.asked, planner.times) if t >= 200]
+    assert "Any news?" in new(after[0]) and "Smoke at the barn" not in new(after[0])
+    assert not any("report names" in d["thought"] for kind, t, d in events if kind == "decision" and t > when["handed_back"])
+
+
+def test_a_dead_model_never_keeps_a_report_waiting_for_the_rules():
+    planner = Unplugged(5, math.inf, takes_s=0.5)
+    said = {60: "Look at the barn", 100: "Look at the old bridge"}
+
+    async def during(control, events):
+        planner.control = control
+        while not (any(kind == "handed_over" for kind, _, _ in events) and events[-1][0] == "thinking") and not control.onboard.drone.landed:
+            await asyncio.sleep(0.005)
+        control.add_report("You", "Somebody is south of the barn")  # in the middle of a try
+    control, events = fly(planner, people=(), battery=300, rate=100, during=during, reports=[(10, "x"), *said.items()])
+    kinds = [kind for kind, _, _ in events]
+    over, arrived = kinds.index("handed_over"), [i for i, kind in enumerate(kinds) if kind == "report"]
+    typed = next(i for i in arrived if events[i][2]["source"] == "You")
+    assert kinds[typed + 1] == "dropped"
+    for i in [i for i in arrived if i > over]:
+        assert "thinking" not in kinds[i:kinds.index("decision", i)]  # the rules have read it before the next try
+    assert "thinking" in kinds[over:] and "handed_back" not in kinds and control.onboard.drone.landed
     assert {t.place for t in control.onboard.case.targets} == {"barn", "old bridge"}
 
 
-def test_a_step_that_fails_now_and_then_does_not_hand_over():
+def test_a_model_that_never_answers_still_leaves_a_flight_that_reads_its_reports():
+    planner = Scripted(*[PlannerFailed("no signal")] * 40)
+    control, events = fly(planner, people=(), reports=[(0, "Look at the barn"), (60, "Now the old bridge")])
+    before = [t for kind, t, _ in events if kind == "no_answer" and t == 0]
+    assert len(before) == 6 and control.onboard.drone.landed  # three steps on the ground, and then it takes off with the rules
+    assert {t.place for t in control.onboard.case.targets} == {"barn", "old bridge"}
+
+
+def test_time_a_model_wastes_on_the_ground_does_not_put_off_the_next_try(monkeypatch):
+    monkeypatch.setattr(loop, "ASK_AGAIN_S", 10.0)
+    monkeypatch.setattr(loop, "MAX_FAILURES", 1)
+    planner = Unplugged(-1, 5, takes_s=2.0)  # two tries, 4 s in which nothing flies
+    _, events = fly(planner, people=(), battery=60, during=planner.watch, reports=[(0, "Look at the barn")])
+    assert 10 <= next(t for kind, t, _ in events if kind == "handed_back") < 14
+
+
+def test_a_model_that_fails_now_and_then_is_back_with_every_answer():
     down = PlannerFailed("no signal")
     planner = Scripted({}, down, down, down, down, {}, down, down, down, down, {})
     _, events = fly(planner, people=(), reports=[(t, "x") for t in range(10, 150, 10)])
-    assert not any(kind == "handed_over" for kind, _, _ in events) and len(planner.asked) > 11
+    assert [kind for kind, _, _ in events if kind.startswith("handed")] == ["handed_over", "handed_back"] * 2 and len(planner.asked) > 11
 
 
 def test_a_crashing_agent_is_reported_but_the_drone_still_lands():

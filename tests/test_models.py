@@ -12,6 +12,7 @@ from conftest import blank_scene  # noqa: E402
 
 from lookout import models  # noqa: E402
 from lookout.agent.casefile import form  # noqa: E402
+from lookout.agent import planners  # noqa: E402
 from lookout.agent.planners import ClaudePlanner, OpenModelPlanner, PlannerFailed, RuleReader  # noqa: E402
 from lookout.agent.step import PROMPT  # noqa: E402
 
@@ -165,3 +166,24 @@ def test_models_that_cannot_run_say_why(server):
     assert models.problem({**entry, "model": "here", "url": "http://127.0.0.1:9/v1"}) == "server not running"
     assert models.problem(dict(provider="rfdetr", label="x", checkpoint="nowhere.pth")) == "not trained yet"
     assert models.problem(dict(provider="colour", label="x")) is None
+
+
+@pytest.mark.parametrize("cause, status, requests", [
+    ("ConnectTimeout", 0, 1), ("ReadTimeout", 0, 1), ("ConnectError", 0, 2), ("ReadError", 0, 2), (None, 529, 2), (None, 429, 2), (None, 400, 1)])
+def test_claude_is_not_waited_for_twice_but_an_error_that_comes_at_once_is_tried_again(monkeypatch, cause, status, requests):
+    anthropic = pytest.importorskip("anthropic")
+    import httpx2
+    monkeypatch.setattr(planners, "AGAIN_S", 0.0, raising=False)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
+    sent = []
+
+    def fail(request):
+        sent.append(request)
+        if cause:
+            raise getattr(httpx2, cause)("", request=request)
+        return httpx2.Response(status, json={"type": "error", "error": {"type": "api_error", "message": "no"}})
+    planner = ClaudePlanner()
+    planner.client = planner.client.with_options(http_client=httpx2.Client(transport=httpx2.MockTransport(fail)))
+    with pytest.raises(PlannerFailed):
+        planner.ask(PROMPT, MESSAGE, FORM)
+    assert len(sent) == requests and planner.client.timeout == 45 and isinstance(planner.client, anthropic.Anthropic)

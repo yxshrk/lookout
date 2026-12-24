@@ -19,12 +19,12 @@ def flight(tmp_path, monkeypatch):
     scenario = Scenario("test", "Test", blank_scene(400, 300, gsd=0.1), (10.0, 10.0), (), "Find them.", (), (), None, "nobody",
                         satellite=np.full((150, 200, 3), 90, np.uint8), satellite_date="May")
     monkeypatch.setattr(scenarios, "load", lambda name, folder=None: scenario if name == "test" else pytest.fail(name))
-    folder = tmp_path / "saved/test"
+    folder = tmp_path / "saved/test-1222-101112"  # as run.py and the live page name it, with the date and time
     folder.mkdir(parents=True)
     (folder / "events.json").write_text(json.dumps([{"kind": "start", "t": 0, "text": "</script> \u2028 \"quoted\""}]))
     Image.fromarray(np.zeros((96, 128, 3), np.uint8)).save(folder / "000.jpg")
     Image.fromarray(np.zeros((9, 12, 4), np.uint8)).save(folder / "000-cover.png")
-    return replay.Recording("first", "The first", folder, "What happens.", ((12, "Look here"),))
+    return replay.Recording("first", "The first", folder, "test", "What happens.", ((12, "Look here"),))
 
 
 def test_the_page_has_every_file_it_asks_for(flight, tmp_path):

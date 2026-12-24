@@ -1,6 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
+from lookout.agent import step
 from lookout.agent.casefile import (
     OTHERS,
     Answer,
@@ -111,7 +112,7 @@ def test_the_number_of_missing_people_is_the_teams():
     refused = c.apply(answer(people=[person("couple", 2)]))
     assert "missing 3 people" in refused[0] and c.others == 0
     assert "has a name already" in c.apply(answer(targets=[Target(person=OTHERS, place="round garden", strength="possible", source="1")]))[0]
-    assert c.apply(answer(people=[person("brothers", 1, source="2")])) == [] and c.others == 1  # one of the two is safe
+    assert c.apply(answer(people=[person("brothers", 1, source="2")])) == [] and c.others == 0  # one of the two is safe, not nameless
     assert "cannot be changed" in c.apply(answer(people=[person(OTHERS, 1)]))[0]
     assert "brief" in c.apply(answer(retract=["0"]))[0]
 
@@ -293,7 +294,7 @@ def test_a_closed_case_keeps_the_size_that_was_confirmed():
     c.add_report(3, "Neighbour", "Only two of them were there.")
     c.apply(answer(people=[person("brothers", 4)]))
     c.apply(answer(people=[person("brothers", 2, source="3")]))
-    assert c.apply(answer(people=[person("brothers", status="safe", source="2")])) == [] and c.others == 3
+    assert c.apply(answer(people=[person("brothers", status="safe", source="2")])) == [] and c.others == 1  # two rescued by each report
     c.apply(answer(retract=["3"]))
     assert c.others == 3 and c.people[0].how_many == 2  # taking report 3 back does not make four people safe
 
@@ -388,3 +389,113 @@ def test_a_rescue_of_the_whole_group_closes_the_case_whatever_number_the_line_gi
     c.apply(answer(people=[person("family", 3)]))
     assert c.apply(answer(people=[person("family", 1, status="safe", source="2")])) == []
     assert [(p.how_many, p.status) for p in c.people] == [(3, "safe")] and c.others == 2
+
+
+def partly_rescued(headcount=5) -> Casefile:
+    """A family of three. The records show two of them rescued in report 2."""
+    c = case(headcount)
+    c.add_report(3, "Neighbour", "There were four of them, not three.")
+    c.add_report(4, "Boat crew", "We have the last one of the family.")
+    c.confirms = lambda report, person, how_many: person == "family" and how_many <= {2: 2, 4: 1}.get(report, 0)
+    c.apply(answer(people=[person("family", 3, source="1")]))
+    assert c.apply(answer(people=[person("family", 2, status="safe", source="2")])) == []
+    return c
+
+
+def numbers(c: Casefile):
+    return [(p.how_many, p.status) for p in c.people], c.others
+
+
+def test_people_rescued_from_a_group_are_not_looked_for_among_the_others():
+    c = partly_rescued()
+    assert numbers(c) == ([(1, "missing")], 2)  # five were missing, two are safe
+    c.apply(answer(retract=["2"]))
+    assert numbers(c) == ([(3, "missing")], 2)  # the report was wrong: all five are missing again
+    by_what_is_left = case()
+    by_what_is_left.confirms = lambda report, person, how_many: (report, person) == (2, "family") and how_many <= 2
+    by_what_is_left.apply(answer(people=[person("family", 3, source="1")]))
+    by_what_is_left.apply(answer(people=[person("family", 1, source="2")]))
+    assert numbers(by_what_is_left) == ([(1, "missing")], 2)
+
+
+def test_a_corrected_slip_is_no_rescue_so_the_team_still_misses_as_many():
+    c = case()
+    c.apply(answer(people=[person("family", 4, source="1")]))
+    assert c.others == 1 and c.apply(answer(people=[person("family", 3, source="1")])) == []
+    assert numbers(c) == ([(3, "missing")], 2)
+
+
+def test_a_partly_rescued_group_grows_only_if_a_report_says_it_was_bigger():
+    c = partly_rescued()
+    assert c.apply(answer(people=[person("family", 3, source="1")])) == [] and numbers(c) == ([(1, "missing")], 2)
+    assert c.apply(answer(people=[person("family", 1, wears=["red"], source="3")])) == [] and numbers(c) == ([(1, "missing")], 2)
+    [refused] = c.apply(answer(people=[person("family", 2, source="3")]))
+    assert "stays 1: they were 3 in all, and 2 of them were rescued" in refused and numbers(c) == ([(1, "missing")], 2)
+    assert c.apply(answer(people=[person("family", 4, source="3")])) == [] and numbers(c) == ([(2, "missing")], 1)
+    c.apply(answer(retract=["2"]))
+    assert numbers(c) == ([(4, "missing")], 1)
+
+
+def test_the_last_of_a_partly_rescued_group_can_be_made_safe_however_the_line_counts_them():
+    for how_many in (None, 1, 3):
+        c = partly_rescued()
+        assert c.apply(answer(people=[person("family", how_many, status="safe", source="4")])) == []
+        assert numbers(c) == ([(1, "safe")], 2) and c.safe_calls[-1] == ("family", "4", True)
+        c.apply(answer(retract=["2"]))
+        assert numbers(c) == ([(1, "safe")], 4)  # the two are missing again, the one is not
+        assert "stays missing" in partly_rescued().apply(answer(people=[person("family", how_many, status="safe", source="3")]))[0]
+
+
+def test_a_partly_rescued_group_whose_first_report_is_taken_back_still_has_somebody_missing():
+    c = partly_rescued()
+    c.apply(answer(retract=["1"]))
+    assert numbers(c) == ([(1, "missing")], 2)
+
+
+def test_names_can_only_be_given_to_people_who_are_still_missing():
+    c = partly_rescued()
+    assert c.apply(answer(people=[person("couple", 2)])) == [] and c.others == 0
+    assert "is missing 3 people, and that would make 4" in c.apply(answer(people=[person("nurse")]))[0]
+    assert "is missing 3 people, and that would make 4" in c.apply(answer(people=[person("family", 4, source="3")]))[0]
+
+
+def marked(how_many: int) -> Casefile:
+    """A family of three, and report 2, whose sender has marked so many of them as rescued."""
+    c = case()
+    c.confirms = lambda report, person, n: (report, person) == (2, "family") and n <= how_many
+    c.apply(answer(people=[person("family", 3)], targets=[Target(person="family", place="white building", strength="likely", source="1")]))
+    assert c.rescue(2, "Family", how_many)
+    return c
+
+
+def test_a_rescue_its_sender_has_marked_needs_no_reading():
+    whole, part = marked(3), marked(2)
+    assert numbers(whole) == ([(3, "safe")], 2) and whole.targets == []
+    assert numbers(part) == ([(1, "missing")], 2) and len(part.targets) == 1
+    assert whole.safe_calls == part.safe_calls == []  # nobody in command has said so
+    assert not whole.rescue(2, "family", 3) and not whole.rescue(2, "nurse", 1)  # safe already, and nobody by that name
+    for c in (whole, part):
+        c.apply(answer(retract=["2"]))
+        assert numbers(c) == ([(3, "missing")], 2)
+
+
+@pytest.mark.parametrize("how_many, said", [(3, dict(status="safe")), (3, dict(status="safe", how_many=3)), (3, dict(how_many=3)),
+                                            (2, dict(status="safe", how_many=2)), (2, dict(how_many=1))])
+def test_what_the_commander_says_of_a_marked_rescue_is_taken_quietly_and_counts_nobody_twice(how_many, said):
+    c = marked(how_many)
+    before = numbers(c)
+    for _ in range(2):
+        assert c.apply(answer(people=[person("family", source="2", **said)])) == [] and numbers(c) == before
+    assert c.safe_calls == ([("family", "2", True)] * 2 if "status" in said else [])  # its own words, both times
+
+
+def test_a_commander_who_calls_the_whole_group_safe_after_a_rescue_of_some_is_still_wrong():
+    c = marked(2)
+    assert "stays missing" in c.apply(answer(people=[person("family", status="safe", source="2")]))[0]
+    assert numbers(c) == ([(1, "missing")], 2) and c.safe_calls == [("family", "2", False)]
+
+
+def test_the_commander_reads_how_many_of_a_group_are_rescued_already():
+    c = partly_rescued()
+    text = step.message(c, step.Step(time=60, left=500, places=[]))
+    assert "\nfamily (1), missing, 2 more of them rescued. No targets.\n" in text and "\nothers (2), missing. No targets.\n" in text

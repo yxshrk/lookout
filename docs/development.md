@@ -207,8 +207,8 @@ These count the people a report had placed who got into a low photo ([record](..
 
 **What the flights led to**
 
-- **The rules now take over when a model stops answering.** The small model went silent on one mission, and that drone
-  flew with nobody reading.
+- **The rules now take over when a model stops answering**, until it answers again. The small model went silent on one
+  mission, and that drone flew with nobody reading.
 - **One idea was tested on the records and dropped.** The agent could have looked at doubtful sightings again. But of
   the 14 times somebody was in a low photo and not found, the detector had given them next to no score in 11, the second
   look had already said no in 1, and 2 were counted together with the person beside them. It would have found nobody
