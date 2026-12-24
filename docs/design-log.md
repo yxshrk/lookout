@@ -7,7 +7,7 @@ built or measured, with the pass mark set beforehand, and judged by an independe
 
 - **It is history.** Numbers and settings were true on the day they were written, and later sections replace earlier ones.
   What the system does today is in [architecture.md](architecture.md), and today's results are in the
-  [README](../README.md#results).
+  [README](../README.md#final-results).
 - **"Section 1" to "section 11" mean the first version of architecture.md**, as it was then.
 - **Paths that start with `runs/` are working files on the author's computer** and are not in this repository. The
   measurements the README relies on are in [`experiments/`](../experiments/README.md), with their scripts. Other numbers in

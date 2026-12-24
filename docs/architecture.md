@@ -2,7 +2,7 @@
 
 This page describes the system as it is in the code. How it got here, with everything that was tried, the pass marks set
 beforehand and what failed, is in the [design log](design-log.md). The formulas are explained in [theory.md](theory.md),
-and the results are in the [README](../README.md#results).
+and the results are in the [README](../README.md#final-results).
 
 ## 1. The job, in numbers
 
@@ -293,7 +293,7 @@ likely to be them  =  m / (m + b)
 m  =  how much of them the map expects in this photo  x  the detector's hit rate  x  the clothes
       clothes: 4 if the colours fit, 1/4 if they do not, 1 if either is unknown or just dark
 b  =  other people and false alarms per low photo in this place
-      =  (1 + sightings here so far) / (n + low photos here so far)
+      =  (1 + sightings here in earlier photos) / (n + low photos here so far)
       n:  2 with the judge, 5 without: about one sighting of somebody else in that many photos
 ```
 
