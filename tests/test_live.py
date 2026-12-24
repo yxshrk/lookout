@@ -12,11 +12,12 @@ pytest.importorskip("starlette")
 pytest.importorskip("langgraph")
 from starlette.testclient import TestClient  # noqa: E402
 
-from lookout import live, models  # noqa: E402
-from lookout.intel import FieldReport, Place  # noqa: E402
-from lookout.scenarios import Scenario  # noqa: E402
-from lookout.scene import Target  # noqa: E402
-from lookout.sim import DroneSpec  # noqa: E402
+from lookout import models  # noqa: E402
+from lookout.agent.intel import FieldReport, Place  # noqa: E402
+from lookout.simulator.scenarios import Scenario  # noqa: E402
+from lookout.simulator.scene import Target  # noqa: E402
+from lookout.simulator.sim import DroneSpec  # noqa: E402
+from lookout.web import live  # noqa: E402
 
 START = {"mission": "test", "commander": "rules", "high": "colour", "low": "simulated", "judge": "none", "rate": 8}
 MODELS = Path(__file__).parent.parent / "models.toml"
@@ -190,6 +191,6 @@ def test_a_rescue_typed_on_the_page_is_of_exactly_the_people_who_were_marked(cli
 
 
 def test_a_record_that_names_nobody_confirms_nobody():
-    from lookout.scenarios import in_records
+    from lookout.simulator.scenarios import in_records
     assert in_records({1: ("couple", 2)}, 1, "the old couple", 2)
     assert not in_records({1: ("he", 1)}, 1, "nurse", 1) and not in_records({}, 1, "nurse", 1)

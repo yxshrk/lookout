@@ -10,7 +10,7 @@
 - **Fine-tuning made the detector better.** It finds 86% of people in countryside photos instead of 70%, and 43% in city photos instead of 28%, with no more false alarms.
 - **Finding people is still hard.** With the agent in command, the drone found 11 of the 26 missing people. Of the other 15, 10 never got into a low photo, and 5 did but were not found.
 
-**On this page:** [The project](#the-project) · [Architecture](#architecture) · [Fine-tuning](#fine-tuning) · [Experiments](#experiments) · [Trade-offs](#trade-offs) · [Final results](#final-results) · [Limits](#limits) · [Try it](#try-it)
+**On this page:** [The project](#the-project) · [Architecture](#architecture) · [Fine-tuning](#fine-tuning) · [Experiments](#experiments) · [Trade-offs](#trade-offs) · [Final results](#final-results) · [Limits](#limits) · [Try it](#try-it) · [The code](#the-code)
 
 ## The project
 
@@ -228,6 +228,83 @@ Then open the live page at http://127.0.0.1:8765, pick a mission and launch. You
 
 To run the tests: `.venv/bin/pip install -e ".[agent,dev]" && .venv/bin/pytest`. Tests that need a map you haven't downloaded are skipped.
 
+## The code
+
+Every folder in [`src/lookout`](src/lookout) is one part of the diagram above, or what is needed to train and test it.
+
+| Folder | What is in it |
+|---|---|
+| [`agent/`](src/lookout/agent) | The loop, what it reads, the case file it writes, the models that can run it, and the MCP server |
+| [`drone/`](src/lookout/drone) | The search map, the planner, and what the drone does by itself |
+| [`vision/`](src/lookout/vision) | The high-altitude and low-altitude models, and the second look |
+| [`training/`](src/lookout/training) | Training data for the vision models, and how the detector is scored |
+| [`simulator/`](src/lookout/simulator) | The drone, its battery and camera, the maps, the drawn people, the missions and the scoring |
+| [`web/`](src/lookout/web) | The live page, and recorded flights to replay |
+
+**To follow one flight through the code, read these in order:**
+
+1. [`agent/loop.py`](src/lookout/agent/loop.py): wait for news, think, update the search.
+2. [`agent/step.py`](src/lookout/agent/step.py): the instructions, and the message the agent reads.
+3. [`agent/casefile.py`](src/lookout/agent/casefile.py): the form it answers with, and the checks on every line.
+4. [`agent/drone_server.py`](src/lookout/agent/drone_server.py): the MCP server, the agent's only way to the search.
+5. [`drone/onboard.py`](src/lookout/drone/onboard.py): the flight itself, with the search map in [`belief.py`](src/lookout/drone/belief.py) and the choice of the next visit in [`choose.py`](src/lookout/drone/choose.py).
+6. [`vision/judge.py`](src/lookout/vision/judge.py): the second look at doubtful spots.
+
+<details>
+<summary><b>What is in each file</b></summary>
+
+```
+models.toml           which model commands, which ones look, and which one takes the second look
+missions/             maps, missions, field reports and guidance notes; heldout/ has the 50 test missions
+src/lookout/
+  cli.py              the command line
+  models.py           puts the models named in models.toml into their places
+  agent/
+    loop.py           the LangGraph loop
+    step.py           what the commander reads in one step
+    casefile.py       what it answers: people, targets, ruled-out places, each with its source
+    planners.py       the models that can command: Claude, open models or keyword rules
+    drone_server.py   the MCP server: wait for news, update the search, search the notes
+    intel.py          field reports and keyword search
+    situations.py     the commander's own test set, without a flight
+  drone/
+    onboard.py        everything the drone does by itself
+    choose.py         which visit finds the most people per second
+    belief.py         where people are expected
+    strategies.py     the plain back-and-forth sweep
+  vision/
+    scout.py          high-altitude model: colour rules
+    ground.py         high-altitude model: the trained one
+    detect.py         low-altitude model: the stand-in
+    detector.py       low-altitude model: the trained one
+    judge.py          the second look: cut-outs of doubtful spots, judged by Claude
+  training/
+    heridal.py        people in open country
+    visdrone.py       people in cities
+    floodnet.py       what covers the ground in a flood
+    evaluate.py       scores a detector on labelled photos
+  simulator/
+    sim.py            the drone, its camera and its battery
+    scene.py          the ground it flies over, and where the people are
+    bigmap.py         maps too large for memory, and satellite pictures
+    figures.py        drawn people
+    scenarios.py      missions read from files
+    heldout.py        how the 50 test missions are made
+    scoring.py        what counts as found
+    mission.py        plain sweeps over many scenes
+    render.py         a plain sweep drawn on the map
+  web/
+    live.py           the live page's server
+    replay.py         recorded flights as a page of plain files
+    page/             the page itself
+evals/                37 written situations with fixed answers, for testing a commander
+experiments/          the scripts and records behind the results above
+docs/                 how it works inside, the theory, how it was built, and the design log
+tests/
+```
+
+</details>
+
 ## More to read
 
 - **[How it works inside](docs/architecture.md)**: the map, the messages, the arithmetic and the rules.
@@ -243,39 +320,6 @@ To run the tests: `.venv/bin/pip install -e ".[agent,dev]" && .venv/bin/pytest`.
 - **Reports that may be wrong.** [Wakayama and Ahmed](https://arxiv.org/abs/2110.09621) argue that people can't be treated as oracles when a robot uses what they say.
 - **Language models as readers, not planners.** [Kambhampati et al.](https://arxiv.org/abs/2402.01817) argue that they can't plan alone but help inside a framework that checks them. [LMPath](https://arxiv.org/abs/2605.13782) uses them to say where a target is likely, and leaves the path to a planner.
 - **Limits the model can't cross.** [Cleland-Huang et al.](https://arxiv.org/abs/2505.23576) put guardrails around language models on rescue drones.
-
-</details>
-
-<details>
-<summary><b>What is in each file</b></summary>
-
-```
-models.toml        which model commands, which ones look, and which one takes the second look
-missions/          maps, missions, field reports and guidance notes; heldout/ has the 50 test missions
-src/lookout/
-  agent.py         the LangGraph loop
-  step.py          what the commander reads in one step
-  casefile.py      what it answers: people, targets, ruled-out places, each with its source
-  planners.py      the models that can command: Claude, open models or keyword rules
-  drone_server.py  the MCP server: wait for news, update the search, search the notes
-  intel.py         field reports and keyword search
-  onboard.py       everything the drone does by itself
-  choose.py        which visit finds the most people per second
-  belief.py        where people are expected
-  scout.py, ground.py    high-altitude model: colour rules and the trained one
-  detect.py, detector.py low-altitude model: the stand-in and the trained one
-  judge.py         the second look: cut-outs of doubtful spots, judged by Claude
-  heridal.py, visdrone.py, floodnet.py, evaluate.py    training data and scoring
-  sim.py, scene.py, bigmap.py, figures.py    drone, battery, maps and drawn people
-  replay.py        recorded flights as a page of plain files
-  scenarios.py, heldout.py, scoring.py       missions, how the test ones are made, what counts as found
-  situations.py    the commander's own test set, without a flight
-  live.py, web/    the live page
-evals/             37 written situations with fixed answers, for testing a commander
-experiments/       the scripts and records behind the results above
-docs/              how it works inside, the theory, how it was built, and the design log
-tests/
-```
 
 </details>
 

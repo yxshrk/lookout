@@ -1,9 +1,9 @@
 """Puts the models named in models.toml into their three places.
 
-    commander   reads the reports: who is missing, and where  planners.py
-    high        says what covers the ground, from high up    scout.py
-    low         finds people, from low down                  detect.py
-    judge       a second look at spots `low` was unsure of   judge.py
+    commander   reads the reports: who is missing, and where  agent/planners.py
+    high        says what covers the ground, from high up    vision/scout.py
+    low         finds people, from low down                  vision/detect.py
+    judge       a second look at spots `low` was unsure of   vision/judge.py
 
 Each place takes anything with the right method, so models can be swapped and
 compared one at a time while everything else stays the same.
@@ -17,11 +17,11 @@ import tomllib
 import urllib.request
 from pathlib import Path
 
-from .belief import Sight
-from .detect import Detector, StubbornDetector
-from .planners import ClaudePlanner, KeyReader, OpenModelPlanner, Planner, RuleReader
-from .scene import Scene
-from .scout import ByDetail, ColourScout, Scout
+from .agent.planners import ClaudePlanner, KeyReader, OpenModelPlanner, Planner, RuleReader
+from .drone.belief import Sight
+from .simulator.scene import Scene
+from .vision.detect import Detector, StubbornDetector
+from .vision.scout import ByDetail, ColourScout, Scout
 
 FILE = Path("models.toml")
 ROLES = ("commander", "high", "low", "judge")
@@ -58,7 +58,7 @@ def judge(entry: dict):
 
 
 def _claude_judge(s: dict):
-    from .judge import ClaudeJudge
+    from .vision.judge import ClaudeJudge
 
     return ClaudeJudge(s["model"], s.get("effort", "low"), floor=s.get("floor", 0.20),
                        sight=Sight(tuple((float(size), float(share)) for size, share in s["sees"])), others_in=s["others_in"])
@@ -73,14 +73,14 @@ def _open_model(s: dict) -> Planner:
 
 
 def _trained(s: dict, scene: Scene, seed: int) -> Detector:
-    from .detector import TrainedDetector  # needs PyTorch
+    from .vision.detector import TrainedDetector  # needs PyTorch
 
     sight = Sight(tuple((float(size), float(share)) for size, share in s.get("sees", ())))
     return TrainedDetector(s["checkpoint"], s.get("threshold", 0.5), sight=sight)
 
 
 def _ground(s: dict) -> Scout:
-    from .ground import GroundScout  # needs PyTorch
+    from .vision.ground import GroundScout  # needs PyTorch
 
     trained = GroundScout.load(s["checkpoint"])
     return ByDetail(trained, ColourScout(), s["limit"]) if "limit" in s else trained

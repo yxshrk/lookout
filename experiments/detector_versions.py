@@ -3,7 +3,7 @@
 import numpy as np
 
 from experiments.common import DETECTOR
-from lookout.detector import TrainedDetector, best_device
+from lookout.vision.detector import TrainedDetector, best_device
 
 FILES = {"countryside": "runs/detector/checkpoint_best_total.pth",  # fine-tuned on HERIDAL alone
          "final": DETECTOR,  # on HERIDAL and VisDrone: the one that flies

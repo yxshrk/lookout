@@ -1,5 +1,5 @@
 """What the second look adds on the real people counted in squares.py: the detector's half-sure spots (0.20 to 0.62),
-cut out and judged by Claude Sonnet 5.5 exactly as in flight (src/lookout/judge.py).
+cut out and judged by Claude Sonnet 5.5 exactly as in flight (src/lookout/vision/judge.py).
 
     PYTHONPATH=src python -m experiments.residents.second_look shoot    photos, spots and the judge's sheets
     PYTHONPATH=src python -m experiments.residents.second_look judge    asks Claude, about $0.12
@@ -25,8 +25,8 @@ SHEETS = squares.HERE / "band" / "judge-sheets"
 
 
 def photograph() -> None:
-    from lookout.detector import TrainedDetector
-    from lookout.judge import Spot, sheet
+    from lookout.vision.detector import TrainedDetector
+    from lookout.vision.judge import Spot, sheet
 
     settings, bare = bare_map()
     eyes, photos = TrainedDetector(DETECTOR, 0.10), {}
@@ -55,7 +55,7 @@ def photograph() -> None:
 def judge() -> None:
     from PIL import Image
 
-    from lookout.judge import ClaudeJudge, JudgeFailed
+    from lookout.vision.judge import ClaudeJudge, JudgeFailed
 
     claude, said = ClaudeJudge(), squares.load("band/judge.json", {})
     for name, photo in squares.load("band/photos.json", {}).items():

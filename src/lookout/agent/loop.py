@@ -36,16 +36,16 @@ from typing import Any, TypedDict
 from langgraph.graph import END, START, StateGraph
 from mcp import Client
 
+from ..drone.onboard import Onboard, Rules
+from ..drone.strategies import Report, Strategy
+from ..simulator.sim import Drone
+from ..vision.detect import Detector
+from ..vision.scout import Scout
 from .casefile import form
-from .detect import Detector
 from .drone_server import MissionControl, build_server
 from .intel import Intel
-from .onboard import Onboard, Rules
 from .planners import Planner, PlannerFailed, RuleReader
-from .scout import Scout
-from .sim import Drone
 from .step import PROMPT
-from .strategies import Report, Strategy
 
 MAX_LOOKUPS = 2  # per step, before take-off
 MAX_FAILURES = 3  # steps in a row with no answer, then the keyword rules take over

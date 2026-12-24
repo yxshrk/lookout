@@ -20,12 +20,12 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import BaseModel, Field
 
+from ..drone.choose import side_of
+from ..drone.onboard import Onboard
+from ..drone.strategies import Report
 from . import step
 from .casefile import Answer, Cleared, GroundReading, PersonChange, Target
-from .choose import side_of
 from .intel import FieldReport, Intel
-from .onboard import Onboard
-from .strategies import Report
 
 INSTRUCTIONS = """The search for missing people with one drone that flies itself. You cannot steer it. It goes wherever a
 find is most likely for each second of battery, given who is missing and where reports put them, and it always gets

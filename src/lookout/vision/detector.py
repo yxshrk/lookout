@@ -13,11 +13,11 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from .belief import Sight
+from ..drone.belief import Sight
+from ..simulator.sim import Frame
+from ..training.evaluate import Boxes, Evaluation, detect_tiled, evaluate
+from ..training.heridal import CROP, Box
 from .detect import Detection
-from .evaluate import Boxes, Evaluation, detect_tiled, evaluate
-from .heridal import CROP, Box
-from .sim import Frame
 
 
 def best_device() -> str:

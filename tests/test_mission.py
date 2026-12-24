@@ -4,12 +4,12 @@ import pytest
 from PIL import Image
 
 from conftest import blank_scene
-from lookout.detect import SimulatedDetector
-from lookout.mission import aggregate, benchmark, coverage, run_mission
-from lookout.scene import Target, generate_scene, load_voc_scene, mosaic
-from lookout.scoring import score_reports
-from lookout.sim import DroneSpec
-from lookout.strategies import Report, Sweep, lawnmower
+from lookout.drone.strategies import Report, Sweep, lawnmower
+from lookout.simulator.mission import aggregate, benchmark, coverage, run_mission
+from lookout.simulator.scene import Target, generate_scene, load_voc_scene, mosaic
+from lookout.simulator.scoring import score_reports
+from lookout.simulator.sim import DroneSpec
+from lookout.vision.detect import SimulatedDetector
 
 
 def report(x, y):
@@ -127,8 +127,8 @@ def test_voc_loader_and_mosaic(tmp_path):
 
 def test_stubborn_detector_repeats_its_mistakes():
     """Same altitude, different photos: each person and rock is seen every time or never, at one score."""
-    from lookout.detect import StubbornDetector
-    from lookout.sim import Drone
+    from lookout.simulator.sim import Drone
+    from lookout.vision.detect import StubbornDetector
 
     people = [Target(40 + 4 * i, 40, 1.0, 0.5) for i in range(8)]
     rocks = [Target(40 + 4 * i, 50, 1.0, 0.8) for i in range(8)]

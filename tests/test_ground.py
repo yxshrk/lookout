@@ -7,9 +7,9 @@ from PIL import Image
 torch = pytest.importorskip("torch")
 pytest.importorskip("rfdetr")
 
-from lookout import ground  # noqa: E402
-from lookout.ground import BLURRIEST, TILE, GroundNet, GroundScout, Photos, confusion, mean_overlap, overlaps, repainted  # noqa: E402
-from lookout.scout import CLASSES, UNKNOWN  # noqa: E402
+from lookout.vision import ground  # noqa: E402
+from lookout.vision.ground import BLURRIEST, TILE, GroundNet, GroundScout, Photos, confusion, mean_overlap, overlaps, repainted  # noqa: E402
+from lookout.vision.scout import CLASSES, UNKNOWN  # noqa: E402
 
 
 class Backbone(torch.nn.Module):

@@ -17,8 +17,8 @@ from typing import Protocol
 
 import numpy as np
 
-from .scene import Scene, Target
-from .sim import Frame
+from ..simulator.scene import Scene, Target
+from ..simulator.sim import Frame
 
 
 @dataclass(frozen=True)

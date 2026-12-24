@@ -7,9 +7,9 @@ from pathlib import Path
 
 import numpy as np
 
-from lookout import scenarios
-from lookout.scene import _open_ground
-from lookout.sim import Drone
+from lookout.simulator import scenarios
+from lookout.simulator.scene import _open_ground
+from lookout.simulator.sim import Drone
 
 MAP = Path("data/canoas/drone-2024-05-26.tif")
 CHART = Path("missions/maps/canoas.json")

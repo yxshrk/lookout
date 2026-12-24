@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 
 from experiments.detector.shared_ground import MAYBE
-from lookout.evaluate import evaluate
+from lookout.training.evaluate import evaluate
 
 HERE, OUT = Path(__file__).parent, Path("runs/detector-compare")
 CUT = 0.62  # the cut-off the drone flies with
@@ -23,8 +23,8 @@ CUT = 0.62  # the cut-off the drone flies with
 
 def run(which: str, name: str) -> None:
     from experiments.detector_versions import version
-    from lookout import heridal, visdrone
     from lookout.cli import HERIDAL, VISDRONE
+    from lookout.training import heridal, visdrone
 
     data, root, splits = (heridal, HERIDAL, "data/heridal/splits.json") if name == "heridal" else (visdrone, VISDRONE, "data/mixed/splits.json")
     eyes, out = version(which, 0.05), {}

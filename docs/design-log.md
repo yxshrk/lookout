@@ -12,6 +12,8 @@ built or measured, with the pass mark set beforehand, and judged by an independe
 - **Paths that start with `runs/` are working files on the author's computer** and are not in this repository. The
   measurements the README relies on are in [`experiments/`](../experiments/README.md), with their scripts. Other numbers in
   this log can't be checked from the repository.
+- **File names are as they were then.** On 24 December 2026 the code moved into folders: `src/lookout/judge.py`, for example, is
+  now `src/lookout/vision/judge.py`.
 - **The judges, reviewers and answer keys in this log are AI models**, unless it says a person did it.
 
 | Section | What it settles |

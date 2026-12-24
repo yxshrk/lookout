@@ -43,9 +43,9 @@ class Answer(BaseModel):
 def draw() -> None:
     from PIL import Image, ImageDraw
 
-    from lookout.bigmap import TiledGround
-    from lookout.figures import Light
-    from lookout.scene import _person
+    from lookout.simulator.bigmap import TiledGround
+    from lookout.simulator.figures import Light
+    from lookout.simulator.scene import _person
 
     ground, chart = TiledGround(MAP), json.loads(CHART.read_text())
     light, clothes = Light(**chart["light"]), chart["clothes"]

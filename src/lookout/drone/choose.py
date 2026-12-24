@@ -23,8 +23,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from ..simulator.sim import Box, Drone, Point
 from .belief import SearchMap
-from .sim import Box, Drone, Point
 from .strategies import lawnmower
 
 WORTH_KEEPING = 0.25  # photos with less than this share of the visit's best photo are skipped

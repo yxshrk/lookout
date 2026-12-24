@@ -24,7 +24,7 @@ lookout = "lookout.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-lookout = ["web/*"]
+"lookout.web" = ["page/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

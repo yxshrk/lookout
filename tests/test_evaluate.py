@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from lookout.evaluate import Evaluation, detect_tiled, evaluate, iou, nms, pool, tile_corners
+from lookout.training.evaluate import Evaluation, detect_tiled, evaluate, iou, nms, pool, tile_corners
 
 
 def red_detector(tiles):

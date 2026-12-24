@@ -22,8 +22,8 @@ MISSING, BRIEF = 4, "The rescue team is missing four people. Nothing else is kno
 
 def setting(base, report: dict, chosen: dict):
     """A Canoas mission holding only the brief and this one call, and what the agent reads at its first step."""
-    from lookout.intel import FieldReport
-    from lookout.live import Flight
+    from lookout.agent.intel import FieldReport
+    from lookout.web.live import Flight
 
     only = (FieldReport(1, 0.0, report["sender"], report["text"]),)
     flight = Flight(replace(base, brief=BRIEF, reports=only, missing=MISSING), chosen, math.inf)
@@ -32,8 +32,8 @@ def setting(base, report: dict, chosen: dict):
 
 
 def ask(client, news):
-    from lookout.casefile import form
-    from lookout.step import PROMPT
+    from lookout.agent.casefile import form
+    from lookout.agent.step import PROMPT
 
     return client.beta.messages.parse(
         model="claude-sonnet-5-5", max_tokens=8000, system=[{"type": "text", "text": PROMPT, "cache_control": {"type": "ephemeral"}}],
@@ -43,7 +43,7 @@ def ask(client, news):
 
 def marked(flight, report: dict, answer, spot: dict) -> dict:
     """Every place the answer names for the person, and whether they are in it."""
-    from lookout.casefile import Casefile
+    from lookout.agent.casefile import Casefile
 
     onboard, x, y = flight.onboard, spot["x"], spot["y"]
     case = Casefile(MISSING, onboard._proper, onboard.parts_of)
@@ -62,7 +62,8 @@ def marked(flight, report: dict, answer, spot: dict) -> dict:
 def run(repeats: int) -> None:
     import anthropic
 
-    from lookout import models, scenarios
+    from lookout import models
+    from lookout.simulator import scenarios
 
     offered, client = models.read(), anthropic.Anthropic(timeout=120.0, max_retries=2)
     chosen = {"commander": offered["commander"]["rules"], "high": offered["high"]["colour"], "low": offered["low"]["rfdetr"], "judge": offered["judge"]["none"]}

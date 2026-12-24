@@ -14,8 +14,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .detect import Detector
-from .sim import BatteryLow, Drone, Frame
+from ..simulator.sim import BatteryLow, Drone, Frame
+from ..vision.detect import Detector
 
 
 @dataclass

@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from lookout.casefile import (
+from lookout.agent.casefile import (
     OTHERS,
     Answer,
     Casefile,

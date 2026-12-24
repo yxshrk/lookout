@@ -26,7 +26,7 @@ SHARES = {"standing": 0.40, "sitting": 0.33, "lying": 0.27 * 2 / 3, "lying-back"
 
 def people_for(seed: int) -> list[dict]:
     """Six people near the middle of every group: at least 5 m from each other and from everybody else on the map."""
-    from lookout.scene import _open_ground
+    from lookout.simulator.scene import _open_ground
 
     ok, cell = _open_ground(bare_map()[1], 5.0)
     height, width = ok.shape
@@ -46,15 +46,15 @@ def people_for(seed: int) -> list[dict]:
 
 
 def scene_with(people: list[dict], seed: int):
-    from lookout.figures import Light
-    from lookout.scene import place_people_at
+    from lookout.simulator.figures import Light
+    from lookout.simulator.scene import place_people_at
 
     spots = [(p["x"], p["y"], p["pose"], tuple(p["wearing"])) for p in people]
     return place_people_at(bare_map()[1], spots, 0, seed, light=Light(**json.loads(CHART.read_text())["light"]))
 
 
 def run() -> None:
-    from lookout.detector import TrainedDetector
+    from lookout.vision.detector import TrainedDetector
 
     (settings, bare), eyes, rows = bare_map(), TrainedDetector(DETECTOR, CUT), []
     for seed in SEEDS:

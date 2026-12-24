@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from conftest import blank_scene
-from lookout.sim import BatteryLow, Camera, Drone, DroneSpec, GuardrailError
+from lookout.simulator.sim import BatteryLow, Camera, Drone, DroneSpec, GuardrailError
 
 
 def test_footprint_grows_with_altitude():

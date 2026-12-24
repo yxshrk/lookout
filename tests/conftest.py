@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from lookout.scene import Scene, Target
+from lookout.simulator.scene import Scene, Target
 
 
 def blank_scene(width_m=120.0, height_m=90.0, gsd=0.04, persons=(), decoys=()) -> Scene:

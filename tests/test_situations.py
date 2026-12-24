@@ -1,9 +1,9 @@
 import pytest
 
-from lookout.casefile import Answer, GroundReading, PersonChange, Target, nothing
-from lookout.planners import PlannerFailed
-from lookout.situations import grade, load, run, summary
-from lookout.step import PROMPT
+from lookout.agent.casefile import Answer, GroundReading, PersonChange, Target, nothing
+from lookout.agent.planners import PlannerFailed
+from lookout.agent.situations import grade, load, run, summary
+from lookout.agent.step import PROMPT
 
 SITUATIONS = load()
 BY_NAME = {s.name: s for s in SITUATIONS}

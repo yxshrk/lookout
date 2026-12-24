@@ -19,7 +19,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .scout import CLASSES, LIKELY
+from ..vision.scout import CLASSES, LIKELY
 
 Box = tuple[float, float, float, float]
 
