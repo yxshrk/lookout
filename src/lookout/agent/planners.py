@@ -54,6 +54,19 @@ class RuleReader:
                                            **({"look_up": None} if "look_up" in answer_type.model_fields else {})})
 
 
+def claude_failed(error: Exception) -> str:
+    """What went wrong with a call to Claude, in words. The client raises the same error for a connection that never
+    opened as for an answer that took too long, and only its cause tells the line's fault from the model's. A line that
+    goes dead while the answer is awaited looks like a slow model from here, and counts as one."""
+    import anthropic
+
+    cause = type(error.__cause__).__name__ if error.__cause__ else type(error).__name__
+    slow = isinstance(error, anthropic.APITimeoutError) and cause not in ("ConnectTimeout", "WriteTimeout", "PoolTimeout")
+    if isinstance(error, anthropic.APIConnectionError) and not slow:
+        return f"No connection to Claude ({cause})"
+    return f"Claude could not answer ({type(error).__name__})"
+
+
 class ClaudePlanner:
     """Reads the reports with Claude. Needs `ant auth login` or ANTHROPIC_API_KEY."""
 
@@ -84,7 +97,7 @@ class ClaudePlanner:
                 raise
             raise PlannerFailed("Nobody is signed in to Claude on this computer") from error
         except anthropic.AnthropicError as error:
-            raise PlannerFailed(f"Claude could not answer ({type(error).__name__})") from error
+            raise PlannerFailed(claude_failed(error)) from error
         if response.stop_reason != "end_turn" or response.parsed_output is None:
             raise PlannerFailed(f"Claude stopped without an answer ({response.stop_reason})")
         self.answered_by.append(getattr(response, "model", self.model))

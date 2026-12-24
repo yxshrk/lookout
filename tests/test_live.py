@@ -13,7 +13,9 @@ pytest.importorskip("langgraph")
 from starlette.testclient import TestClient  # noqa: E402
 
 from lookout import models  # noqa: E402
+from lookout.agent import loop  # noqa: E402
 from lookout.agent.intel import FieldReport, Place  # noqa: E402
+from lookout.agent.planners import PlannerFailed  # noqa: E402
 from lookout.simulator.scenarios import Scenario  # noqa: E402
 from lookout.simulator.scene import Target  # noqa: E402
 from lookout.simulator.sim import DroneSpec  # noqa: E402
@@ -156,6 +158,31 @@ def test_a_rescue_typed_on_the_page_closes_the_case_only_if_it_is_marked_as_one(
     assert decisions[0]["missing"] == [{"person": "hiker", "how_many": 1}]
     assert flight.onboard.case.safe_calls[0] == ("hiker", "2", on_record)
     assert [p.status for p in flight.onboard.case.people] == ["safe" if on_record else "missing"]
+
+
+class NamesTheHikerAndIsGone(NamesTheHiker):
+    """Its connection breaks as soon as it has named the hiker."""
+
+    def ask(self, instructions, message, answer_type):
+        if "hiker (1)" in message:
+            raise PlannerFailed("no signal")
+        return super().ask(instructions, message, answer_type)
+
+
+def test_a_rescue_marked_on_the_page_counts_whoever_is_in_command(client, monkeypatch):
+    monkeypatch.setattr(loop, "MAX_FAILURES", 1)
+    monkeypatch.setattr(models, "commander", lambda entry: NamesTheHikerAndIsGone())
+    client.post("/api/start", json=START)
+    flight = client.app.state.station.flight
+    until = time.time() + 20
+    while flight.drone.t < 1 and time.time() < until:
+        time.sleep(0.02)
+    assert any(e["kind"] == "handed_over" for e in flight.events)  # the keyword rules never say who is safe
+    assert client.post("/api/report", json={"text": "We have picked up the hiker", "rescued": "hiker", "how_many": 1}).status_code == 200
+    client.post("/api/recall", json={})
+    [rescue] = [e for e in follow(client) if e["kind"] == "rescue"]
+    assert (rescue["person"], rescue["how_many"], rescue["source"], rescue["missing"]) == ("hiker", 1, "2", [])
+    assert [p.status for p in flight.onboard.case.people] == ["safe"] and flight.onboard.case.safe_calls == []
 
 
 def test_a_flight_that_breaks_off_says_so_and_still_shows_its_result(client, monkeypatch):

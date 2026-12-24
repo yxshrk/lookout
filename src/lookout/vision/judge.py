@@ -18,6 +18,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 from pydantic import BaseModel, Field
 
+from ..agent.planners import claude_failed
 from ..drone.belief import Sight
 
 SIDE_M = 4.0  # each cut-out shows 4 x 4 m of ground
@@ -117,7 +118,7 @@ class ClaudeJudge:
                 betas=["server-side-fallback-2026-07-01"], fallbacks="default",
             )
         except anthropic.AnthropicError as error:
-            raise JudgeFailed(f"Claude could not answer ({type(error).__name__})") from error
+            raise JudgeFailed(claude_failed(error)) from error
         if response.stop_reason != "end_turn" or response.parsed_output is None:
             raise JudgeFailed(f"Claude stopped without an answer ({response.stop_reason})")
         self.answered_by.append(getattr(response, "model", self.model))

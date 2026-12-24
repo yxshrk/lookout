@@ -14,10 +14,11 @@ the map, and the drone's own planner turns that into flight.
 The drone never waits for any of this. It flies and searches while the agent
 thinks, a late answer is still useful, and if a step fails the drone goes on
 with the targets it has. If the model stops answering altogether, the keyword
-rules read the reports for the rest of the flight: they read badly, but far
-better than nobody. A new report is worth dropping any other thought for,
-so a step that is running for another reason is started again with the report
-in it.
+rules read the reports for it: they read badly, but far better than nobody. The
+model is still asked now and then, and once it answers it is in command again
+and reads all it has missed. A new report is worth dropping any other thought
+for, so a step that is running for another reason is started again with the
+report in it.
 
 Before take-off thinking costs no battery, so there the loop is a full ReAct
 loop: the agent can look things up, sees what its answer changed, and corrects
@@ -50,6 +51,7 @@ from .step import PROMPT
 MAX_LOOKUPS = 2  # per step, before take-off
 MAX_FAILURES = 3  # steps in a row with no answer, then the keyword rules take over
 TRIES = 2  # a step that gets no answer is tried once more at once
+ASK_AGAIN_S = 60.0  # flight time from there to the next try, a single one. A new report brings it forward
 
 
 class State(TypedDict, total=False):
@@ -57,7 +59,9 @@ class State(TypedDict, total=False):
     notes: list[str]  # what was looked up for this step
     answer: dict | None  # None: no answer came, or a report cut in
     seconds: float
-    failures: int
+    failures: int  # steps in a row with no answer. From MAX_FAILURES on the keyword rules read for the model
+    rules_read: list[int]  # the reports they have read since then, and the model has not
+    ask_at: float  # when in the flight the model is asked again
 
 
 class Refused(Exception):
@@ -74,20 +78,36 @@ def build_graph(call: Call, planner: Planner, emit: Emit = lambda kind, **data: 
     returns when a new report arrives, which is how one cuts into a step."""
     spare = RuleReader()
 
+    def away(state: State) -> bool:
+        return state["failures"] >= MAX_FAILURES
+
     async def wait_for_news(state: State) -> dict:
-        return {"news": await call("wait_for_news"), "notes": [], "answer": None}
+        return {"news": await call("wait_for_news", at=state["ask_at"] if away(state) else None), "notes": [], "answer": None}
 
     async def think(state: State) -> dict:
-        news, notes = state["news"], state["notes"]
-        gone = state["failures"] >= MAX_FAILURES
+        news, notes, gone = state["news"], state["notes"], away(state)
+        unread = gone and not set(news["new_reports"]) <= set(state["rules_read"])
+        if gone and not unread and news["time"] < state["ask_at"]:
+            return {"answer": None}  # nothing in it for the rules, and too early to ask the model
         answer_type = form(news["places"], news["reports"], news["sightings"], news["visits"],
                            look_up=news["on_ground"] and len(notes) < MAX_LOOKUPS)
         message = news["message"] + ("\n\nFROM THE TEAM'S NOTES\n" + "\n".join(notes) if notes else "")
         clock = asyncio.get_running_loop().time
         started = clock()
-        cut_in = asyncio.ensure_future(next_report()) if next_report and not news["new_reports"] and not news["on_ground"] else None
+
+        def rules_read(ask_at: float) -> dict:
+            """The step as the keyword rules answer it. Its news holds every report the model has left unread."""
+            answer = spare.ask(PROMPT, message, answer_type).model_dump()
+            return {"answer": answer, "seconds": round(clock() - started, 2), "failures": MAX_FAILURES,
+                    "rules_read": news["new_reports"], "ask_at": ask_at}
+
+        if unread:  # the rules first, so that no report waits for a model that may be gone for good
+            return rules_read(ask_at=news["time"])
+        cut_in = None  # a report cuts into a step that holds none, and into one the rules have read already
+        if next_report and not news["on_ground"] and (gone or not news["new_reports"]):
+            cut_in = asyncio.ensure_future(next_report())
         try:
-            for _ in range(0 if gone else TRIES):
+            for _ in range(1 if gone else TRIES):
                 emit("thinking")
                 asking = asyncio.ensure_future(asyncio.to_thread(planner.ask, PROMPT, message, answer_type))
                 await asyncio.wait({asking, *([cut_in] if cut_in else [])}, return_when=asyncio.FIRST_COMPLETED)
@@ -96,17 +116,21 @@ def build_graph(call: Call, planner: Planner, emit: Emit = lambda kind, **data: 
                     emit("dropped", why="a new report came in")
                     return {"answer": None}
                 try:
-                    return {"answer": asking.result().model_dump(), "seconds": round(clock() - started, 2), "failures": 0}
+                    answer = asking.result().model_dump()
                 except PlannerFailed as why:
                     emit("no_answer", why=str(why))
-            if not gone:
-                state = {**state, "failures": state["failures"] + 1}
-                if state["failures"] < MAX_FAILURES:
-                    return {"answer": None, "failures": state["failures"]}
-                emit("handed_over", to=spare.name)
-            # this step's news still holds every report the model left unread, so none waits for the next one
-            answer = spare.ask(PROMPT, message, answer_type).model_dump()
-            return {"answer": answer, "seconds": round(clock() - started, 2), "failures": state["failures"]}
+                    continue
+                if gone:
+                    emit("handed_back", to=planner.name)
+                return {"answer": answer, "seconds": round(clock() - started, 2), "failures": 0, "rules_read": []}
+            flown = 0 if news["on_ground"] else clock() - started  # while a model thinks, the drone flies in real time
+            ask_at = news["time"] + flown + ASK_AGAIN_S
+            if gone:
+                return {"answer": None, "ask_at": ask_at}
+            if state["failures"] + 1 < MAX_FAILURES:
+                return {"answer": None, "failures": state["failures"] + 1}
+            emit("handed_over", to=spare.name)
+            return rules_read(ask_at)
         finally:
             if cut_in:
                 cut_in.cancel()
@@ -124,7 +148,7 @@ def build_graph(call: Call, planner: Planner, emit: Emit = lambda kind, **data: 
 
     async def update_search(state: State) -> dict:
         answer = {k: v for k, v in state["answer"].items() if k != "look_up"}
-        applied = await call("update_search", **answer)
+        applied = await call("update_search", **answer, stand_in=away(state))
         emit("decision", **answer, refused=applied["refused"], seconds=state["seconds"], on_ground=state["news"]["on_ground"])
         return {}
 
@@ -158,7 +182,7 @@ async def command(control: MissionControl, planner: Planner, emit: Emit = lambda
             return found["result"] if set(found) == {"result"} else found  # plain values arrive wrapped
 
         graph = build_graph(call, planner, emit, control.next_report)
-        return await graph.ainvoke({"failures": 0}, {"recursion_limit": 1000})
+        return await graph.ainvoke({"failures": 0, "rules_read": [], "ask_at": 0.0}, {"recursion_limit": 1000})
 
 
 async def fly_mission(control: MissionControl, planner: Planner | None, emit: Emit = lambda kind, **data: None) -> None:

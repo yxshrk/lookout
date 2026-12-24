@@ -1,6 +1,6 @@
 # Design log
 
-This is the working record of how Lookout was built, from 19 to 23 December 2026. Each part was written down before it was
+This is the working record of how Lookout was built, from 19 to 25 December 2026. Each part was written down before it was
 built or measured, with the pass mark set beforehand, and judged by an independent model. What failed is here too.
 
 **How to read it**
@@ -24,6 +24,7 @@ built or measured, with the pass mark set beforehand, and judged by an independe
 | 16, 17 | Whether the drawn people look real, and how often real people are spotted |
 | 18, 19 | The benchmark, its rules and the pilot |
 | 20 | Whether the agent should look at sightings again. Checked on the flights, not built |
+| 21, 22 | What two code reviews found, and the corrections |
 
 ## 12. How it has been checked, and what is still to do
 
@@ -1435,4 +1436,37 @@ is about and how many, and it counts for exactly that person or group. A flight 
 - **A timeout counts as a failed answer for every commander.** The runner would have flown a Claude flight with a timeout again,
   while Qwen's counted. The run's logs show no flight set aside for a timeout, and Claude has no failed answer in
   any of the 36, as commander or as judge, so the comparison in section 19 stands.
-- **Every line of `flights.jsonl` says where the flight's events are**, so `lost.py` and `replay.py` find flights that `run.py` makes.
+- **Every line of `flights.jsonl` says where the flight's events are**, so `lost.py` finds flights that `run.py` makes. (`replay.py`
+  did not yet: section 22.)
+
+## 22. Corrections after a second review (25 December)
+
+The second review read the code as it was after section 21 and found seven more faults, most of them gaps or side effects of
+those corrections. Each was shown to happen first, and each has a test that fails without its correction. As before, no
+benchmark flight has been flown since. The figures of section 19 are not affected: those flights are older than both sets
+of changes.
+
+| Fault | Now |
+|---|---|
+| A lost connection of about 35 s of flight handed the reports to the keyword rules for good. The quick tries every 15 s each counted as a failure, and after three nobody asked the model again | The rules still take over after three, but the model is asked again, once, after every new report and after a minute of flight. When it answers, it is in command again and gets every report, sighting and visit it missed |
+| People rescued from a group were still searched for, among the others: of five missing and two rescued, five were still looked for | They come off the group and off the team's number. Taking the rescue report back brings them back to both |
+| A partly rescued group grew back when an older report's number was given again | The rescue stays on file with its source. A number bigger than the group as it is now counts the whole group with the rescued ones: "three" again changes nothing, "four of them" adds one |
+| A person whose box fell nearer to a ruled-out spot than to their own earlier position was reported twice | Boxes are matched with people who still stand first, and only what is left over with ruled-out spots |
+| A rescue marked on the live page did nothing while the keyword rules were in command, since they never say "safe" | The sender has said who and how many, so code puts it on file. The commander may say it too, and nobody is counted twice |
+| The replay page could not be built from flights that `run.py` makes, because it took the mission's name from a folder that also carries the date and time | A recording names its mission |
+| A connection to Claude that never opened counted as an answer that came too late | The error's cause tells them apart. No connection: the flight is flown again. No answer in time: it counts |
+
+**The rules read first.** A model that is gone for good must not hold up the reports. So a new report goes to the rules at
+once, even in the middle of a try, and only then is the model asked. What the rules put on the map stays when the model
+returns: it sees their targets with their reports, always at the lower strength, and can only remove one by taking the
+report back.
+
+**What is not put on file by code.** The rescues in a mission's own reports. There it is the commander's job to work out who
+was rescued, and code that did it from the records would give every commander part of the answer key.
+
+**What can't be told apart.** A connection that goes dead after the question was sent looks like a slow model from the drone,
+and counts against the model.
+
+**What the matching costs.** If the detector misses a known person and sees somebody new within 3 m of them, that is taken
+for the known person, also where a spot was ruled out before. This was already so without a ruled-out spot. The next
+photo that shows both tells them apart.

@@ -24,8 +24,8 @@ FOLDER = "missions/heldout"
 ARMS = {"sonnet": ("claude-sonnet", "claude-sonnet"), "qwen": ("qwen-4b", "claude-sonnet"), "rules": ("rules", "claude-sonnet"),
         "alone": ("none", "claude-sonnet"), "perfect": ("perfect", "claude-sonnet"), "qwen-nojudge": ("qwen-4b", "none"),
         "alone-nojudge": ("none", "none")}  # arm -> commander and judge, entries of models.toml
-BROKEN = ("APIConnectionError", "ConnectError", "ConnectionError", "URLError", "ConnectionRefused")  # the line, not the
-# model. A timeout is not here: it is an answer that came too late, and counts against Claude and the local model alike
+BROKEN = ("No connection to Claude", "APIConnectionError", "ConnectError", "ConnectionError", "URLError", "ConnectionRefused")
+# the line, not the model. An answer that came too late is not here: it counts against Claude and the local model alike
 
 
 def done() -> set[tuple[str, str]]:

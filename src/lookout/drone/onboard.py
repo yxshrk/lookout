@@ -499,15 +499,16 @@ class Onboard:
     def _who_is_who(self, sightings: list[tuple]) -> list[tuple[tuple, Lead | None]]:
         """The people in one photo, each with the lead it is, or None for somebody new. Boxes closer than `apart_m` are
         one person. A lead is at most one of the people, nearest first, so two side by side stay two. What was ruled
-        out stands for its own spot only, not for the ground round it."""
+        out stands for its own spot only, not for the ground round it, and only for people who are no other lead."""
         people: list[tuple] = []
         for seen in sorted(sightings, key=lambda s: -s[2]):
             if all(math.dist(seen[:2], other[:2]) >= self.rules.apart_m for other in people):
                 people.append(seen)
-        pairs = sorted((math.dist(seen[:2], (v.x, v.y)), i, v.id) for i, seen in enumerate(people) for v in self.leads)
+        pairs = sorted((v.status == "rejected", math.dist(seen[:2], (v.x, v.y)), i, v.id)
+                       for i, seen in enumerate(people) for v in self.leads)
         found: dict[int, int] = {}  # person in the photo -> lead
-        for far, i, lead in pairs:
-            reach = self.rules.apart_m if self.leads[lead].status == "rejected" else self.rules.same_place_m
+        for ruled_out, far, i, lead in pairs:
+            reach = self.rules.apart_m if ruled_out else self.rules.same_place_m
             if far <= reach and i not in found and lead not in found.values():
                 found[i] = lead
         return [(seen, self.leads[found[i]] if i in found else None) for i, seen in enumerate(people)]

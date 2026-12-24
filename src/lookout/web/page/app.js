@@ -36,6 +36,7 @@ function apply(s, e) {
     case "expect": s.expect = e; break;
     case "thinking": s.thinking = true; break;
     case "decision": s.targets = e.search; s.missing = e.missing || []; s.thinking = false; break;
+    case "rescue": s.targets = e.search; s.missing = e.missing; break;
     case "agent_lost": case "dropped": case "no_answer": s.thinking = false; break;
     case "homeward": s.task = null; break;
     case "landed": s.doing = "Landed"; s.thinking = false; break;
@@ -67,6 +68,7 @@ function card(e) {
   switch (e.kind) {
     case "start": return build("report", "Brief", e.brief);
     case "report": return build("report", e.source, e.text);
+    case "rescue": return build("report", "Rescue team", `${e.how_many} rescued: ${e.person} (${source(e.source)}).`);
     case "looked_up": return build("agent", "Agent looked it up", `“${e.query}”`, e.titles.join(", ") || "Nothing found");
     case "decision": {
       const person = p => `${p.person}${p.how_many ? ` (${p.how_many})` : ""}${p.wears.length ? `, wears ${p.wears.join(" and ")}` : ""}${p.status ? `, ${p.status}` : ""}`;
@@ -80,7 +82,8 @@ function card(e) {
       return build("agent", "Agent", e.thought, e.seconds >= .1 ? `Answered in ${e.seconds.toFixed(1)} s` : "", list);
     }
     case "dropped": return build("agent", "Agent", "Started again", `Its thought was about old news: ${e.why}.`);
-    case "handed_over": return build("agent", "The keyword rules take over", "The model has stopped answering. From here, a place counts only if a report names it word for word.");
+    case "handed_over": return build("agent", "The keyword rules take over", "The model has stopped answering. Until it answers again, a place counts only if a report names it word for word.");
+    case "handed_back": return build("agent", "The agent is back", "The model answers again. It reads every report it has missed.");
     case "no_answer": return build("agent", "Agent gave no answer", "The drone carries on with the targets it has.", e.why);
     case "sighting": return build("drone", `Sighting ${e.name}`, `In ${e.place}: ${who(e.likely)}.`);
     case "visit": return build("drone", `Visit ${e.name} ended`, `${e.place}: ${e.photos} photo${e.photos === 1 ? "" : "s"}, `

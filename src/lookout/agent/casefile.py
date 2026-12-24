@@ -138,9 +138,10 @@ class Report:
 @dataclass(frozen=True)
 class Person:
     name: str
-    how_many: int
+    how_many: int  # without the rescued ones below
     wears: tuple[str, ...]
     status: str  # missing or safe
+    rescued: int = 0  # how many of the group are safe already while the rest are missing
 
 
 def place_names(names: Iterable[str]) -> Callable[[str], str | None]:
@@ -186,7 +187,7 @@ class Casefile:
         self.sightings: set[str] = set()
         self.visits: dict[str, str] = {}  # V1, V2, ... and the target place each one was to
         self.taken_back: set[str] = set()
-        self._people: list[PersonChange] = []  # every change that was accepted, in order
+        self._people: list[tuple[PersonChange, int]] = []  # every change that was accepted, in order, and how many it rescued
         self._targets: list[Target] = []
         self._reasons: dict[tuple[str, str, str], set[str]] = {}  # (person, place, source) -> what has chosen its part
         self._ground: list[GroundReading] = []
@@ -217,23 +218,27 @@ class Casefile:
 
     def _people_without(self, sources: set[str]) -> list[Person]:
         people: dict[str, Person] = {}
-        for change in self._people:
-            key = change.person.lower()
+        for change, off in self._people:
             if change.source in sources:
                 continue
-            if key not in people:
-                people[key] = Person(change.person, change.how_many or 1, tuple(change.wears), change.status or "missing")
+            key = change.person.lower()
+            old = people.get(key) or Person(change.person, 1, (), "missing")
+            rescued = old.rescued + off
+            if change.status == "safe":
+                size = change.how_many  # the ones who were still missing
+            elif change.how_many:
+                size = max(change.how_many - rescued, 1)  # what reports count is the whole group
             else:
-                old = people[key]
-                size = change.how_many or old.how_many
-                if old.status == "safe" and change.status != "missing":
-                    size = min(size, old.how_many)  # whichever reports are taken back, a rescued group never grows
-                people[key] = Person(old.name, size, tuple(change.wears) or old.wears, change.status or old.status)
+                size = max(old.how_many - off, 1)
+            if old.status == "safe" and change.status != "missing":
+                size = min(size, old.how_many)  # whichever reports are taken back, a rescued group never grows
+            people[key] = Person(old.name, size, tuple(change.wears) or old.wears, change.status or old.status, rescued)
         return list(people.values())
 
     @property
     def others(self) -> int:
-        return max(self.headcount - sum(p.how_many for p in self.people), 0)
+        """Who is left of the team's number without the people who have a name, missing or rescued."""
+        return max(self.headcount - sum(p.how_many + p.rescued for p in self.people), 0)
 
     @property
     def targets(self) -> list[Target]:
@@ -288,31 +293,39 @@ class Casefile:
                 refused.append(f"Change to {change.person!r} refused: {problem}")
                 continue
             old, source = self._named(change.person), source_key(change.source)
-            size, fewer, stands = change.how_many, self._fewer(change, old), True
+            size, off, stands = change.how_many, 0, True  # off: how many of a group are rescued while the rest are not
+            left, gone = (old.how_many, old.rescued) if old else (size or 1, 0)
             if change.status == "safe":
-                said = change.how_many or (old.how_many if old else 1)
-                everyone = said + fewer  # the whole group, also when the line gives a smaller number
+                everyone = max(left, (size or 0) - gone)  # all who are left, also when the line gives a smaller number
                 closed = self._rescued(change, everyone)
                 if closed:
                     size = everyone  # what was confirmed, for good
-                elif fewer and (closed := self._rescued(change, said)):  # the rest of the group is still out there
-                    self._take_off(source, old, said)
-                    change, size = change.model_copy(update={"status": None}), fewer
                 else:
-                    refused.append(f"{change.person!r} stays missing: only the ground team can close a case, and their records "
-                                   f"do not show all {everyone} rescued in report {source}. The search goes on.")
-                    change, size = change.model_copy(update={"status": None}), None if old else size
-                    stands = size is not None or bool(change.wears)  # what else the line says still counts
+                    if size and size <= self._taken_off.get((source, change.person.strip().lower()), 0):
+                        closed, size = True, None  # the rescue that is on file already
+                    elif size and size < left and (closed := self._rescued(change, size)):  # the rest are still out there
+                        off, size = size, None
+                    else:
+                        refused.append(f"{change.person!r} stays missing: only the ground team can close a case, and their records "
+                                       f"do not show all {everyone} rescued in report {source}. The search goes on.")
+                        size = None if old else size
+                    change = change.model_copy(update={"status": None})
+                    stands = off > 0 or size is not None or bool(change.wears)  # what else the line says still counts
                 self.safe_calls.append((change.person.strip(), source, closed))
-            elif fewer and not self._rescued(change, fewer):
-                refused.append(f"{old.name!r} stays {old.how_many}: only the ground team can take people off a group, and their "
-                               f"records do not show {fewer} of them rescued in report {source}. The search goes on for all of them.")
-                size = None
-            elif fewer:
-                self._take_off(source, old, fewer)
+            elif old and old.status == "missing" and size and size < left + gone:
+                if size == left:
+                    size = None  # the group as it is now, and not a count of the whole of it
+                elif size < left and self._rescued(change, left - size):
+                    off, size = left - size, None
+                elif size < self._without(source, old):  # else a slip, corrected from the report it came from
+                    refused.append(f"{old.name!r} stays {left}: " + (
+                        f"they were {left + gone} in all, and {gone} of them were rescued. A bigger number counts the whole group, "
+                        "the rescued ones too." if size > left else
+                        f"only the ground team can take people off a group, and their records do not show {left - size} of them "
+                        f"rescued in report {source}. The search goes on for all of them."))
+                    size = None
             if stands:
-                self._people.append(change.model_copy(update={
-                    "person": old.name if old else change.person.strip(), "source": source, "how_many": size}))
+                self._file(change.model_copy(update={"how_many": size}), old, off)
         for target in answer.targets:
             place, who = self._place(target.place), self._who(target.person)
             if problem := (self._source_problem(target.source) or self._place_problem(target.place, place)
@@ -345,6 +358,19 @@ class Casefile:
             elif (place, source_key(item.source)) not in {(c.place, c.source) for c in self._cleared}:
                 self._cleared.append(Cleared(place=place, source=source_key(item.source)))
         return refused
+
+    def rescue(self, report: int, who: str, how_many: int) -> bool:
+        """Take in a rescue whose sender has marked it as one, of whom and how many: nobody has to work that out from the
+        words, so it counts whoever is in command. It is no call of theirs and not in `safe_calls`. False if nobody by
+        that name is missing."""
+        old = self._named(who)
+        if old is None or old.status == "safe":
+            return False
+        all_of_them = how_many >= old.how_many
+        self._closed_by[str(report)] = old.name.lower()
+        self._file(PersonChange(person=old.name, how_many=old.how_many if all_of_them else None, wears=[],
+                                status="safe" if all_of_them else None, source=str(report)), old, 0 if all_of_them else how_many)
+        return True
 
     def _part(self, target: Target, place: str, key: tuple[str, str, str], old: Target | None) -> tuple[str | None, str | None, str | None]:
         """The part a target line leaves its target with, the reason for it, and what is wrong, if anything. A new
@@ -389,20 +415,18 @@ class Casefile:
     def _named(self, text: str) -> Person | None:
         return next((p for p in self.people if p.name.lower() == text.strip().lower()), None)
 
-    def _fewer(self, change: PersonChange, old: Person | None) -> int:
-        """How many people this line takes off a group that is still missing. Reading a report again, to correct a
-        slip, takes nobody off as long as the group stays as big as the other reports make it."""
-        if old is None or old.status == "safe" or not change.how_many or change.how_many >= old.how_many:
-            return 0
-        if change.status == "safe":
-            return old.how_many - change.how_many  # no slip in the group's size: the number says how many were rescued
-        others = self._people_without(self.taken_back | {source_key(change.source)})
-        say = next((p.how_many for p in others if p.name.lower() == old.name.lower()), 1)
-        return 0 if change.how_many >= say else old.how_many - change.how_many
+    def _without(self, source: str, group: Person) -> int:
+        """How many a group is in all if this one report is left out."""
+        others = self._people_without(self.taken_back | {source})
+        return next((p.how_many + p.rescued for p in others if p.name.lower() == group.name.lower()), 1)
 
-    def _take_off(self, source: str, group: Person, how_many: int) -> None:
-        key = source, group.name.lower()
-        self._taken_off[key] = self._taken_off.get(key, 0) + how_many
+    def _file(self, change: PersonChange, old: Person | None, off: int) -> None:
+        """Keep a change that was accepted. `off`: how many of the group it makes safe while the rest stay missing."""
+        name, source = old.name if old else change.person.strip(), source_key(change.source)
+        self._people.append((change.model_copy(update={"person": name, "source": source}), off))
+        if off:
+            key = source, name.lower()
+            self._taken_off[key] = self._taken_off.get(key, 0) + off
 
     def _rescued(self, change: PersonChange, how_many: int) -> bool:
         """Whether the ground team's records show this many of them rescued in this report, on top of those it has
@@ -459,9 +483,14 @@ class Casefile:
         if change.how_many is not None and change.how_many < 1:
             return "a group has at least one person. To say somebody is safe, use status."
         old = next((p for p in self.people if p.name.lower() == plain), None)
-        if old and old.status == "safe" and change.status != "missing" and (change.how_many or 0) > old.how_many:
-            return f"{old.how_many} of them were rescued. Anybody still missing is a person or group with a name of their own."
-        named = sum(p.how_many for p in self.people) - (old.how_many if old else 0) + (change.how_many or (old.how_many if old else 1))
-        if named > self.headcount:
-            return f"the rescue team is missing {self.headcount} people, and that would make {named} with a name."
+        left, gone = (old.how_many, old.rescued) if old else (0, 0)
+        if old and old.status == "safe" and change.status != "missing" and (change.how_many or 0) - gone > left:
+            return f"{left + gone} of them were rescued. Anybody still missing is a person or group with a name of their own."
+        size = change.how_many or left or 1
+        if size > left:  # it counts the whole group, the rescued ones too
+            size = max(size - gone, left)
+        named = sum(p.how_many for p in self.people) - left + size
+        missing = self.headcount - sum(p.rescued for p in self.people)
+        if named > missing:
+            return f"the rescue team is missing {missing} people, and that would make {named} with a name."
         return None

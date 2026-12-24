@@ -178,9 +178,10 @@ def message(case: Casefile, step: Step) -> str:
 
     lines += ["", "PEOPLE"]
     targets, any_ground = case.targets, {(g.person, g.place): g.source for g in case.any_ground}
-    for name, how_many, status, wears in [(p.name, p.how_many, p.status, p.wears) for p in case.people] + \
-            ([(OTHERS, case.others, "missing", ())] if case.others else []):
-        line = f"{name} ({how_many}), {status}" + (f", wears {' and '.join(wears)}" if wears else "") + "."
+    for name, how_many, status, wears, rescued in [(p.name, p.how_many, p.status, p.wears, p.rescued) for p in case.people] + \
+            ([(OTHERS, case.others, "missing", (), 0)] if case.others else []):
+        line = f"{name} ({how_many}), {status}" + (f", {rescued} more of them rescued" if rescued else "") + \
+               (f", wears {' and '.join(wears)}" if wears else "") + "."
         if status == "missing":
             mine = [f"{t.place}, {t.strength} ({_source(t.source)})"
                     + (f", {t.part} part first ({_source(t.because)})" if t.part else "")

@@ -20,14 +20,14 @@ INTRO = ('Three recorded flights of <a href="https://github.com/yxshrk/lookout">
 
 RECORDINGS = [
     Recording(
-        "claude-7002", "Claude Sonnet in command: 3 of 4 found", FOLDERS["sonnet", "heldout-7002"],
+        "claude-7002", "Claude Sonnet in command: 3 of 4 found", FOLDERS["sonnet", "heldout-7002"], "heldout-7002",
         "Six people are missing at the start: a family of three, a mother and son, and a nurse. Two are rescued by others during the "
         "flight. Claude finds the family, but not the nurse.",
         ((139, "Rescuers have the mother and son. Claude closes that case and keeps looking for the family, who are another group."),
          (332, "The family sends word that they are in the park with the football pitches. Claude makes it their target."),
          (408, "The drone finds all three on a roof there."))),
     Recording(
-        "qwen-7002", "Small model on a laptop, same mission: 0 of 4 found", FOLDERS["qwen", "heldout-7002"],
+        "qwen-7002", "Small model on a laptop, same mission: 0 of 4 found", FOLDERS["qwen", "heldout-7002"], "heldout-7002",
         "The same people, the same reports and the same drone, with Qwen3.5 4B reading. It muddles who is where, and turns the "
         "drone around on its way to the right place.",
         ((149, "A report says nobody is left in the arched hall. It sends the drone there anyway, to look for the family."),
@@ -35,7 +35,7 @@ RECORDINGS = [
          (379, "The family has sent word that they are in the park with the football pitches. It sends the drone there."),
          (408, "The drone is on its way when it decides that the family is in the fan streets after all. The drone turns around."))),
     Recording(
-        "claude-7004", "Claude Sonnet, a harder mission: 1 of 4 found", FOLDERS["sonnet", "heldout-7004"],
+        "claude-7004", "Claude Sonnet, a harder mission: 1 of 4 found", FOLDERS["sonnet", "heldout-7004"], "heldout-7004",
         "Six people are missing at the start, and for four of them there is no clue yet. The first report is a trap. Claude avoids it, "
         "but the drone still misses three people.",
         ((0, "The trap: other elderly people were rescued from the park where two missing sisters were last seen. Claude keeps "

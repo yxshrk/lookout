@@ -105,7 +105,8 @@ A **place** is one of the named places on the rescue team's map, or the ground b
 
 **How many are missing** comes from the rescue team as a number, and code holds it. Whoever the agent has not named is
 kept in an entry called "others", so nobody drops out of the search because the agent left them out. Naming more people
-than are missing is refused.
+than are missing is refused. When some of a group are rescued, code takes them off the group and off the team's number, so
+they are not looked for among the others either.
 
 ## 5. Two loops that never wait for each other
 
@@ -315,14 +316,14 @@ not been tuned.
 | The agent has no tool that flies the drone | It decides what is worth looking at, never where to go this second |
 | Home and the no-fly zone are the autopilot's | A wrong answer can waste battery but cannot lose the drone |
 | An answer that names a place, person or report that does not exist is refused, with the reason | The agent corrects it in the next step |
-| "Safe" is accepted only when the rescue team's own records show that this person, and that many people, were rescued in the report it cites. One rescue closes one case, and a rescued group can't grow afterwards. A rescue typed in on the live page goes into those records when the sender marks whom it is about | A wrong "safe" ends the search for somebody who is still out there. It is the worst mistake a commander can make |
-| A group gets smaller only by a rescue in those records, or when a report is read again to correct a slip, and then not below what the other reports say. If only some of a group are rescued, the rest stay missing with their targets | Otherwise a rumour that two of three got out would end the search for them where they were last seen |
+| "Safe" is accepted only when the rescue team's own records show that this person, and that many people, were rescued in the report it cites. One rescue closes one case, and a rescued group can't grow afterwards. If the sender of a report on the live page marks it as a rescue, of whom and how many, code puts it on file itself, whoever is in command | A wrong "safe" ends the search for somebody who is still out there. It is the worst mistake a commander can make |
+| A group gets smaller only by a rescue in those records, or when a report is read again to correct a slip, and then not below what the other reports say. If only some of a group are rescued, the rest stay missing with their targets, and the group grows again only if a report says it was bigger, or if the rescue report is taken back | Otherwise a rumour that two of three got out would end the search for them where they were last seen |
 | "Cleared" needs a report as its source | An empty search can never rule a place out |
 | A sighting never closes a case | Most sightings are residents |
 | The judge only judges spots the detector found, and sees no report, no list of people and no map | It can't invent a person, and what it says doesn't depend on what the commander hopes for |
 | Everything the agent does carries its source and can be undone | A wrong "safe" must be reversible |
-| The number of missing people is the rescue team's, and changes only through "safe" | The agent cannot lose somebody by leaving them out |
-| No answer in time (45 s for Claude, 60 s for a local model): the step is tried once more at once. If that fails too, its news goes into the next step, which comes within 15 s of flight if a report is still unread. After three such steps in a row the keyword rules read the reports, starting with the unread ones, for the rest of the flight | The search never depends on the agent being fast, or being there at all. In the pilot the rules found 8 of 26 people and nobody reading found 2 |
+| The number of missing people is the rescue team's, and changes only when the records show a rescue, of a whole group or part of one | The agent cannot lose somebody by leaving them out, and nobody searches for people who are safe |
+| No answer in time (45 s for Claude, 60 s for a local model): the step is tried once more at once. If that fails too, its news goes into the next step, which comes within 15 s of flight if a report is still unread. After three such steps in a row the keyword rules read the reports, starting with the unread ones. The model is asked again, once, after every new report and after a minute of flight, always after the rules have read. As soon as it answers it is in command again and gets everything it missed | The search never depends on the agent being fast, or being there at all. In the pilot the rules found 8 of 26 people and nobody reading found 2 |
 | Nothing is trusted completely | 35% for a low photo, never zero for water, 70% for the best report |
 
 ## 9. What is recorded

@@ -84,7 +84,7 @@ class Flight:
             self.photos[f"{frame.index:03d}.jpg"] = jpeg(frame.image, 78)
             if data["why"] == "wide":
                 self.photos[f"{frame.index:03d}-cover.png"] = painted(self.onboard.covers[frame.index])
-        if kind == "decision":  # what the search rests on after this answer, for the map
+        if kind in ("decision", "rescue"):  # what the search rests on from here, for the map
             box = self.onboard.choose.box
             data["search"] = [{"person": t.person, "place": t.place, "strength": t.strength, "box": box(t.place),
                                **({"part": t.part, "part_box": self.onboard.part_box(t.place, t.part)} if t.part else {})}
@@ -93,7 +93,7 @@ class Flight:
         self.events.append({"kind": kind, "t": round(self.drone.t, 2), **rounded(data)})
         self._more.set()
         self._more = asyncio.Event()
-        if kind in ("decision", "task", "task_done"):
+        if kind in ("decision", "rescue", "task", "task_done"):
             self._draw_map()
 
     def _draw_map(self) -> None:
@@ -105,10 +105,15 @@ class Flight:
             self.emit("expect", columns=grid.shape[1], rows=rows)
 
     def report(self, text: str, rescued: tuple[str, int] | None = None) -> None:
-        """Someone on the ground sends in a report, and says if it is a rescue: of whom, and how many."""
+        """Someone on the ground sends in a report, and says if it is a rescue: of whom, and how many. That needs no
+        reading, so code takes it in, whoever is in command. A rescue in the mission's own reports is not marked: there
+        it is the commander's job to work out who was rescued."""
         number = self.control.add_report("You", text)
         if rescued:
             self.typed[number] = rescued
+            if self.onboard.case.rescue(number, *rescued):
+                self.onboard.sync()
+                self.emit("rescue", person=rescued[0], how_many=rescued[1], source=str(number))
 
     def rescued(self, report: int, person: str, how_many: int) -> bool:
         """What the ground team's records say. One typed on the page was marked with a name from the agent's own list,
