@@ -581,7 +581,7 @@ class Onboard:
         place = self._place_at(lead.x, lead.y)
         here = self.choose.places.get(place, (0.0, 0.0, 0.0, 0.0))
         inside = lambda x, y: here[0] <= x <= here[2] and here[1] <= y <= here[3]  # noqa: E731
-        before = sum(s.place == place for s in self.sightings)
+        before = sum(s.place == place and s.lead.first_photo != lead.first_photo for s in self.sightings)
         photos = sum(inside(x, y) for x, y in self.low_spots)
         half_w, half_h = frame.width_m / 2, frame.height_m / 2
         sighting = Sighting(f"S{len(self.sightings) + 1}", lead, place,

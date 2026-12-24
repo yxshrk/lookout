@@ -472,6 +472,13 @@ def test_two_boxes_in_one_photo_are_two_people_unless_they_are_as_close_as_one_b
     assert [round(r.x - 60, 1) for r in onboard.reports()] == [0, apart][:people]  # and later photos add nobody
 
 
+def test_people_in_the_same_photo_do_not_count_against_each_other_but_earlier_ones_do():
+    onboard = over(Several((60, 45, 0.9), (63, 45, 0.85), (66, 45, lambda f: 0.8 * (f.index > 0))), 40, 40)
+    first, beside, later = (s.others for s in onboard.sightings)
+    assert beside == pytest.approx(first)  # one photo, one chance
+    assert later > first  # the two from the photo before still count
+
+
 def test_one_person_whose_box_moves_a_little_is_still_one():
     onboard = over(Several((60, 45, lambda f: 0.9 * (f.altitude > 35)), (61.8, 45, lambda f: 0.9 * (f.altitude < 35))), 40, 30, 40)
     assert len(onboard.reports()) == 1
