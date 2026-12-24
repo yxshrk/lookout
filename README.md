@@ -163,7 +163,7 @@ The first column is what the commander controls: whether the drone went to the r
 - **A photo is not a find.** Over all the flights, 14 times somebody was in a low photo and still not found. In 11 of them the detector gave them next to no score, so there was no spot for the second look to check.
 - **People nobody reports are almost never found.** Claude got one of those seven people into a photo, and found none.
 - **There are about five false alarms a flight.** Some of these may be residents nobody has marked on the map yet.
-- **Real callers will be harder to read.** The test reports come from phrase lists. When another model wrote calls in its own words from pictures of the map, Claude named the right place for 67% of them.
+- **Real callers will be harder to read.** The test reports come from phrase lists. When another model wrote calls in its own words from pictures of the map, the agent named the right place for 67% of them.
 
 **How far to trust this**
 

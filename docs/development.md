@@ -6,9 +6,9 @@ the system as it is now, and the [design log](design-log.md) every test in full.
 
 **The short version**
 
-- **Reading the reports decides where the drone looks. The detector decides who is found.** Claude's reading was as good
-  as the test missions could show. Of their 26 missing people, 11 were found, 5 were photographed and missed, and 10
-  never got into a low photo, 6 of them because no report said where they were.
+- **Reading the reports decides where the drone looks. The detector decides who is found.** The agent's reading was as
+  good as the test missions could show. Of their 26 missing people, 11 were found, 5 were photographed and missed, and
+  10 never got into a low photo, 6 of them because no report said where they were.
 - **The biggest faults were between the parts, not inside them.** Two trained models and a language model were working,
   and the drone still searched badly, because of what they told each other.
 - **Several numbers fell when they were checked properly.** The detector's 91% became 86%. The share of people one low
@@ -122,7 +122,7 @@ None of these is a fault in a model, so a better model would not have fixed them
 AI model looked for holes in it. Three of the later sections came back "no, not as written" the first time. What came
 out:
 
-- **Claude keeps a case file, and code does the rest.** It writes down who is missing and where each report puts them.
+- **The agent keeps a case file, and code does the rest.** It writes down who is missing and where each report puts them.
   It has no tool that flies the drone.
 - **A sighting is evidence, not a find.** Code works out how likely it is to be somebody missing.
 - **Every line names its report**, so it can be undone when that report turns out to be wrong.
@@ -185,7 +185,7 @@ count of only 35 people, so they are rough.
 AI session, asked to review the project like a hiring team, went through the flight records and found two faults that
 mattered:
 
-- **Claude had once closed a case wrongly.** A report said that some *other* children were safe, Claude marked the
+- **The agent had once closed a case wrongly.** A report said that some *other* children were safe, the agent marked the
   missing brothers as safe, and code accepted it.
 - **The flight clock ran slow while a model was thinking**, by 7 to 17%, which gave slow models free time.
 
@@ -222,7 +222,7 @@ These count the people a report had placed who got into a low photo ([record](..
 | Train on the drawn people to score better | The model learns the drawing |
 | Drawn people standing in water | No model could say reliably enough where the water's edge is: 27 of 50 spots right, where 40 were needed† |
 
-One thing was built that has hardly paid off: Claude can name part of a place, such as "the west end". When it has the
+One thing was built that has hardly paid off: the agent can name part of a place, such as "the west end". When it has the
 right place, the part is right 85% of the time, but it only named one for 38% of the test calls
 ([record](../experiments/reading/check.txt)). It stays because it costs nothing when unused.
 

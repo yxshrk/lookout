@@ -47,7 +47,7 @@ flowchart TD
     H["<b>High-altitude model</b><br/>what covers the ground?"]
     L["<b>Low-altitude model</b><br/>is there a person here?"]
     J["<b>Judge</b> (Claude)<br/>is this doubtful spot a person?"]
-    A["<b>Commander</b> (Claude)<br/>who is missing, and which places<br/>deserve a low approach?"]
+    A["<b>Commander</b> (the agent)<br/>who is missing, and which places<br/>deserve a low approach?"]
     M["<b>Shared map and planner</b> (code)<br/>where is a find most likely per second?"]
     D["<b>Drone</b>"]
     T -->|"reports"| A
@@ -77,8 +77,9 @@ Everything meets in one shared map, so the commander and the planner always work
 
 Why each part is what it is:
 
-- **A language model reads the reports, because reports are language.** On the test missions the drone reaches 15 of the 19
-  people a report placed when Claude reads, 9 with keyword rules, and 2 with nobody reading.
+- **A language model reads the reports, because reports are language.** On the test missions the drone reaches 15 of the
+  19 people a report placed when the agent reads them with Claude Sonnet 5.5, 9 with keyword rules, and 2 with nobody
+  reading.
 - **Code does the ordering, because that is arithmetic.** An early version let a small language model give the flight orders
   too. It sent the drone back to the same places, and it read the reports worse.
 - **The commander gets a summary and not the map's 100,000 cells.** A language model reasons well about "the roofs north of
@@ -389,17 +390,18 @@ The conflicting mission: two brothers, an elderly couple and a fisherman. This i
 
 ## 11. What limits it
 
-- **The eyes, more than the reading.** Claude read the seven test missions as well as a script that knows the answers, and
-  the drone still found only 11 of 26 people. One photo from 33 m spots about a third of real people even with the judge.
+- **The eyes, more than the reading.** The agent read the seven test missions as well as a script that knows the
+  answers, and the drone still found only 11 of 26 people. One photo from 33 m spots about a third of real people even
+  with the judge.
 - **People the detector gives no score.** Of the 14 times somebody was in a low photo and not found, 11 had no spot for the
   judge to look at ([check](../experiments/benchmark/lost.txt)).
 - **Two people side by side can count as one.** They are told apart only when one photo shows a box on each, at least 1.5 m
   apart: the detector sometimes puts two boxes on one person, up to 1.2 m apart. Spots that only the judge calls a person
   still need 3 m between them. A rescue team sent there would meet both.
 - **Somebody nobody reported is found only by luck.** A flight photographs about 3% of the area from low down.
-- **Callers don't use the team's names for places.** When reports were written in free words, Claude named the right place
-  for 67% of them ([check](../experiments/reading/check.txt)). When it also named a part of the place, the part was right 85%
-  of the time.
+- **Callers don't use the team's names for places.** When reports were written in free words, the agent named the right
+  place for 67% of them ([check](../experiments/reading/check.txt)). When it also named a part of the place, the part
+  was right 85% of the time.
 - **The planner's inputs can be wrong.** How much a "likely" report is worth, and how much less likely a person is among
   trees or in water, are guesses. It also looks only one visit ahead.
 - **The high-altitude model learned from one flood in Texas.** It hasn't been shown to beat colour rules on this city.
