@@ -94,6 +94,19 @@ def test_no_tool_returns_a_photo_the_answers_or_a_report_still_to_come(control):
     assert "Sighting S1" in json.dumps([a.structured_content for a in answers])
 
 
+def test_a_report_that_came_before_anybody_listened_for_one_still_cuts_in(control):
+    async def go():
+        await control.wait()
+        listening = asyncio.ensure_future(control.next_report())
+        await asyncio.sleep(0.01)
+        assert not listening.done()  # what the news has told already is not new
+        control.add_report("You", "Check the barn")
+        await asyncio.wait_for(listening, 1)
+        await asyncio.wait_for(control.next_report(), 1)  # nobody has read it yet, so it is there for the next one too
+        assert (await control.wait()).new_reports == [0, 3]  # no answer to the brief either
+    asyncio.run(go())
+
+
 def test_waiting_ends_at_the_latest_when_the_drone_lands(control):
     async def go():
         async with Client(build_server(control)) as client:

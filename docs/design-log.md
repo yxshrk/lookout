@@ -1448,7 +1448,7 @@ of changes.
 
 | Fault | Now |
 |---|---|
-| A lost connection of about 35 s of flight handed the reports to the keyword rules for good. The quick tries every 15 s each counted as a failure, and after three nobody asked the model again | The rules still take over after three, but the model is asked again, once, after every new report and after a minute of flight. When it answers, it is in command again and gets every report, sighting and visit it missed |
+| A lost connection of about 35 s of flight handed the reports to the keyword rules for good. The quick tries every 15 s each counted as a failure, and after three nobody asked the model again | The model is asked again, once, after every new report and after a minute of flight. When it answers, it is in command again and gets every report, sighting and visit it missed. The rules take over sooner, too: see the end of this section |
 | People rescued from a group were still searched for, among the others: of five missing and two rescued, five were still looked for | They come off the group and off the team's number. Taking the rescue report back brings them back to both |
 | A partly rescued group grew back when an older report's number was given again | The rescue stays on file with its source. A number bigger than the group as it is now counts the whole group with the rescued ones: "three" again changes nothing, "four of them" adds one |
 | A person whose box fell nearer to a ruled-out spot than to their own earlier position was reported twice | Boxes are matched with people who still stand first, and only what is left over with ruled-out spots |
@@ -1470,3 +1470,23 @@ and counts against the model.
 **What the matching costs.** If the detector misses a known person and sees somebody new within 3 m of them, that is taken
 for the known person, also where a spot was ruled out before. This was already so without a ruled-out spot. The next
 photo that shows both tells them apart.
+
+**A connection that stalls, with no error and no answer.** The reviewer checked these corrections and measured this too, with
+stand-ins and the clock running 100 times as fast. Claude's client sent every question a second time by itself, so one
+question took up to 90 s and not 45. The 60 s limit on the ground was only looked at when an answer came.
+
+| | Before | Now |
+|---|---|---|
+| Stalled before take-off: time on the ground | about 9 minutes | 60 s |
+| Stalled from 5 s of flight: when the report of 6 s is first read | about 540 s, of a 600 s battery | about 45 s |
+
+- **Nobody waits for a late answer twice.** The client no longer repeats a question that timed out. An error that comes within
+  5 s, such as "overloaded", is still tried once more after a second, so that a short hiccup changes nothing.
+- **The drone takes off after 60 s**, also while an answer is awaited. If the answer comes later, it still counts.
+- **The rules read a report after one unanswered question**, not after three steps, and the model goes on being asked. If it
+  answers the second time, the flight has at most a few extra targets, at the lower strength.
+
+A slow model that does answer never brings in the rules. With stand-ins that take 24.5 s for an answer, the small model's average, 12
+flights were the same before and after, event for event. The small model did take longer than 60 s on the ground in 3 of 83
+recorded flights; those would now take off sooner. In 100 short flights with a line that dropped and came back at random, no
+report waited for more than one unanswered question, and a model that came back read every report once.

@@ -172,7 +172,8 @@ On the test missions this made 5 to 12 steps a flight with Claude.
 
 Thinking costs no battery on the ground. The agent reads the brief, the first reports and the place list, can search the
 guidance notes (for example how lost children behave), writes people and targets, sees what its answer changed, and
-corrects it. The drone takes off when an answer comes back with nothing more to change, or after 60 seconds.
+corrects it. The drone takes off when an answer comes back with nothing more to change, or after 60 seconds, even if it is still
+waiting for one. An answer that comes later counts as usual.
 
 ### Going home
 
@@ -323,7 +324,7 @@ not been tuned.
 | The judge only judges spots the detector found, and sees no report, no list of people and no map | It can't invent a person, and what it says doesn't depend on what the commander hopes for |
 | Everything the agent does carries its source and can be undone | A wrong "safe" must be reversible |
 | The number of missing people is the rescue team's, and changes only when the records show a rescue, of a whole group or part of one | The agent cannot lose somebody by leaving them out, and nobody searches for people who are safe |
-| No answer in time (45 s for Claude, 60 s for a local model): the step is tried once more at once. If that fails too, its news goes into the next step, which comes within 15 s of flight if a report is still unread. After three such steps in a row the keyword rules read the reports, starting with the unread ones. The model is asked again, once, after every new report and after a minute of flight, always after the rules have read. As soon as it answers it is in command again and gets everything it missed | The search never depends on the agent being fast, or being there at all. In the pilot the rules found 8 of 26 people and nobody reading found 2 |
+| No answer in time (45 s for Claude, 60 s for a local model): the keyword rules read the unread reports, and every new report as soon as it comes, until the model answers again. The model is asked once more at once, and after that every 15 s of flight. After three such steps in a row it is asked only once, after every new report and after a minute of flight. As soon as it answers it is in command again and gets everything it missed | The search never depends on the agent being fast, or being there at all. In the pilot the rules found 8 of 26 people and nobody reading found 2 |
 | Nothing is trusted completely | 35% for a low photo, never zero for water, 70% for the best report |
 
 ## 9. What is recorded

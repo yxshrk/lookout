@@ -78,11 +78,11 @@ function card(e) {
                     ...e.ground.map(g => ["go", `${g.person}: ${g.reading === "any" ? "search any ground" : "trust the ground reading again"} at ${g.place} (${source(g.source)})`]),
                     ...e.cleared.map(c => ["down", `${c.place} ruled out (${source(c.source)})`]),
                     ...e.refused.map(r => ["off", `Not used: ${r}`])];
-      if (!list.length) list.push(["go", e.on_ground ? "Nothing more to change: take off" : "Nothing to change"]);
+      if (!list.length) list.push(["go", e.on_ground ? "Nothing more to change before take-off" : "Nothing to change"]);
       return build("agent", "Agent", e.thought, e.seconds >= .1 ? `Answered in ${e.seconds.toFixed(1)} s` : "", list);
     }
     case "dropped": return build("agent", "Agent", "Started again", `Its thought was about old news: ${e.why}.`);
-    case "handed_over": return build("agent", "The keyword rules take over", "The model has stopped answering. Until it answers again, a place counts only if a report names it word for word.");
+    case "handed_over": return build("agent", "The keyword rules take over", "The model gave no answer. It is asked again, but until it answers, a place counts only if a report names it word for word.");
     case "handed_back": return build("agent", "The agent is back", "The model answers again. It reads every report it has missed.");
     case "no_answer": return build("agent", "Agent gave no answer", "The drone carries on with the targets it has.", e.why);
     case "sighting": return build("drone", `Sighting ${e.name}`, `In ${e.place}: ${who(e.likely)}.`);

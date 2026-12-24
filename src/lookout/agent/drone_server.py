@@ -31,7 +31,7 @@ INSTRUCTIONS = """The search for missing people with one drone that flies itself
 find is most likely for each second of battery, given who is missing and where reports put them, and it always gets
 home. Your part is to keep that up to date: call wait_for_news, read what it returns, answer with update_search, and
 repeat until the drone has landed."""
-GROUND_S = 60.0  # the longest the agent may plan before the drone takes off anyway
+GROUND_S = 60.0  # the longest the agent may plan before the drone takes off, also while an answer is still awaited
 GROUND_ANSWERS = 4  # and the most answers it may give in that time
 RETRY_S = 15.0  # how long after a step with no answer its unread reports are tried again
 
@@ -109,7 +109,6 @@ class MissionControl:
         self._unanswered: tuple[list[int], list] | None = None  # the news of a step that got no answer
         self._asked_at = 0.0
         self._answers = 0
-        self._ground_since: float | None = None
         self._changed = asyncio.Event()
         self._report = asyncio.Event()
         self._cleared = asyncio.Event()  # the agent has made its plan for take-off
@@ -122,12 +121,15 @@ class MissionControl:
 
     async def fly(self, agent: bool = False) -> None:
         """Run the whole flight, at the chosen speed. With an agent, the drone stays on the ground until the agent
-        has made its plan: planning before take-off costs no battery."""
+        has made its plan, or its time for that is up: planning before take-off costs no battery."""
         drone, loop = self.onboard.drone, asyncio.get_running_loop()
         self.agent_awake = agent
         self._deliver()
         if agent:
-            await self._cleared.wait()
+            try:
+                await asyncio.wait_for(self._cleared.wait(), GROUND_S)
+            except TimeoutError:
+                pass
         self._cleared.set()
         while not drone.landed:
             before, began = drone.t, loop.time()
@@ -203,8 +205,10 @@ class MissionControl:
         return report.id
 
     async def next_report(self) -> None:
-        """Returns when the next report arrives. A report is worth dropping a thought about anything else for."""
-        await self._report.wait()
+        """Returns when a report arrives, or at once if one is lying there that no news has told yet. A report is worth
+        dropping a thought about anything else for."""
+        if not self._new:
+            await self._report.wait()
 
     # ----------------------------------------------------------- the three tools
 
@@ -215,16 +219,17 @@ class MissionControl:
         """Before take-off this returns at once, so the agent can see what its last answer changed. In the air it
         returns when something is worth a step: a report, the end of a visit to a target, a sighting that may
         well be one of the missing, or lines of the last answer that were refused. If the last step got no answer,
-        the reports it held come back after a short pause, or `at` this moment of the flight."""
+        the reports it held come back after a short pause. With `at` it returns at that moment of the flight at the
+        latest, and whoever has nothing to do before then is done planning, so the drone may take off."""
         onboard, drone = self.onboard, self.onboard.drone
+        if at is not None and at > drone.t:
+            self._cleared.set()
         on_ground = not self._cleared.is_set()
-        if on_ground:
-            self._ground_since = self._ground_since or asyncio.get_running_loop().time()
-        else:
+        if not on_ground:
             self.agent_awake = False
             self._wake()
             unread = self._unanswered and self._unanswered[0]  # reports of a step that got no answer: do not leave them lying
-            again = math.inf if not unread else drone.t + RETRY_S if at is None else at
+            again = at if at is not None else drone.t + RETRY_S if unread else math.inf
             try:
                 while not self._has_news() and drone.t < again:
                     await asyncio.sleep(0) if math.isinf(self.rate) else await self._changed_or(0.05)
@@ -271,7 +276,8 @@ class MissionControl:
 
     async def update(self, answer: Answer, stand_in: bool = False) -> Applied:
         """Carry out an answer. One from a stand-in, given while the agent is away, does not make the news read: all of
-        it comes again until the agent itself has answered. Nor is it asked to correct what was refused."""
+        it comes again until the agent itself has answered. Nor is it asked to correct what was refused, or to say
+        when the drone may take off."""
         onboard, drone = self.onboard, self.onboard.drone
         on_ground = not self._cleared.is_set()
         if self.answer_s and not on_ground:
@@ -285,11 +291,10 @@ class MissionControl:
             self._correct = bool(refused) and not self._corrected  # one step to correct them, not a loop
             self._refused, self._corrected, self._unanswered = refused, bool(refused), None
         self.steps[-1] |= {"answer": answer.model_dump(), "refused": refused, "applied_at": drone.t}
-        if on_ground:
+        if on_ground and not stand_in:
             self._answers += 1
-            late = asyncio.get_running_loop().time() - (self._ground_since or 0) >= GROUND_S
-            if not changed or late or stand_in or self._answers >= GROUND_ANSWERS:
-                self._cleared.set()
+            if not changed or self._answers >= GROUND_ANSWERS:
+                self._cleared.set()  # it has made its plan
         self._wake()
         return Applied(refused=refused, changed=changed)
 
@@ -322,8 +327,9 @@ def build_server(control: MissionControl) -> MCPServer:
     async def wait_for_news(at: float | None = None) -> News:
         """Let the drone fly until something is worth a thought: a new report, the end of a visit to one of your
         targets (also when nobody was seen), a sighting that may be one of the missing, or lines of your last
-        answer that were refused. Reports that got no answer come back too, `at` a moment of the flight in seconds
-        or else after a short pause. Returns the news and the state of the search as one message to read."""
+        answer that were refused. Reports that got no answer come back too, after a short pause. With `at`, a moment
+        of the flight in seconds, it returns then at the latest, and a drone still on the ground takes off. Returns
+        the news and the state of the search as one message to read."""
         return await control.wait(at)
 
     @server.tool()

@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 import urllib.error
 import urllib.request
 from typing import Protocol
@@ -21,6 +22,7 @@ from pydantic import BaseModel, ValidationError
 from .intel import words
 
 CLAUDE = "claude-opus-5-5"
+QUICK_S, AGAIN_S = 5.0, 1.0  # an error that Claude's side or the line gives this soon is tried once more, this much later
 
 
 class Planner(Protocol):
@@ -74,7 +76,8 @@ class ClaudePlanner:
         if client is None:
             import anthropic
 
-            client = anthropic.Anthropic(timeout=45.0, max_retries=1)  # a late answer is worth little to a flying drone
+            # a late answer is worth little to a flying drone, so nobody waits for one twice: the client's own retry would
+            client = anthropic.Anthropic(timeout=45.0, max_retries=0)
         self.client, self.model, self.effort, self.name = client, model, effort, name
         self.answered_by: list[str] = []  # the model that really answered each call: a fallback can be another one
 
@@ -82,14 +85,15 @@ class ClaudePlanner:
         """One question, answered in the given form."""
         import anthropic
 
+        started = time.monotonic()
         try:
-            response = self.client.beta.messages.parse(
-                model=self.model, max_tokens=8000, system=instructions,
-                messages=[{"role": "user", "content": message}],
-                output_format=answer_type, output_config={"effort": self.effort},
-                # if a safety filter declines, the API retries on another Claude model instead of failing
-                betas=["server-side-fallback-2026-07-01"], fallbacks="default",
-            )
+            try:
+                response = self._send(instructions, message, answer_type)
+            except (anthropic.APIConnectionError, anthropic.RateLimitError, anthropic.InternalServerError) as error:
+                if isinstance(error, anthropic.APITimeoutError) or time.monotonic() - started > QUICK_S:
+                    raise
+                time.sleep(AGAIN_S)
+                response = self._send(instructions, message, answer_type)
         except anthropic.AuthenticationError as error:
             raise PlannerFailed("Claude did not accept the sign-in") from error
         except TypeError as error:  # what the SDK raises when it finds no sign-in at all
@@ -102,6 +106,15 @@ class ClaudePlanner:
             raise PlannerFailed(f"Claude stopped without an answer ({response.stop_reason})")
         self.answered_by.append(getattr(response, "model", self.model))
         return response.parsed_output
+
+    def _send(self, instructions: str, message: str, answer_type: type[BaseModel]):
+        return self.client.beta.messages.parse(
+            model=self.model, max_tokens=8000, system=instructions,
+            messages=[{"role": "user", "content": message}],
+            output_format=answer_type, output_config={"effort": self.effort},
+            # if a safety filter declines, the API retries on another Claude model instead of failing
+            betas=["server-side-fallback-2026-07-01"], fallbacks="default",
+        )
 
 
 class KeyReader:
