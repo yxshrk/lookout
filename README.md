@@ -10,7 +10,7 @@
 - **Fine-tuning made the detector better.** It finds 86% of people in countryside photos instead of 70%, and 43% in city photos instead of 28%, with no more false alarms.
 - **Finding people is still hard.** With the agent in command, the drone found 11 of the 26 missing people. Of the other 15, 10 never got into a low photo, and 5 did but were not found.
 
-**On this page:** [The project](#the-project) · [Architecture](#architecture) · [Fine-tuning](#fine-tuning) · [Experiments](#experiments) · [Trade-offs](#trade-offs) · [Final results](#final-results) · [Limits](#limits) · [Try it](#try-it) · [The code](#the-code)
+**On this page:** [The project](#the-project) · [Architecture](#architecture) · [Setup](#setup) · [Fine-tuning](#fine-tuning) · [Experiments](#experiments) · [Trade-offs](#trade-offs) · [Final results](#final-results) · [Limits](#limits) · [Try it](#try-it) · [The code](#the-code)
 
 ## The project
 
@@ -62,7 +62,45 @@ flowchart TB
 
 **In the air, the drone never waits for the agent.** If an answer is slow, wrong or missing, the drone carries on with the best search it can work out by itself, and it always comes home.
 
+### How the drone decides where to fly
+
+The planner is ordinary code, not a model. It follows a rule from [search theory](docs/theory.md#1-search-is-a-budget-problem): spend the next seconds where they are likely to find the most people.
+
+```
+worth of a visit  =  people expected in its photos  ×  chance of spotting them
+                     ─────────────────────────────────────────────────────────
+                     seconds to climb, fly there, come down and take the photos
+```
+
+1. **Keep a map of where people might be.** The area is a grid of 5 × 5 m cells, with a layer for each missing person or group. A report the agent calls "likely" moves 70% of that person into the place it names, and "possible" moves 40%. The rest stays spread over the whole area, mostly on roofs and dry ground.
+2. **List every visit the drone could make.** On the Canoas map that is about 740: the 16 named places, the parts of the large ones, and blocks that cover all the ground in between. Each is considered from 33, 45 and 60 m.
+3. **Score them all.** Lower photos spot more of the people in them, and higher ones cover more ground. The chances were [measured on real people](docs/theory.md#what-one-look-is-worth). Ground that has already been photographed counts for less, so the drone moves on.
+4. **Drop any visit that would leave too little battery to get home**, or cut it short.
+5. **Fly the best one**, in back-and-forth rows over the place. There is one exception: if a much bigger visit is about to go out of reach, the drone goes there first.
+6. **Choose again** after every visit, after every wide photo, and as soon as the agent changes the map. A choice takes a few milliseconds.
+
+For example, 268 seconds into one test flight, the apartment blocks promised the most finds, 0.21, but would have taken 99 seconds. The east side of the U-shaped building promised 0.12 finds in 8 seconds, so the drone went there first.
+
+**This is a greedy algorithm.** Apart from that exception it looks only one visit ahead, so it can miss a better order of visits. The code is in [`choose.py`](src/lookout/drone/choose.py) and [`belief.py`](src/lookout/drone/belief.py).
+
 [How it works inside](docs/architecture.md) has the map, the messages, the arithmetic and the rules.
+
+## Setup
+
+Everything except Claude ran on one laptop. These are the settings behind the [final results](#final-results).
+
+| Part | What was used |
+|---|---|
+| **Computer** | MacBook Air with an Apple M5 chip and 16 GB of memory, for training, the test flights and the small language model |
+| **Commander** | Claude Sonnet 5.5 through Anthropic's API, at low effort. It was compared with Qwen3.5 4B, run on the laptop with Ollama (4-bit, 16,384 tokens of context) |
+| **Second look** | Claude Sonnet 5.5, also at low effort |
+| **Person detector** | RF-DETR Small, fine-tuned with PyTorch on the laptop's GPU: 512 × 512 pixel crops, two at a time, with an update every 16. It reports a person from a score of 0.62 |
+| **Ground model** | A small network on top of the detector's image backbone. Colour rules read the satellite picture |
+| **Agent loop** | Python, with LangGraph for the loop and MCP for the tools |
+| **Simulated drone** | 600 seconds of battery, 30 of them never planned into. 15 m/s in level flight, 6 m/s up and down, and a stop of 2 seconds for each photo |
+| **Simulated camera** | 1280 × 960 pixels, 70° wide, pointing straight down. A photo from 33 m shows 46 × 35 m of ground |
+| **Search area** | 2.0 × 1.3 km of Canoas at 3.6 cm per pixel, with 16 named places and one no-fly zone |
+| **Test missions** | 3 to 6 missing people in each, with field reports that arrive during the flight |
 
 ## Fine-tuning
 
@@ -125,16 +163,40 @@ Each one answered a question that decided how the next part was built. For the l
 
 ## Trade-offs
 
-| Choice | What it buys | What it costs |
-|---|---|---|
-| **The agent names people and places, code does the sums and the flying** | Language models read well and calculate badly. The agent has no tool that flies the drone, so a wrong answer can waste battery but can't lose the drone | It can't point at a spot that is far from any named place |
-| **Claude, not a small model on the laptop** | 15 of 19 people reached instead of 5, at 3.5 seconds a decision instead of 24.5 | About $0.22 a mission, and it needs a connection |
-| **A strict detector** | No false boxes on the squares of the flood map that were checked | It spots only 11–15% of real people in one photo from 33 m. The version trained on countryside photos alone, with a loose cut-off, spotted 39–48%, but also put 52 boxes on things that aren't people, in an area smaller than five football pitches |
-| **A second look at small cut-outs** | Wins back many of the people a strict detector drops, without sending whole photos over a weak link | $0.05 to $0.10 a flight, and it can't help with people the detector gave next to no score |
-| **Two heights, two models** | From high up a flooded street is obvious but a person is a few pixels. Low down it is the other way round | Climbing and descending use battery |
-| **Only the rescue team can close a case** | Marking the wrong person as safe would end the search for them | A real rescue counts only once it is in the team's records |
-| **No approval step in flight** | Waiting for a person would use up the battery. People can still send reports or call the drone back at any time | A wrong reading costs search time |
-| **Computer-made missing people** | The answers are known, and nobody real is placed in a disaster | They are easier to spot than real people: 21% in one photo from 33 m, against 11–15% |
+Every choice below had an alternative. Where both were tried, the numbers are given. The others were decided on paper.
+
+### Architecture
+
+| We chose | Instead of | Because | What it costs |
+|---|---|---|---|
+| **The agent reads, code flies** | The agent giving flight orders, as in the first version | Its orders overrode the search maths in 95 of 156 decisions, 24 times to send the drone back to where it had just been sent† | It can't point at a spot that is far from any named place |
+| **One job for the agent** | Letting it also choose each stop of the flight | A small model that also gave orders read 3 of 16 reports correctly, instead of 12†. And with perfect reading, code alone already got 9.1 of 12 people into a photo† | The search maths looks only one stop ahead, and the agent can't correct that |
+| **The drone never waits for the agent** | Hovering until the answer comes | Hovering uses up the same ten minutes of battery | An answer can be out of date by the time it arrives |
+| **A case file in which every line names its report** | Letting the model keep notes in its own words | One wrong report can be undone without touching the rest, and code can check every line | The agent can only say what the form has room for |
+| **Only the rescue team can close a case** | Believing the agent when it says "safe" | It once marked two missing brothers as safe because a report said other children were† | A real rescue counts only once it is in the team's records |
+| **No approval step in flight** | A person confirming each change | Waiting for a person uses up the battery. People can still send reports or call the drone back at any time | A wrong reading costs search time |
+| **An MCP server between the agent and the search** | Calling the Python functions directly | Every check sits in one place, and any MCP client could take command | One more layer, which Lookout's own loop could do without |
+| **Keyword search in the team's notes** | Embeddings and a vector database | The notes are three short files | A question can miss a note that uses other words |
+
+### Models
+
+| We chose | Instead of | Because | What it costs |
+|---|---|---|---|
+| **Claude Sonnet 5.5 as the commander** | Qwen3.5 4B, a small model on the laptop | The drone reached 15 of 19 reported people instead of 5, and a decision took 3.5 seconds instead of 24.5 | About $0.22 a mission, and it needs a connection |
+| **A strict detector and a second look** | A loose cut-off, which misses fewer people | A looser detector, trained on countryside photos alone, spotted 39–48% of real people in one photo, but also put 52 boxes on other things in an area smaller than five football pitches. The strict one with the second look spots 30–35%, and made no such mistake there | $0.05 to $0.10 a flight. Small cut-outs leave the drone. People the detector gives next to no score are still missed |
+| **Two heights, with a model for each** | One fixed height | From 120 m, water and roofs are clear but a person is 13 pixels long. From 33 m a person is 47 pixels long, but a photo covers only 46 × 35 m | Climbing and descending use battery |
+| **Colour rules for the satellite picture** | The trained ground model | The rules were right on 46 of 52 spots, the model on 23† | They were written by hand, so another city may need new ones |
+| **Training on real photos only** | Adding computer-made people | With them, the detector spotted 95% of drawn people instead of 42%, but only 59% of real ones in shrunk photos instead of 75%† | A lower score on these missions than it could have had |
+
+### Experiments
+
+| We chose | Instead of | Because | What it costs |
+|---|---|---|---|
+| **Computer-made missing people** | Photos of real victims | The answers are known, and nobody real is placed in a disaster | They are easier to spot than real people: 21% in one photo from 33 m, against 11–15% |
+| **Generated missions that nobody had read** | The six written by hand | Three of those had shaped the design, so testing on them would flatter it | The reports come from phrase lists. When calls were written in free words, the agent named the right place for 67% |
+| **Stopping after seven missions** | All 50, as planned | All 50 would have needed the laptop for about 12 hours. Every commander flew the same seven, so the comparison is still fair | Wide ranges: Claude's lead over the rules is somewhere between 14 and 68 points |
+| **31 clean test photos** | All 101 | The other 70 seem to show ground from the training or validation photos. With them the score is 91%, not 86% | With so few photos, the gain is only known to be 10 to 24 points |
+| **An AI model counting the real people** | A person counting them | It could count 84 squares, picked at random, without seeing the detector's answers | 35 people is a small sample, and no person has checked most of it |
 
 All the models are set in one file, [`models.toml`](models.toml), so any of them can be swapped and compared on the same missions.
 
@@ -161,8 +223,8 @@ The first column is what the commander controls: whether the drone went to the r
 **What doesn't work yet**
 
 - **A photo is not a find.** Over all the flights, 14 times somebody was in a low photo and still not found. In 11 of them the detector gave them next to no score, so there was no spot for the second look to check.
-- **People nobody reports are almost never found.** Claude got one of those seven people into a photo, and found none.
-- **There are about five false alarms a flight.** Some of these may be residents nobody has marked on the map yet.
+- **People nobody reports are almost never found.** Claude got one of those seven people into a photo, and found none. The drone photographs only about 3% of the area from low down, so without a report it needs luck.
+- **There are about five false alarms a flight.** About half are things the detector was sure of, such as litter and street lamps, and those get no second look†. A few look like real people who are missing from the list of residents.
 - **Real callers will be harder to read.** The test reports come from phrase lists. When another model wrote calls in its own words from pictures of the map, the agent named the right place for 67% of them.
 
 **How far to trust this**
@@ -173,15 +235,20 @@ The first column is what the commander controls: whether the drone went to the r
 
 ## Limits
 
-- **It is a simulation.** Flat ground, no wind, a level camera, and people who stay still. None of the missing are in the water, because the ground model isn't reliable enough at the water's edge to place them there.
-- **AI made the answer keys for real people.** Claude Fable 5.2 counted the 35 residents and judged the detector's boxes, without seeing what the detector or Claude Sonnet had said. No person has checked most of them.
-- **This is a research project, not rescue equipment.**
+- **The flights are simulated.** The map is real, but the ground is flat, there is no wind, the camera always points straight down, and nobody moves.
+- **Nobody is missing in the water.** The ground model can't yet tell where the water's edge is, so nobody could be placed there realistically.
+- **The simulated camera is small.** It takes photos of 1.2 megapixels. The countryside photos the detector learned from have 12, so a real drone could see far more ground in one photo.
+- **The count of real people was made by an AI model.** Claude Fable 5.2 counted 35 residents on the map and judged which of the detector's boxes were people. It worked blind, without knowing which model had made a box or what Claude Sonnet had said. But no person has checked most of its work.
+- **It has never flown on a real drone.** This is a research project and isn't ready for a real rescue.
 
 **What's next**
 
-1. Fly all 50 test missions, and the same ones without the second look.
-2. Have a person mark the real residents, to replace the AI-made answer key.
-3. Help the agent match a caller's words to a place on the map, which is where reading fails today.
+1. **Give every sighting a second look**, including the ones the detector is sure of.
+2. **Photograph more ground in the same ten minutes**, with a bigger camera and without stopping for each photo. People nobody has reported can only be found on ground that gets photographed.
+3. **Train the detector on flood photos**, including the litter, street lamps and dead trees it takes for people.
+4. **Fly all 50 test missions**, with and without the second look.
+5. **Have a person mark the real residents**, to replace the AI model's count.
+6. **Help the agent match a caller's words to a place on the map**, which is where reading fails today.
 
 ## Try it
 
