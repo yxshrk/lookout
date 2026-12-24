@@ -14,10 +14,10 @@ from pathlib import Path
 
 import numpy as np
 
+from ..agent.intel import Document, FieldReport, Intel, Place, words
+from ..drone.onboard import Rules
 from .bigmap import TiledGround, satellite_view
 from .figures import Light
-from .intel import Document, FieldReport, Intel, Place, words
-from .onboard import Rules
 from .scene import Scene, load_orthophoto, place_people_at
 from .sim import Box, Camera, DroneSpec
 

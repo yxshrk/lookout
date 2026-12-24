@@ -10,7 +10,7 @@ as low as closer looks go. The safety rules keep enough battery to get home.
 With a judge set (judge.py), spots the detector was unsure of are cut out and
 sent for a second look; the drone does not wait for the verdict.
 
-None of this waits for the agent. The agent (agent.py) reads the reports and
+None of this waits for the agent. The agent (agent/loop.py) reads the reports and
 writes who is missing and where they might be (casefile.py). That changes the
 map, and the drone keeps making whichever visit the map says is worth most
 (choose.py). The agent cannot fly it. With no agent at all the drone searches
@@ -33,14 +33,14 @@ from dataclasses import dataclass, field, replace
 
 import numpy as np
 
-from . import step
+from ..agent import step
+from ..agent.casefile import OTHERS, Answer, Casefile, place_names
+from ..simulator.sim import Box, Drone, Frame, GuardrailError, Point
+from ..vision.detect import Detector, clothing
+from ..vision.judge import Spot, sheet
+from ..vision.scout import CLASSES, UNKNOWN, Scout
 from .belief import Group, SearchMap, Sight
-from .casefile import OTHERS, Answer, Casefile, place_names
 from .choose import Chooser, Visit
-from .detect import Detector, clothing
-from .judge import Spot, sheet
-from .scout import CLASSES, UNKNOWN, Scout
-from .sim import Box, Drone, Frame, GuardrailError, Point
 from .strategies import Report
 
 

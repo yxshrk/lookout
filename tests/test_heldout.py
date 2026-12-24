@@ -6,10 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from lookout import heldout
-from lookout.casefile import Casefile, answer_for, place_names
-from lookout.planners import KeyReader
-from lookout.scenarios import in_records, rescue_records
+from lookout.agent.casefile import Casefile, answer_for, place_names
+from lookout.agent.planners import KeyReader
+from lookout.simulator import heldout
+from lookout.simulator.scenarios import in_records, rescue_records
 
 ROOT = Path(__file__).parent.parent
 SET = ROOT / "missions" / "heldout"
@@ -82,7 +82,7 @@ def test_a_mission_without_a_key_gets_nothing_from_the_perfect_reader():
 
 @pytest.mark.skipif(not MAPPED, reason="the map has not been downloaded")
 def test_a_held_out_mission_loads_from_its_own_folder_with_its_key():
-    from lookout.scenarios import available, load
+    from lookout.simulator.scenarios import available, load
 
     assert len(available(SET)) == 50
     s = load(MISSIONS[0].stem, SET)

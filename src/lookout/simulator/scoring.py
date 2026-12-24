@@ -6,8 +6,8 @@ import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from ..drone.strategies import Report
 from .scene import Target
-from .strategies import Report
 
 
 @dataclass

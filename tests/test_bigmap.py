@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 tifffile = pytest.importorskip("tifffile")
-from lookout.bigmap import TiledGround, satellite_view, to_utm  # noqa: E402
+from lookout.simulator.bigmap import TiledGround, satellite_view, to_utm  # noqa: E402
 
 WEST, NORTH, STEP = -51.2, -29.9, 4e-6  # degrees; about 0.4 m per pixel
 

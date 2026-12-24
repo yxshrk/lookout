@@ -3,9 +3,9 @@
 import pytest
 from conftest import blank_scene
 
-from lookout.belief import Group, SearchMap, spotting_chance
-from lookout.choose import Chooser
-from lookout.sim import Drone, DroneSpec
+from lookout.drone.belief import Group, SearchMap, spotting_chance
+from lookout.drone.choose import Chooser
+from lookout.simulator.sim import Drone, DroneSpec
 
 
 def chooser(width=600.0, height=400.0, battery=600, home=(10.0, 10.0), no_fly=(), wide_m=None, people=1.0):
@@ -72,7 +72,7 @@ def test_nothing_is_offered_that_would_not_leave_enough_to_get_home():
 
 
 def test_clues_out_of_reach_do_not_hide_the_ground_within_reach(monkeypatch):
-    monkeypatch.setattr("lookout.choose.LOOK_CLOSELY_AT", 3)
+    monkeypatch.setattr("lookout.drone.choose.LOOK_CLOSELY_AT", 3)
     c = chooser(width=1500.0, battery=110)
     c.add_place("far", (1100, 20, 1400, 380))
     say(c, "far")

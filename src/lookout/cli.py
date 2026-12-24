@@ -12,13 +12,13 @@ from pathlib import Path
 
 from PIL import Image
 
-from . import floodnet, heridal, visdrone
-from .detect import SimulatedDetector
-from .mission import aggregate, benchmark, markdown_table, run_mission, save_results
-from .render import render_mission
-from .scene import Scene, generate_scene, load_orthophoto, place_people
-from .sim import DroneSpec
-from .strategies import Sweep
+from .drone.strategies import Sweep
+from .simulator.mission import aggregate, benchmark, markdown_table, run_mission, save_results
+from .simulator.render import render_mission
+from .simulator.scene import Scene, generate_scene, load_orthophoto, place_people
+from .simulator.sim import DroneSpec
+from .training import floodnet, heridal, visdrone
+from .vision.detect import SimulatedDetector
 
 
 HERIDAL = Path("data/heridal/heridal_keras_retinanet_voc")
@@ -108,7 +108,8 @@ def main(argv: list[str] | None = None) -> None:
 
 
 def _situations(args: argparse.Namespace) -> None:
-    from . import models, situations
+    from . import models
+    from .agent import situations
 
     entry = dict(models.read()["commander"][args.commander])
     if args.model:
@@ -130,7 +131,7 @@ def _situations(args: argparse.Namespace) -> None:
 
 
 def _watch(args: argparse.Namespace) -> None:
-    from .live import serve
+    from .web.live import serve
     serve(args.port)
 
 
@@ -207,7 +208,7 @@ def _mix(args: argparse.Namespace) -> None:
 
 
 def _train(args: argparse.Namespace) -> None:
-    from .detector import train
+    from .vision.detector import train
     best = train(args.crops, args.out, epochs=args.epochs, batch_size=args.batch, device=args.device,
                  resume=args.resume, start=args.start, workers=args.workers)
     print(f"best checkpoint: {best}")
@@ -216,8 +217,8 @@ def _train(args: argparse.Namespace) -> None:
 def _eval(args: argparse.Namespace) -> None:
     if args.split == "test" and args.threshold is None:
         raise SystemExit("choose --threshold on val first; picking it on test would flatter the result")
-    from .detector import TrainedDetector, evaluate_photos
-    from .evaluate import pool
+    from .training.evaluate import pool
+    from .vision.detector import TrainedDetector, evaluate_photos
     dataset, root, scales = {"heridal": (heridal, HERIDAL, heridal.SCALES), "visdrone": (visdrone, VISDRONE, (1, 2))}[args.on]
     root, scales = args.data or root, args.scales or scales
     splits = dataset.make_splits(root)
@@ -249,7 +250,7 @@ def _flood(args: argparse.Namespace) -> None:
 
 
 def _train_ground(args: argparse.Namespace) -> None:
-    from .ground import train
+    from .vision.ground import train
     print(f"best checkpoint: {train(args.data, args.detector, args.out, args.steps, whole=args.whole, device=args.device)}")
 
 

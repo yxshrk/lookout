@@ -69,8 +69,8 @@ def save(name, data):
 
 def ground_cover():
     """What covers the map, 1 m a cell: 0 water, 1 buildings, 2 trees, 3 dry ground or road, 255 off the map."""
-    from lookout.bigmap import TiledGround
-    from lookout.ground import GroundScout
+    from lookout.simulator.bigmap import TiledGround
+    from lookout.vision.ground import GroundScout
 
     ground = TiledGround(MAP)
     width = ground.shape[1] * ground.gsd
@@ -177,7 +177,7 @@ def worth(plan_data, marked):
 def mark():
     import anthropic
 
-    from lookout.bigmap import TiledGround
+    from lookout.simulator.bigmap import TiledGround
 
     plan_data = load("plan.json", None)
     marked, spent = load("counts.json", {}), 0.0

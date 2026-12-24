@@ -6,8 +6,8 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from lookout import heridal, visdrone
-from lookout.visdrone import GREY, export_mixed, load, make_splits, place, read_labels
+from lookout.training import heridal, visdrone
+from lookout.training.visdrone import GREY, export_mixed, load, make_splits, place, read_labels
 
 RED, BLUE = (255, 0, 0), (0, 0, 255)
 

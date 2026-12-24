@@ -3,8 +3,8 @@
 import numpy as np
 import pytest
 
-from lookout.belief import Group, SearchMap, Sight, spotting_chance
-from lookout.scout import CLASSES, UNKNOWN
+from lookout.drone.belief import Group, SearchMap, Sight, spotting_chance
+from lookout.vision.scout import CLASSES, UNKNOWN
 
 BARN, MILL = (60, 60, 100, 100), (140, 10, 180, 50)
 

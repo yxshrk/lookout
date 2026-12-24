@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from lookout.judge import MOST, TILE, ClaudeJudge, Spot, Verdict, Verdicts, sheet
+from lookout.vision.judge import MOST, TILE, ClaudeJudge, Spot, Verdict, Verdicts, sheet
 
 
 def test_the_sheet_numbers_the_highest_scores_first_and_stops_at_the_cap():

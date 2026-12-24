@@ -28,19 +28,19 @@ from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from starlette.routing import Route
 
-from . import models
-from .agent import fly_mission
-from .bigmap import TiledGround
-from .drone_server import MissionControl
-from .onboard import Onboard
-from .planners import KeyReader
-from .scenarios import Scenario, available, in_records, load
-from .scoring import score_reports
-from .scout import CLASSES
-from .sim import Drone
+from .. import models
+from ..agent.drone_server import MissionControl
+from ..agent.loop import fly_mission
+from ..agent.planners import KeyReader
+from ..drone.onboard import Onboard
+from ..simulator.bigmap import TiledGround
+from ..simulator.scenarios import Scenario, available, in_records, load
+from ..simulator.scoring import score_reports
+from ..simulator.sim import Drone
+from ..vision.scout import CLASSES
 
 log = logging.getLogger("lookout")
-WEB = Path(__file__).parent / "web"
+WEB = Path(__file__).parent / "page"
 RATES = (1, 2, 4, 8)
 MAP_PX = 2600  # width of the pictures the page draws as its map
 COLOURS = {"water": (74, 144, 255), "buildings": (255, 138, 76), "trees": (63, 185, 80), "dry ground": (240, 214, 110)}
@@ -179,8 +179,9 @@ def code_version() -> dict:
     import hashlib
     import subprocess
 
-    root = Path(__file__).resolve().parents[2]
-    files = sorted(Path(__file__).parent.glob("*.py")) + [root / "models.toml"]
+    package = Path(__file__).resolve().parents[1]
+    root = package.parents[1]
+    files = sorted(package.rglob("*.py")) + [root / "models.toml"]
     digest = hashlib.sha256(b"".join(f.read_bytes() for f in files if f.exists())).hexdigest()[:16]
 
     def git(*args: str) -> str:

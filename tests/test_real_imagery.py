@@ -7,10 +7,10 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from lookout.detect import SimulatedDetector
-from lookout.mission import coverage, run_mission
-from lookout.scene import load_orthophoto, place_people
-from lookout.strategies import Sweep
+from lookout.drone.strategies import Sweep
+from lookout.simulator.mission import coverage, run_mission
+from lookout.simulator.scene import load_orthophoto, place_people
+from lookout.vision.detect import SimulatedDetector
 
 tifffile = pytest.importorskip("tifffile")
 

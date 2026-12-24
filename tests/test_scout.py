@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from lookout.scout import CLASSES, ByDetail, ColourScout
+from lookout.vision.scout import CLASSES, ByDetail, ColourScout
 
 
 def share(image, name, gsd=0.3):

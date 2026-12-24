@@ -44,7 +44,7 @@ def ask() -> None:
     import anthropic
     from PIL import Image, ImageDraw
 
-    from lookout.bigmap import TiledGround
+    from lookout.simulator.bigmap import TiledGround
 
     ground, client = TiledGround(MAP), anthropic.Anthropic(timeout=600.0, max_retries=2)
     key = json.loads((HERE / "fable-key.json").read_text())

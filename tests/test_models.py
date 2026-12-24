@@ -11,9 +11,9 @@ pytest.importorskip("pydantic")
 from conftest import blank_scene  # noqa: E402
 
 from lookout import models  # noqa: E402
-from lookout.casefile import form  # noqa: E402
-from lookout.planners import ClaudePlanner, OpenModelPlanner, PlannerFailed, RuleReader  # noqa: E402
-from lookout.step import PROMPT  # noqa: E402
+from lookout.agent.casefile import form  # noqa: E402
+from lookout.agent.planners import ClaudePlanner, OpenModelPlanner, PlannerFailed, RuleReader  # noqa: E402
+from lookout.agent.step import PROMPT  # noqa: E402
 
 FILE = Path(__file__).parent.parent / "models.toml"
 GOOD = dict(thought="Look at the barn.", retract=[], ground=[], cleared=[],

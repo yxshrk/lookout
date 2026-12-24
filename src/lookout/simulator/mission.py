@@ -10,11 +10,11 @@ from pathlib import Path
 
 import numpy as np
 
-from .detect import Detector
+from ..drone.strategies import Report, Strategy
+from ..vision.detect import Detector
 from .scene import Scene
 from .scoring import FIND_M, Score, score_reports
 from .sim import Camera, Drone, DroneSpec
-from .strategies import Report, Strategy
 
 
 @dataclass

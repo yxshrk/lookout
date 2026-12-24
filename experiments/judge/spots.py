@@ -1,7 +1,7 @@
 """The second look without flying: which half-sure spots does Claude Sonnet 5.5 call a person?
 
 Photos of the Canoas map from 33, 45 and 60 m. In each, every spot the detector scores from 0.20 to 0.62, and that is
-not within 3 m of a surer one, is cut out and judged exactly as in flight (src/lookout/judge.py).
+not within 3 m of a surer one, is cut out and judged exactly as in flight (src/lookout/vision/judge.py).
 
     PYTHONPATH=src python -m experiments.judge.spots ask map      22 squares a person has marked, and the drawn groups, about $0.70
     PYTHONPATH=src python -m experiments.judge.spots ask drawn    the drawn people of experiments/drawn, about $0.55
@@ -50,8 +50,8 @@ def photos(kind: str, squares: list[dict]):
 
 def ask(kind: str) -> None:
     from experiments.drawn.measure import people_for, scene_with
-    from lookout.detector import TrainedDetector
-    from lookout.judge import ClaudeJudge, JudgeFailed, Spot, sheet
+    from lookout.vision.detector import TrainedDetector
+    from lookout.vision.judge import ClaudeJudge, JudgeFailed, Spot, sheet
 
     out = HERE / f"{kind}.jsonl"
     done = {json.loads(line)["photo"] for line in out.read_text().splitlines()} if out.exists() else set()

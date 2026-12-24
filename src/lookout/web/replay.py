@@ -15,9 +15,9 @@ from pathlib import Path
 
 from PIL import Image
 
-from . import scenarios
+from ..simulator import scenarios
+from ..simulator.scenarios import MISSIONS
 from .live import COLOURS, WEB, shrunk
-from .scenarios import MISSIONS
 
 SPEEDS = (1, 2, 4, 8)
 PHOTO_QUALITY = 55  # about a third of the size, and the page draws its boxes on top

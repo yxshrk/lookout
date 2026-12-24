@@ -90,7 +90,7 @@ class Photos(torch.utils.data.Dataset):
         return picture, torch.from_numpy(cover[2::4, 2::4].astype(np.int64))
 
     def _piece(self, rng: np.random.Generator, size: float) -> tuple[np.ndarray, np.ndarray]:
-        from .floodnet import SMALL_GSD
+        from ..training.floodnet import SMALL_GSD
 
         some = self.showing[rng.integers(len(self.showing))]
         file = some[rng.integers(len(some))]
@@ -237,7 +237,7 @@ def _starts(length: int, step: int) -> list[int]:
 def confusion(scout, folder: Path, native: float | None = None, limit: int | None = None, repaint: bool = False) -> np.ndarray:
     """Pixels by (true class, answer) over a folder of shrunk photos. `native` first blurs them to that many metres per
     pixel, like a satellite picture. `repaint` gives water and roofs other colours, the same ones every time."""
-    from .floodnet import SMALL_GSD
+    from ..training.floodnet import SMALL_GSD
 
     files = sorted(folder.glob("*.jpg"), key=lambda f: int(f.stem))
     counts = np.zeros((len(CLASSES), len(CLASSES)), np.int64)

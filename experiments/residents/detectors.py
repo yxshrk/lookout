@@ -47,7 +47,7 @@ def photograph(name: str) -> None:
 
 def draw_sheets(places: list[dict], folder) -> None:
     """Shuffled cut-outs with four yellow corners round 1.2 m in the middle, 16 to a sheet."""
-    from lookout.bigmap import TiledGround
+    from lookout.simulator.bigmap import TiledGround
 
     ground = TiledGround(MAP)
     folder.mkdir(parents=True, exist_ok=True)

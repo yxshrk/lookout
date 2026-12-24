@@ -22,7 +22,7 @@ def record() -> None:
     import numpy as np
     from PIL import Image
 
-    from lookout.detector import TrainedDetector
+    from lookout.vision.detector import TrainedDetector
 
     detector, out = TrainedDetector(WEIGHTS, 0.05), []
     for flight in map(json.loads, (HERE / "flights.jsonl").read_text().splitlines()):

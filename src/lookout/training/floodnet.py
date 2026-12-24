@@ -25,7 +25,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from .scout import CLASSES, UNKNOWN
+from ..vision.scout import CLASSES, UNKNOWN
 
 PHOTO_GSD = 0.02  # metres per pixel in the original photos: most were taken from 60 m with a 79 degree lens
 SMALL_GSD = 0.12  # and after shrinking: a little sharper than a wide photo from 120 m

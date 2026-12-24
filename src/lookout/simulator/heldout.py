@@ -33,7 +33,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .intel import words
+from ..agent.intel import words
 
 MAP = "canoas"
 FIRST_SEED = 7001  # the set is seeds 7001 onwards; anything tried while writing this file used other seeds
@@ -103,9 +103,9 @@ class Ground:
     no-fly area and near enough for the drone to get there and back with room to spare."""
 
     def __init__(self, root: Path) -> None:
-        from .scene import _open_ground
+        from ..vision.scout import CLASSES, ColourScout
         from .scenarios import _ground
-        from .scout import CLASSES, ColourScout
+        from .scene import _open_ground
         from .sim import Camera, Drone, DroneSpec
 
         self.chart = json.loads((root / "missions" / "maps" / f"{MAP}.json").read_text())

@@ -9,12 +9,12 @@ from conftest import blank_scene
 pytest.importorskip("mcp.server.mcpserver")
 from mcp import Client  # noqa: E402
 
-from lookout.detect import SimulatedDetector  # noqa: E402
-from lookout.drone_server import MissionControl, build_server  # noqa: E402
-from lookout.intel import Document, FieldReport, Intel, Place  # noqa: E402
-from lookout.onboard import Onboard  # noqa: E402
-from lookout.scene import Target  # noqa: E402
-from lookout.sim import Drone, DroneSpec  # noqa: E402
+from lookout.agent.drone_server import MissionControl, build_server  # noqa: E402
+from lookout.agent.intel import Document, FieldReport, Intel, Place  # noqa: E402
+from lookout.drone.onboard import Onboard  # noqa: E402
+from lookout.simulator.scene import Target  # noqa: E402
+from lookout.simulator.sim import Drone, DroneSpec  # noqa: E402
+from lookout.vision.detect import SimulatedDetector  # noqa: E402
 
 NOTHING = dict(thought="", retract=[], people=[], targets=[], ground=[], cleared=[])
 
@@ -112,7 +112,7 @@ def test_waiting_ends_at_the_latest_when_the_drone_lands(control):
 def test_a_verdict_that_comes_after_landing_still_counts_and_the_clock_waited_for_it():
     from test_onboard import Cut
 
-    from lookout.judge import StandInJudge
+    from lookout.vision.judge import StandInJudge
 
     scene = blank_scene(persons=[Target(60, 45, 1.7, 0.5)], gsd=0.03)
     judge = StandInJudge("person", seconds=0.3)

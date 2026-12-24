@@ -10,7 +10,7 @@ import argparse
 import json
 from pathlib import Path
 
-from lookout.replay import Recording, build
+from lookout.web.replay import Recording, build
 
 FOLDERS = {(f["arm"], f["mission"]): Path(f["folder"])
            for f in map(json.loads, Path(__file__).with_name("flights.jsonl").read_text().splitlines())}

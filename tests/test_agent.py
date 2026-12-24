@@ -8,15 +8,15 @@ import pytest
 from conftest import blank_scene
 
 pytest.importorskip("langgraph")
-from lookout.agent import AgentStrategy, fly_mission  # noqa: E402
-from lookout.casefile import Answer  # noqa: E402
-from lookout.detect import Detection  # noqa: E402
-from lookout.drone_server import RETRY_S, MissionControl  # noqa: E402
-from lookout.intel import Document, FieldReport, Intel, Place  # noqa: E402
-from lookout.onboard import Onboard  # noqa: E402
-from lookout.planners import PlannerFailed, RuleReader  # noqa: E402
-from lookout.scene import Target  # noqa: E402
-from lookout.sim import Drone, DroneSpec  # noqa: E402
+from lookout.agent.casefile import Answer  # noqa: E402
+from lookout.agent.drone_server import RETRY_S, MissionControl  # noqa: E402
+from lookout.agent.intel import Document, FieldReport, Intel, Place  # noqa: E402
+from lookout.agent.loop import AgentStrategy, fly_mission  # noqa: E402
+from lookout.agent.planners import PlannerFailed, RuleReader  # noqa: E402
+from lookout.drone.onboard import Onboard  # noqa: E402
+from lookout.simulator.scene import Target  # noqa: E402
+from lookout.simulator.sim import Drone, DroneSpec  # noqa: E402
+from lookout.vision.detect import Detection  # noqa: E402
 
 NOTHING = dict(thought="Nothing to change.", retract=[], people=[], targets=[], ground=[], cleared=[])
 PLACES = {"old bridge": (85, 5, 115, 35), "barn": (5, 55, 35, 85)}
@@ -106,7 +106,7 @@ def test_a_report_in_mid_flight_changes_where_the_drone_goes():
 
 
 def test_the_agent_has_three_tools_and_none_of_them_flies_the_drone():
-    from lookout.drone_server import build_server
+    from lookout.agent.drone_server import build_server
     from mcp import Client
     control = MissionControl(Onboard(Drone(blank_scene(gsd=0.05)), Sharp(blank_scene(gsd=0.05))), Intel("x"))
 
@@ -166,7 +166,7 @@ def test_the_drone_takes_off_once_an_answer_changes_nothing_or_after_four():
 
 
 def test_notes_cannot_be_searched_in_the_air():
-    from lookout.drone_server import build_server
+    from lookout.agent.drone_server import build_server
     from mcp import Client
     scene = blank_scene(gsd=0.05)
     control = MissionControl(Onboard(Drone(scene, DroneSpec(battery_s=60)), Sharp(scene)), Intel("x", documents=[Document("Notes", "Children hide.")]))

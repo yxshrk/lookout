@@ -15,8 +15,10 @@ import time
 from pathlib import Path
 
 from experiments.benchmark.record import row
-from lookout import models, planners, scenarios
-from lookout.live import Flight
+from lookout import models
+from lookout.agent import planners
+from lookout.simulator import scenarios
+from lookout.web.live import Flight
 
 PRICE = {"claude-opus-5-5": (4, 20, 0.2, 5), "claude-sonnet-5-5": (2, 10, 0.1, 2.5)}  # $ a million: input, output, cache read, cache write
 

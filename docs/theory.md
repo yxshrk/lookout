@@ -221,7 +221,7 @@ A check only helps if it brings **new** evidence. Running the same detector on t
 
 | Part | Question it answers | Idea behind it |
 |---|---|---|
-| Commander (Claude) | What does this report mean, and can I trust it? | Probability of area (section 1) |
+| Commander (the agent) | What does this report mean, and can I trust it? | Probability of area (section 1) |
 | Search maths | Where is the next minute best spent? | Most finds per second (section 1) |
 | High-altitude model | Could anyone be here at all? | Water, roofs, trees or dry ground |
 | Low-altitude model | Is that a person? | Detection (sections 4 and 5) |

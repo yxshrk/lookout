@@ -1,4 +1,4 @@
-from lookout.intel import Document, FieldReport, Intel, Place
+from lookout.agent.intel import Document, FieldReport, Intel, Place
 
 
 def intel():

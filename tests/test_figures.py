@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from lookout.figures import ADULT_M, POSES, WEARING, Light, figure
+from lookout.simulator.figures import ADULT_M, POSES, WEARING, Light, figure
 
 CLOUDY, SUNNY = Light(sun=0), Light(shadow_deg=0, height_deg=45)
 
@@ -87,7 +87,7 @@ def test_a_colour_can_be_given_as_red_green_and_blue():
 
 @pytest.mark.parametrize("pose, highest", [("lying", 0.6), ("lying-back", 0.45)])
 def test_somebody_lying_stays_close_to_the_ground(pose, highest):
-    from lookout.figures import _pose
+    from lookout.simulator.figures import _pose
 
     for seed in range(8):
         balls = _pose(np.random.default_rng(seed), pose, ADULT_M)

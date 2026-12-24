@@ -27,9 +27,9 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, create_model
 
 OTHERS = "others"  # everyone the team counts as missing whom the agent has not named
-Colour = Literal["black", "white", "grey", "brown", "red", "orange", "yellow", "green", "blue", "purple"]  # as detect.py names them
+Colour = Literal["black", "white", "grey", "brown", "red", "orange", "yellow", "green", "blue", "purple"]  # as vision/detect.py names them
 SIDES = ("north of", "east of", "south of", "west of")
-PARTS = ("north-west", "north", "north-east", "west", "middle", "east", "south-west", "south", "south-east")  # as choose.py names them
+PARTS = ("north-west", "north", "north-east", "west", "middle", "east", "south-west", "south", "south-east")  # as drone/choose.py names them
 WHOLE = "whole"  # a target's part set back to the whole place
 
 

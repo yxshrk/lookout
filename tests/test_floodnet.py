@@ -6,8 +6,8 @@ import zipfile
 import numpy as np
 from PIL import Image
 
-from lookout.floodnet import BUILDINGS, DRY, TREES, WATER, metres_apart, photos, position, prepare, shrink_labels, split
-from lookout.scout import UNKNOWN
+from lookout.training.floodnet import BUILDINGS, DRY, TREES, WATER, metres_apart, photos, position, prepare, shrink_labels, split
+from lookout.vision.scout import UNKNOWN
 
 
 def _bytes(array, kind, **options):

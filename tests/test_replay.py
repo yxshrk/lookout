@@ -9,8 +9,9 @@ from PIL import Image
 
 pytest.importorskip("starlette")
 pytest.importorskip("langgraph")
-from lookout import replay, scenarios  # noqa: E402
-from lookout.scenarios import Scenario  # noqa: E402
+from lookout.simulator import scenarios  # noqa: E402
+from lookout.simulator.scenarios import Scenario  # noqa: E402
+from lookout.web import replay  # noqa: E402
 
 
 @pytest.fixture

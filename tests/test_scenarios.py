@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from lookout.scenarios import available, in_records, load, rescue_records
-from lookout.sim import Drone
+from lookout.simulator.scenarios import available, in_records, load, rescue_records
+from lookout.simulator.sim import Drone
 
 ROOT = Path(__file__).parent.parent
 FILES = sorted((ROOT / "missions").glob("*.json"))

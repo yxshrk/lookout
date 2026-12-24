@@ -7,16 +7,16 @@ import numpy as np
 import pytest
 from conftest import blank_scene
 
-from lookout import step
-from lookout.belief import Sight, spotting_chance
-from lookout.casefile import Cleared, GroundReading, PersonChange, Target as Aim, nothing
-from lookout.detect import Detection, SimulatedDetector, clothing
-from lookout.figures import WEARING, Light
-from lookout.judge import StandInJudge
-from lookout.onboard import Onboard, Rules, Stop
-from lookout.scene import Target, generate_scene, place_people_at
-from lookout.scout import CLASSES, UNKNOWN
-from lookout.sim import Drone, DroneSpec, Frame, crosses, render_view
+from lookout.agent import step
+from lookout.agent.casefile import Cleared, GroundReading, PersonChange, Target as Aim, nothing
+from lookout.drone.belief import Sight, spotting_chance
+from lookout.drone.onboard import Onboard, Rules, Stop
+from lookout.simulator.figures import WEARING, Light
+from lookout.simulator.scene import Target, generate_scene, place_people_at
+from lookout.simulator.sim import Drone, DroneSpec, Frame, crosses, render_view
+from lookout.vision.detect import Detection, SimulatedDetector, clothing
+from lookout.vision.judge import StandInJudge
+from lookout.vision.scout import CLASSES, UNKNOWN
 
 
 class Scripted:

@@ -25,7 +25,7 @@ def row(events: list[dict], mission: str, folder: str = "missions", commander_mo
     judged = [e for e in events if e["kind"] == "judged"]
     written = json.loads((Path(folder) / f"{mission}.json").read_text())
     truth = written["people"]
-    # once the keyword rules have taken over (agent.py), the steps are theirs and not the model's
+    # once the keyword rules have taken over (agent/loop.py), the steps are theirs and not the model's
     model_steps = [e for e in events[:next((i for i, e in enumerate(events) if e["kind"] == "handed_over"), None)] if e["kind"] == "decision"]
     people = [{"found": p["found"], "photographed": p["photographed"], "mentioned": p["mentioned"], "nearest_m": p["nearest_m"],
                # held-out missions name the kind of clue in brackets at the end of `about`

@@ -18,7 +18,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 from pydantic import BaseModel, Field
 
-from .belief import Sight
+from ..drone.belief import Sight
 
 SIDE_M = 4.0  # each cut-out shows 4 x 4 m of ground
 MOST = 24  # at most this many cut-outs a photo, highest scores first

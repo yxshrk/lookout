@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from lookout.heridal import boxes_in_crop, choose_crops, export_coco, location, make_splits, read_boxes
+from lookout.training.heridal import boxes_in_crop, choose_crops, export_coco, location, make_splits, read_boxes
 
 RED = (255, 0, 0)
 
