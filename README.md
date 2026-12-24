@@ -1,14 +1,14 @@
 # Lookout
 
-**A simulated search drone for floods. Claude reads the field reports and says who might be where. Code flies the drone, and a trained vision model on board finds the people.**
+**A simulated search drone for floods. An agent reads the field reports and says who might be where. Code flies the drone, and a trained vision model on board finds the people.**
 
 ![The live page: the drone's path over flooded streets, its camera, and the mission log](docs/live-page.jpg)
 
-<sub>One of the recorded test flights over Mathias Velho in Canoas, Brazil, with Claude Sonnet 5.5 in command. A family sent word that they were in the park with the football pitches. Claude made the park their target, and 80 seconds later the drone found all three on a roof there. The imagery is real, from the May 2024 flood. The missing people are computer-made. Drone photos: São Paulo fire service (CBPMESP) via [OpenAerialMap](https://openaerialmap.org), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Satellite picture: Maxar Open Data Program, [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Both cropped, with the mission drawn on top.</sub>
+<sub>One of the recorded test flights over Mathias Velho in Canoas, Brazil, with the agent running on Claude Sonnet 5.5. A family sent word that they were in the park with the football pitches. The agent made the park their target, and 80 seconds later the drone found all three on a roof there. The imagery is real, from the May 2024 flood. The missing people are computer-made. Drone photos: São Paulo fire service (CBPMESP) via [OpenAerialMap](https://openaerialmap.org), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Satellite picture: Maxar Open Data Program, [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Both cropped, with the mission drawn on top.</sub>
 
-- **Claude reads the reports well.** In seven test missions it got the drone to 15 of the 19 people a report had placed, level with a script that already knew the answers. Keyword rules got it to 9.
+- **The agent reads the reports well.** In seven test missions, running on Claude Sonnet 5.5, it got the drone to 15 of the 19 people a report had placed, level with a script that already knew the answers. Keyword rules got it to 9.
 - **Fine-tuning made the detector better.** It finds 86% of people in countryside photos instead of 70%, and 43% in city photos instead of 28%, with no more false alarms.
-- **Finding people is still hard.** With Claude, the drone found 11 of the 26 missing people. Of the other 15, 10 never got into a low photo, and 5 did but were not found.
+- **Finding people is still hard.** With the agent in command, the drone found 11 of the 26 missing people. Of the other 15, 10 never got into a low photo, and 5 did but were not found.
 
 **On this page:** [The project](#the-project) · [Architecture](#architecture) · [Fine-tuning](#fine-tuning) · [Experiments](#experiments) · [Trade-offs](#trade-offs) · [Final results](#final-results) · [Limits](#limits) · [Try it](#try-it)
 
@@ -18,9 +18,9 @@ A neighbourhood is flooded and several people are missing. There is one drone wi
 
 **Which 3%?**
 
-A fixed back-and-forth sweep ignores the reports. A person could read them, but not while also flying, watching the camera and counting the battery. Lookout splits the work: Claude does the reading, and code does everything that has to be fast or exact.
+A fixed back-and-forth sweep ignores the reports. A person could read them, but not while also flying, watching the camera and counting the battery. Lookout splits the work: an agent does the reading, and code does everything that has to be fast or exact.
 
-In the mission "Canoas: conflicting reports", for example, a resident is certain that two missing boys are at one building. A minute and a half later, the rescue base says those were other children. Claude has to undo the resident's report and go back to an earlier tip from the boys' teacher, without marking the boys as safe.
+In the mission "Canoas: conflicting reports", for example, a resident is certain that two missing boys are at one building. A minute and a half later, the rescue base says those were other children. The agent has to undo the resident's report and go back to an earlier tip from the boys' teacher, without marking the boys as safe.
 
 The map is a real drone survey of Canoas, Brazil, taken during the May 2024 flood. The drone, the reports and the missing people are simulated.
 
@@ -29,7 +29,7 @@ The map is a real drone survey of Canoas, Brazil, taken during the May 2024 floo
 ```mermaid
 flowchart TB
     T["<b>Rescue team</b><br/>sends reports, knows who has been rescued"]
-    A["<b>Commander</b> (Claude, in a LangGraph loop)<br/>who is missing, and where<br/>does each report put them?"]
+    A["<b>Commander</b> (the agent, a LangGraph loop)<br/>who is missing, and where<br/>does each report put them?"]
     S["<b>MCP server</b> (code)<br/>hands over the news as text,<br/>checks every line of the answer"]
     J["<b>Second look</b> (Claude)<br/>is this a person?"]
     subgraph drone ["On the drone"]
@@ -51,16 +51,16 @@ flowchart TB
     C -- "every sighting" --> T
 ```
 
-1. **Claude reads each report and updates a case file**: who is missing, what they wear, where each report puts them, and which places are ruled out. Every line names the report it rests on, so it can be undone if that report turns out to be wrong.
+1. **The agent reads each report and updates a case file**: who is missing, what they wear, where each report puts them, and which places are ruled out. Every line names the report it rests on, so it can be undone if that report turns out to be wrong.
 2. **Code checks every line and refuses the ones that break a rule**, such as a place that doesn't exist, or "safe" for someone the rescue team has no record of.
 3. **Code turns the case file into a search map.** It scores every place by how many people it expects to find there per second of battery, so a fair chance next door can beat a good one far away.
 4. **The drone looks from two heights.** One wide photo from 120 m shows what covers the ground, so it doesn't search open water for someone on a roof. Low photos, from 33 to 60 m, show people.
 5. **Doubtful spots get a second look.** Clear sightings count at once. Spots the detector is half sure about are cut out, 4 × 4 m each, and Claude says whether they are people.
 6. **A sighting is evidence, not a find.** Most people the drone sees are residents. Code works out how likely each one is to be somebody missing, and every sighting goes to the rescue team. Only a rescue in the team's own records closes a case.
 
-**The commander is one agent.** Its [LangGraph](https://github.com/langchain-ai/langgraph) loop reaches the search through an [MCP](https://modelcontextprotocol.io) server with three tools: `wait_for_news`, `update_search` and `search_notes` (the team's guidance, before take-off only). The loop calls the tools. Claude is asked once per step and answers with a form.
+**There is one agent, the commander.** Its [LangGraph](https://github.com/langchain-ai/langgraph) loop reaches the search through an [MCP](https://modelcontextprotocol.io) server with three tools: `wait_for_news`, `update_search` and `search_notes` (the team's guidance, before take-off only). The loop calls the tools. The model behind it, Claude Sonnet 5.5 by default, is asked once per step and answers with a form.
 
-**In the air, the drone never waits for Claude.** If an answer is slow, wrong or missing, the drone carries on with the best search it can work out by itself, and it always comes home.
+**In the air, the drone never waits for the agent.** If an answer is slow, wrong or missing, the drone carries on with the best search it can work out by itself, and it always comes home.
 
 [How it works inside](docs/architecture.md) has the map, the messages, the arithmetic and the rules.
 
@@ -112,7 +112,7 @@ Each one answered a question that decided how the next part was built. For the l
 | | Question | What came out | What it changed |
 |---|---|---|---|
 | 1 | Is one fixed height enough? | No. With a stand-in detector on a small real map, a plain sweep found 76% of people from 30 m. From 25 m the battery ran out halfway (53%), and from 70 m people were too small (31%) | The drone changes height as it searches |
-| 2 | Should the language model give flight orders? | No. In 11 flights its orders overrode the search maths in 95 of 156 decisions, 24 times to send the drone back to the place it had just been sent† | Rebuilt: Claude reads, code flies |
+| 2 | Should the language model give flight orders? | No. In 11 flights its orders overrode the search maths in 95 of 156 decisions, 24 times to send the drone back to the place it had just been sent† | Rebuilt: the agent reads, code flies |
 | 3 | How much is reading worth? | A lot. The drone photographed 1.0 of 12 people with nobody reading, 4.0 with keyword rules and 9.1 with perfect reading† | The agent has one job, reading |
 | 4 | Can a model check doubtful spots? | Claude can: it kept 80% of the real people and passed about 7% of everything else. A small local model called 9 to 17 of 19 other things a person† | Claude takes the second look |
 | 5 | Does the second look help on real people? | Yes. In one photo from 33 m, the share of real residents spotted rose from 11–15% to 30–35% | It is switched on, and the search is planned with these rates |
@@ -127,7 +127,7 @@ Each one answered a question that decided how the next part was built. For the l
 
 | Choice | What it buys | What it costs |
 |---|---|---|
-| **Claude names people and places, code does the sums and the flying** | Language models read well and calculate badly. Claude has no tool that flies the drone, so a wrong answer can waste battery but can't lose the drone | It can't point at a spot that is far from any named place |
+| **The agent names people and places, code does the sums and the flying** | Language models read well and calculate badly. The agent has no tool that flies the drone, so a wrong answer can waste battery but can't lose the drone | It can't point at a spot that is far from any named place |
 | **Claude, not a small model on the laptop** | 15 of 19 people reached instead of 5, at 3.5 seconds a decision instead of 24.5 | About $0.22 a mission, and it needs a connection |
 | **A strict detector** | No false boxes on the squares of the flood map that were checked | It spots only 11–15% of real people in one photo from 33 m. The version trained on countryside photos alone, with a loose cut-off, spotted 39–48%, but also put 52 boxes on things that aren't people, in an area smaller than five football pitches |
 | **A second look at small cut-outs** | Wins back many of the people a strict detector drops, without sending whole photos over a weak link | $0.05 to $0.10 a flight, and it can't help with people the detector gave next to no score |
@@ -181,7 +181,7 @@ The first column is what the commander controls: whether the drone went to the r
 
 1. Fly all 50 test missions, and the same ones without the second look.
 2. Have a person mark the real residents, to replace the AI-made answer key.
-3. Help Claude match a caller's words to a place on the map, which is where reading fails today.
+3. Help the agent match a caller's words to a place on the map, which is where reading fails today.
 
 ## Try it
 
@@ -216,7 +216,7 @@ Sign in to Claude with the [`ant` command line tool](https://platform.claude.com
 ant auth login
 ```
 
-Then open the live page at http://127.0.0.1:8765, pick a mission and launch. You can send your own reports during the flight, mark one as a rescue, and see what Claude makes of them.
+Then open the live page at http://127.0.0.1:8765, pick a mission and launch. You can send your own reports during the flight, mark one as a rescue, and see what the agent makes of them.
 
 ```bash
 .venv/bin/lookout watch
