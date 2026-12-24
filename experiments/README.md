@@ -1,7 +1,9 @@
 # Where the numbers come from
 
-Every number in the project's README is printed by a script here from a record kept beside it. The scoring steps need
-no pictures, no model and no key:
+The results in the project's README are printed by the scripts here, from records kept beside them. The exceptions are the
+numbers it marks with †, which come from working files that were not kept here, and the plain sweep, which
+[the theory page](../docs/theory.md#3-the-sweep-and-its-limit) shows how to run. The scoring steps need no pictures, no
+model and no key:
 
 ```bash
 pip install -e ".[agent,dev]"
