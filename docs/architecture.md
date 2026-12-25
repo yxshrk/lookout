@@ -155,7 +155,8 @@ they are not looked for among the others either.
 5. When a visit ends, back to 1.
 
 **The slow loop is the agent. One step is one call of the language model.** Claude Sonnet took 3.5 seconds a step on the
-test missions, and a small model on a laptop 24.5.
+test missions, and a small model on a laptop 24.5. One signal reaches the loop without the MCP server: a new report has come in. The agent
+then drops whatever else it was thinking about and reads the report.
 
 1. Something happens that is worth thinking about (the list is below).
 2. Code puts the news and the state of the map into one message, in words.
@@ -350,7 +351,7 @@ not been tuned.
 | "Cleared" needs a report as its source | An empty search can never rule a place out |
 | A sighting never closes a case | Most sightings are residents |
 | The judge only judges spots the detector found, and sees no report, no list of people and no map | It can't invent a person, and what it says doesn't depend on what the commander hopes for |
-| Everything the agent does carries its source, and goes when that report is taken back. Taking a report back is final, and the brief can't be taken back | A wrong "safe" must be reversible |
+| Everything the agent does carries its source, and goes when that report is taken back. Taking a report back is final. The brief can't be taken back, so what rests on it stays | A wrong "safe" must be reversible |
 | The number of missing people is the rescue team's, and changes only when the records show a rescue, of a whole group or part of one | The agent cannot lose somebody by leaving them out, and nobody searches for people who are safe |
 | No answer in time (45 s for Claude, 60 s for a local model): the keyword rules read the unread reports, and every new report as soon as it comes, until the model answers again. The model is asked once more at once, and after that every 15 s of flight. After three such steps in a row it is asked only once, after every new report and after a minute of flight. As soon as it answers it is in command again and gets everything it missed | The search never depends on the agent being fast, or being there at all. In the pilot the rules found 8 of 26 people and nobody reading found 2 |
 | Nothing is trusted completely | 35% for a low photo, never zero for water, 70% for the best report |

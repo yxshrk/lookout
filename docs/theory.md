@@ -67,7 +67,7 @@ Three things to know about this table:
 - **35 people is a small sample.** One person more or less moves a number by about three points.
 - **The computer-made people are easier to spot than the real ones.** The missing people in the missions are computer-made, so mission results are kinder than reality. An earlier test with the figures as they were first drawn, beside real people in ordinary aerial photos, found the opposite. Which people, and which photos, matter a lot.
 
-**A second photo from the same height adds little**, because some people are never spotted however often the drone looks. Of the computer-made people, 21% were spotted in one photo from 33 m, 27% in at least one of two photos from slightly different spots, and 32% in at least one of four. The search map gives repeat looks exactly that worth, so the drone soon moves on.
+**A second photo from the same height adds little**, because some people are never spotted however often the drone looks. Of the computer-made people, 21% were spotted in one photo from 33 m, 27% in at least one of two photos from slightly different spots, and 32% in at least one of four. The search map gives repeat looks exactly that worth, so the drone soon moves on. It counts a repeat from another height in the same way, and that was never measured.
 
 The scripts and records are in [`experiments/residents`](../experiments/residents) and [`experiments/drawn`](../experiments/drawn).
 

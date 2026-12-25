@@ -194,6 +194,8 @@ class MissionControl:
         """Carry out an answer. One from a stand-in, given while the agent is away, does not make the news read: all of
         it comes again until the agent itself has answered. Nor is it asked to correct what was refused, or to say
         when the drone may take off."""
+        if not self.steps:
+            raise NotNow("there is nothing to answer yet: call wait_for_news first and read what it returns")
         on_ground, safe_calls = not self._may_take_off.is_set(), self.search.case.roster.safe_calls
         if self.answer_s and not on_ground:
             await self._fly_until(self._asked_at + self.answer_s)

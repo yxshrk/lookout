@@ -176,6 +176,13 @@ class NamesTheHiker(Commander):
         )
 
 
+def test_a_report_sent_in_over_several_lines_becomes_one(client):
+    client.post("/api/start", json=START)
+    assert client.post("/api/report", json={"text": " Help!\n\nThey are in the barn. "}).status_code == 200
+    client.post("/api/recall", json={})
+    assert "Help! They are in the barn." in [e["text"] for e in follow(client) if e["kind"] == "report"]
+
+
 @pytest.mark.parametrize("on_record", [True, False])
 def test_a_rescue_typed_on_the_page_closes_the_case_only_if_it_is_marked_as_one(client, monkeypatch, on_record):
     monkeypatch.setattr(models, "commander", lambda entry, key: NamesTheHiker())

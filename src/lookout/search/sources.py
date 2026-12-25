@@ -82,4 +82,4 @@ class Sources:
         return None if self.visits[key] == place else f"visit {key} was to {self.visits[key]}, not to this place."
 
     def _known(self, key: str) -> bool:
-        return key in self.sightings or (key.isdigit() and int(key) in self.reports)
+        return key in self.sightings or (key.isascii() and key.isdigit() and int(key) in self.reports)  # not "²"

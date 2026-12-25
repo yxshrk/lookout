@@ -133,7 +133,7 @@ class Roster:
         source, who, size = source_key(change.source), change.person.strip(), change.how_many
         left, gone = (old.how_many, old.rescued) if old else (size or 1, 0)
         everyone = max(left, (size or 0) - gone)  # all who are left, also when the line gives a smaller number
-        if self._in_records(change, everyone):
+        if self._claim_rescue(change, everyone):
             self.safe_calls.append((who, source, True))
             return self._file(change.model_copy(update={"how_many": everyone}), old)
 
@@ -141,7 +141,7 @@ class Roster:
         still_missing = change.model_copy(update={"status": None, "how_many": None if old else size})
         if size and size <= self._taken_off.get((source, who.lower()), 0):  # the rescue that is on file already
             still_missing.how_many = None
-        elif size and size < left and self._in_records(change, size):  # the rest are still out there
+        elif size and size < left and self._claim_rescue(change, size):  # the rest are still out there
             rescued, still_missing.how_many = size, None
         else:
             refusal = (
@@ -160,7 +160,7 @@ class Roster:
         no_number = change.model_copy(update={"how_many": None})
         if size == left:  # the group as it is now, and not a count of the whole of it
             return self._file(no_number, old)
-        if size < left and self._in_records(change, left - size):
+        if size < left and self._claim_rescue(change, left - size):
             return self._file(no_number, old, left - size)
         if size >= self._size_without(source, old):  # a slip, corrected from the report it came from
             return self._file(change, old)
@@ -184,9 +184,9 @@ class Roster:
             key = source, name.lower()
             self._taken_off[key] = self._taken_off.get(key, 0) + rescued
 
-    def _in_records(self, change: PersonChange, how_many: int) -> bool:
+    def _claim_rescue(self, change: PersonChange, how_many: int) -> bool:
         """Whether the ground team's records show this many of them rescued in this report, on top of those it has
-        already made safe. One rescue counts for one person or group."""
+        already made safe. If they do, the report is theirs from now on: one rescue counts for one person or group."""
         key, who = source_key(change.source), change.person.strip()
         return (
             key.isdigit()

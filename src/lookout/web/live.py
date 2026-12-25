@@ -140,7 +140,7 @@ class Station:
             return JSONResponse({"error": "no drone is flying"}, 409)
         what = request.path_params["what"]
         if what == "report":
-            text = str(wanted.get("text", "")).strip()[:400]
+            text = " ".join(str(wanted.get("text", "")).split())[:400]  # on one line, as the keyword rules read it
             if not text:
                 return JSONResponse({"error": "the report is empty"}, 400)
             rescued = None
