@@ -279,6 +279,17 @@ The agent reaches the drone only through a small set of tools on an MCP server, 
 
 ## 10. Further reading
 
+**What the design builds on**
+
+- **Bayesian search.** Start from a map of chances, search where it pays best, and lower the chance wherever a search finds nothing. [Stone et al.](https://arxiv.org/abs/1405.4720) describe how it found the wreck of Air France 447.
+- **Search theory.** The chance of success is the chance someone is there times the chance of spotting them. This goes back to [Koopman's wartime work](https://www.informs.org/Explore/History-of-O.R.-Excellence/Documents/Bernard-O.-Koopman-Search-and-Screening-1946), and rescue teams still plan with it.
+- **Fly high, then go low where unsure.** [van Essen et al.](https://arxiv.org/abs/2504.02473) do this to find objects in farm fields, and [Meera et al.](https://arxiv.org/abs/1902.10182) trade coverage against sensor quality under a time limit.
+- **Reports that may be wrong.** [Wakayama and Ahmed](https://arxiv.org/abs/2110.09621) argue that people can't be treated as oracles when a robot uses what they say.
+- **Language models as readers, not planners.** [Kambhampati et al.](https://arxiv.org/abs/2402.01817) argue that they can't plan alone but help inside a framework that checks them. [LMPath](https://arxiv.org/abs/2605.13782) uses them to say where a target is likely, and leaves the path to a planner.
+- **Limits the model can't cross.** [Cleland-Huang et al.](https://arxiv.org/abs/2505.23576) put guardrails around language models on rescue drones.
+
+**Sources for this page**
+
 - B. O. Koopman, [*Search and Screening*](https://www.informs.org/Explore/History-of-O.R.-Excellence/Documents/Bernard-O.-Koopman-Search-and-Screening-1946) (1946). The origin of search theory.
 - L. D. Stone, *Theory of Optimal Search* (1975). How to spend search effort well.
 - L. D. Stone et al., [*Search for the Wreckage of Air France Flight AF 447*](https://arxiv.org/abs/1405.4720) (2014). Bayesian search in a real case.

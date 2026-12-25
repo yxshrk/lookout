@@ -2,14 +2,14 @@
 
 the drone is told                   in a low photo        found (2 m)           false alarms  ground  first person
                                                                                     a flight   shown    in a photo
-nothing                             0% (0% to 0%)         0% (0% to 0%)                  6.0    4.4%         never
-a wrong place, never corrected      0% (0% to 0%)         0% (0% to 0%)                  2.9    2.0%         never
+nothing                             0 of 74               0 of 74                        6.0    4.4%         never
+a wrong place, never corrected      0 of 74               0 of 74                        2.9    2.0%         never
 the right place for half the groups 43% (34% to 53%)      24% (15% to 33%)               3.3    2.5%         146 s
 the right place for every group     70% (57% to 83%)      34% (24% to 44%)               3.4    2.1%         128 s
 the right place and the part of it  96% (92% to 99%)      50% (40% to 60%)               3.9    1.7%          86 s
 
 The same missions, one level minus another
-  wrong - none          in a low photo +0% (+0% to +0%)        found +0% (+0% to +0%)
+  wrong - none          in a low photo both at zero            found both at zero
   incomplete - none     in a low photo +43% (+34% to +53%)     found +24% (+15% to +33%)
   area - none           in a low photo +70% (+57% to +83%)     found +34% (+24% to +44%)
   area - incomplete     in a low photo +27% (+16% to +36%)     found +9% (+3% to +17%)
@@ -17,7 +17,13 @@ The same missions, one level minus another
 
 In the flights with the right place for half the groups
   groups with a place   46 people, in a low photo 70% (57% to 82%)
-  groups with nothing   28 people, in a low photo 0% (0% to 0%)
+  groups with nothing   28 people, in a low photo 0 of 28
+
+By the size of the place they were in (a split made after the flights)
+  up to 165 m long  the right place for every group     43 of 43 in a low photo, 24 found
+  up to 165 m long  the right place and the part of it  43 of 43 in a low photo, 25 found
+  420 m or longer   the right place for every group     9 of 31 in a low photo, 1 found
+  420 m or longer   the right place and the part of it  28 of 31 in a low photo, 12 found
 
 Found, of the people in a low photo: none 0 of 0, wrong 0 of 0, incomplete 18 of 32, area 25 of 52, exact 37 of 71
 

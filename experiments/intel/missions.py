@@ -36,12 +36,16 @@ def size(box: Box) -> float:
     return (box[2] - box[0]) * (box[3] - box[1])
 
 
+def place_of(person: dict) -> str:
+    """The place a missing person of a held-out mission is really in."""
+    return person["about"].split(" at ", 1)[1].rsplit(" (", 1)[0]
+
+
 def groups_of(mission: dict) -> dict[str, dict]:
     """Every group of missing people: the place they are really in, and where each of them is."""
     groups: dict[str, dict] = {}
     for p in mission["people"]:
-        place = p["about"].split(" at ", 1)[1].rsplit(" (", 1)[0]
-        groups.setdefault(p["group"], {"place": place, "spots": []})["spots"].append((p["x"], p["y"]))
+        groups.setdefault(p["group"], {"place": place_of(p), "spots": []})["spots"].append((p["x"], p["y"]))
     return groups
 
 

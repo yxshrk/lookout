@@ -47,7 +47,7 @@ flowchart TD
     H["<b>High-altitude model</b><br/>what covers the ground?"]
     L["<b>Low-altitude model</b><br/>is there a person here?"]
     J["<b>Judge</b> (Claude)<br/>is this doubtful spot a person?"]
-    A["<b>Commander</b> (the agent)<br/>who is missing, and which places<br/>deserve a low approach?"]
+    A["<b>Agent</b> (the commander and its loop)<br/>who is missing, and which places<br/>deserve a low approach?"]
     M["<b>Shared map and planner</b> (code)<br/>where is a find most likely per second?"]
     D["<b>Drone</b>"]
     T -->|"reports"| A

@@ -11,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 
-from experiments.intel.missions import AREA_M
+from experiments.intel.missions import AREA_M, place_of
 from lookout.aircraft import Camera, DroneSpec
 from lookout.geometry import lawnmower
 
@@ -25,10 +25,14 @@ LEVELS = {
 }
 PAIRS = (("wrong", "none"), ("incomplete", "none"), ("area", "none"), ("area", "incomplete"), ("exact", "area"))
 AREA_KM2 = AREA_M[0] * AREA_M[1] / 1e6
+BIG_M = 400  # from this length on a place counts as big. Chosen after the flights: no place is between 165 and 420 m
 
 
 def share(hits: np.ndarray, of: np.ndarray, signed: bool = False) -> str:
-    """The share of people over all missions, and its 90% range from drawing the missions again 2,000 times."""
+    """The share of people over all missions, and its 90% range from drawing the missions again 2,000 times. Drawing
+    zeros again gives only zeros, which would look like certainty, so those get no range."""
+    if not hits.any():
+        return "both at zero" if signed else f"0 of {of.sum():.0f}"
     drawn = np.random.default_rng(20261225).integers(len(hits), size=(2000, len(hits)))
     low, high = np.percentile(hits[drawn].sum(1) / np.maximum(of[drawn].sum(1), 1), [5, 95])
     sign = "+" if signed else ""
@@ -38,6 +42,21 @@ def share(hits: np.ndarray, of: np.ndarray, signed: bool = False) -> str:
 def counts(flights: list[dict], what: str, told: str | None = None) -> np.ndarray:
     """How many people it holds for in each mission: "photographed", "found", or "told" for all of them."""
     return np.array([sum(bool(p[what]) for p in f["people"] if told in (None, p["told"])) for f in flights], float)
+
+
+def lengths(mission: str) -> list[float]:
+    """For each missing person of a mission, the longer side of the place they are in, in metres."""
+    chart = json.loads(Path("missions/maps/canoas.json").read_text())
+    sides = {place["name"]: max(np.subtract(place["box"][2:], place["box"][:2])) for place in chart["places"]}
+    people = json.loads(Path(f"missions/heldout/heldout-{mission[-4:]}.json").read_text())["people"]
+    return [sides[place_of(person)] for person in people]
+
+
+def by_size(flights: list[dict], big: bool) -> str:
+    """How many of the people in big places, or in the others, got into a low photo and were found."""
+    people = [p for f in flights for p, side in zip(f["people"], lengths(f["mission"])) if (side >= BIG_M) == big]
+    photographed, found = (sum(p[what] for p in people) for what in ("photographed", "found"))
+    return f"{photographed} of {len(people)} in a low photo, {found} found"
 
 
 def first_seconds(flights: list[dict]) -> list[float]:
@@ -104,6 +123,10 @@ def report(flights: list[dict]) -> str:
     for told, words in (("area", "groups with a place"), ("none", "groups with nothing")):
         of = counts(half, "told", told)
         out.append(f"  {words:22}{of.sum():.0f} people, in a low photo {share(counts(half, 'photographed', told), of)}")
+    out += ["", "By the size of the place they were in (a split made after the flights)"]
+    for big, words in ((False, "up to 165 m long"), (True, "420 m or longer")):
+        for level in ("area", "exact"):
+            out.append(f"  {words:18}{LEVELS[level]:36}{by_size(by[level], big)}")
     of_those = (f"{k} {counts(v, 'found').sum():.0f} of {counts(v, 'photographed').sum():.0f}" for k, v in by.items())
     out += [
         "",
