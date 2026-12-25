@@ -72,13 +72,30 @@ For now the server runs inside the same program as the flight, so an agent from 
 
 ### Colour rules say which ground is worth searching
 
-**What they do.** They are a few lines of code that tell water, buildings, trees and dry ground apart by colour and texture: flood water is smooth and dull, plants are green, bare soil is brown. Before take-off they read a satellite picture of the whole area, taken on 7 May 2024, after the flood hit.
+**Why we have them.** Before take-off the drone has no photos of its own, only a blurry satellite picture of the whole area, taken on 7 May 2024, after the flood hit. It still has to decide where to fly first. A report helps, but it only names a place, and a place can be big and partly under water: the fan streets are 420 m wide, and about two fifths of them read as water. So something has to say which ground inside a place is worth searching.
 
-**Why they are there.** They carry one assumption: **people waiting for rescue get out of the water, onto roofs and dry ground**, and anyone in the water or under trees is harder to see from above. It matters because a report only names a place, and a place can be big and partly under water. The fan streets, for example, are 420 m wide, and the rules read about two fifths of them as water. So on the search map a square metre of roof or dry ground counts nearly seven times as much as one of open water, and more than twice as much as one under trees. Water is searched last, not never. No ground counts as zero, because the reading can be wrong.
+**What they are.** A few lines of code that tell water, buildings, trees and dry ground apart by colour and texture. Flood water is smooth and dull, plants are green, bare soil is brown. A trained model was tried for this too. On the blurry satellite picture it named 42% of spots correctly, and the colour rules 78%†.
+
+**How each kind of ground is weighted.** The weights carry one assumption: *people waiting for rescue get out of the water, onto roofs and dry ground.*
+
+| Ground | Weight | Why |
+|---|---|---|
+| Roofs and dry ground | 1 | Where people can wait, in plain view |
+| Trees | 0.4 | Somebody may be there, but is hard to see from above |
+| Open water | 0.15 | Few can wait there for long. Never zero, because the reading can be wrong |
+
+In a place that is half roofs and half water, this puts 87% of the chance on the roofs. Water is searched last, not never.
+
+**What happens when the high-altitude model comes in.** On arrival at a new place the drone takes a wide photo, and the trained model reads it. On these sharp photos the model is the better reader, right on 70% of spots against 59%†, so inside that photo its reading replaces the colour rules. The weights stay the same: only the answer to "what is this ground?" gets better.
+
+- **The rules get the drone to the right area.** The model reads two or three wide photos a flight, about 2% of the map†. Reading all of it that way would take more than 120. Everywhere else the colour rules still decide.
+- **The model guides the search once it is there.** When the reports gave the right place, about 3 in 4 low photos were taken on ground the model had already read†.
+
+**What changes during a flight.** The weights don't, but the map does. Each photo that shows nobody lowers the chance there, so ground that hasn't been searched moves up, water included. The agent can also switch the weights off for a place, if a report puts somebody at the water's edge or under trees.
+
+**Why not change the weights when few people turn up?** Finding nobody says little: one low photo spots only 11 to 15% of the real people in it, so they may be there and missed. And one flight gets low photos of only about 2% of the map, so weights changed at random would mostly send it to worse ground. The better way is to [learn them](#other-steps) from where people do turn up.
 
 **What isn't known.** The assumption is sensible but not proven. The weights were set by hand, and nobody has measured how many more people they help find. The test missions can't show it: they never put a missing person on ground that these rules, run on the drone's own map, read as water. The 35 real residents counted on that map don't settle it either. They were rarely under trees, but for its size the water had about as many of them as the roofs and streets, mostly wading or in boats†. That was by day, about three weeks after the flood hit, when people were getting around rather than waiting for rescue.
-
-**Why not a trained model.** One was tried. On the blurry satellite picture it named 42% of spots correctly, and the colour rules 78%†. On the drone's own sharp photos the trained model is the better one, so it takes over there.
 
 ### The planner decides where to fly
 
@@ -227,10 +244,11 @@ This is the biggest next step. Today the drone trusts its reports, so if one is 
 ### Other steps
 
 1. **Fly all day, not once.** Today a mission is one battery. In a real search the drone would land, swap batteries and go again, with everything that has come in since. People who have just been rescued know who else was with them, so every find can lead to the next. The question would then be the fewest flights and minutes until nearly everyone is found, and how much sooner that is than with a plain sweep.
-2. **Let the agent ask back.** It could radio "which corner of the fan streets?" when a report names a big place.
-3. **Train the detector on more flood photos.** The [first try](#how-the-vision-models-were-trained) had only 45 people to learn from. The next one needs more people photographed in floods, and more of the litter, street lamps and dead trees it takes for them.
-4. **Give every sighting a second look**, including the ones the detector is sure of.
-5. **Fly all 50 test missions**, and have a person check the count of real people.
+2. **Learn the ground weights.** Start with two theories, "people are on roofs" and "people are in the water", and lean towards the one that fits where people turn up. One flight sees too few people for that, so it belongs with flying all day. It needs new test missions first, with some people in the water: today's have none.
+3. **Let the agent ask back.** It could radio "which corner of the fan streets?" when a report names a big place.
+4. **Train the detector on more flood photos.** The [first try](#how-the-vision-models-were-trained) had only 45 people to learn from. The next one needs more people photographed in floods, and more of the litter, street lamps and dead trees it takes for them.
+5. **Give every sighting a second look**, including the ones the detector is sure of.
+6. **Fly all 50 test missions**, and have a person check the count of real people.
 
 ## Setup
 
