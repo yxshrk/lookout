@@ -208,7 +208,7 @@ Both were fixed before the real benchmark. Only the rescue team's own records ca
 commanders on the same missions, what would be counted, and what we expected to see. A "perfect reader" that uses the
 key shows how much better reading could still get.
 
-The run was stopped after 7 of the 50 missions, because it needed the laptop for hours. That makes it a pilot.
+The run was stopped after 7 of the 50 missions, because it needed the laptop for hours. This is what those seven showed.
 
 | Expected | What happened |
 |---|---|
@@ -217,6 +217,11 @@ The run was stopped after 7 of the 50 missions, because it needed the laptop for
 | The small model beats the keyword rules | Not shown: 5 against 9 for the rules |
 
 These count the people a report had placed who got into a low photo ([record](../experiments/benchmark/score.txt)).
+
+**The other 43 missions were flown on 26 December,** with Claude, the answer key and the keyword rules, and with the rules of the
+test set again beforehand. Over all 50, Claude got the drone to 116 of 172 people, the key to 112 and the keyword rules to 50
+([record](../experiments/benchmark/score_fifty.txt)). So the pilot had it right: Claude is level with perfect reading, and well
+ahead of the rules.
 
 **What the flights led to**
 
@@ -252,4 +257,4 @@ places got into a photo instead of 9 ([record](../experiments/intel/score.txt)).
 
 **Two things limit it now.** The detector misses about half of the drawn people it photographs, and most real people in
 flood photos. That is [the first thing to improve](../README.md#spotting-the-people-in-the-photos), and it needs more
-training data from real floods. And people no report mentions are almost never reached: 1 of 7 in the pilot.
+training data from real floods. And people no report mentions are almost never reached: 2 of 48 over the 50 test missions.

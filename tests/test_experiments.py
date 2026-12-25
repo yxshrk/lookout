@@ -10,6 +10,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 SCORES = (
     "benchmark/score",
+    "benchmark/score_fifty",
     "benchmark/lost",
     "residents/detectors",
     "residents/second_look",

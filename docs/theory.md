@@ -252,9 +252,9 @@ A language model suits the first row because reports arrive as language: "they c
 
 The agent doesn't plan the flight at all. It works in a loop: wait for news, read it, bring the record of who is missing and where they might be up to date, and wait again. Code turns that record into the map of section 1. Meanwhile the drone keeps flying the best search it can work out by itself, so a slow or wrong answer costs some search time but never stops the mission.
 
-**Does it hold?** The claim is that with the same battery and the same detector, reading the reports well gets the drone to more people. On the first seven of fifty test missions it does. The drone got a low photo of 15 of the 19 people a report had placed with Claude Sonnet reading, 9 with keyword rules, 5 with a small language model and 2 with nobody reading. Claude matched a script that knows what every report means, so better reading had nothing left to win there. What is left to win is in the seeing: the drone found 11 of all 26 missing people.
+**Does it hold?** The claim is that with the same battery and the same detector, reading the reports well gets the drone to more people. On fifty test missions it does. The drone got a low photo of 116 of the 172 people a report had placed with Claude Sonnet reading, and of 50 with keyword rules. On the first seven missions, a small language model got it to 5 of 19 and nobody reading to 2, against Claude's 15. Claude matched a script that knows what every report means (112 of 172), so better reading has next to nothing left to win. What is left to win is in the seeing: of the 118 missing people in a low photo, the drone found 58.
 
-Seven missions is a pilot, and a plain sweep has not flown them. The full table, with ranges, is in [`experiments/benchmark`](../experiments/benchmark/score.txt).
+A plain sweep has not flown these missions. The full table, with ranges, is in [`experiments/benchmark`](../experiments/benchmark/score_fifty.txt).
 
 ## 8. Why safety is not the agent's job
 

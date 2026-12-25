@@ -9,8 +9,8 @@
 **What it does on one ten-minute battery,** over real pictures of a flooded city, with computer-drawn missing people:
 
 - **It gets most of the missing people in front of its camera, in one flight.** Given the right place for everyone, it photographs 70% of them from low down and finds 34%. Told which part of the place as well, it photographs 96% and finds 50%. The gap between photographed and found is in spotting people, and [closing it](#spotting-the-people-in-the-photos) would help most. Sweeping the whole area back and forth would take 12 to 22 flights, depending on the height.
-- **It is quick, and it gets home.** With good intel, the first missing person is typically in a photo about two minutes after take-off. In all 116 flights behind these results, the drone landed with its 30-second battery reserve untouched†.
-- **Its agent does as well as an answer key.** Over seven missions with vague, late and wrong reports, the agent got the drone to 15 of the 19 people the reports gave a place for. An answer key, which already knows what every report means, also got it to 15. A simple program that only spots place names got it to 9. (These reports were made from set phrases. [Free-worded calls are harder](#2-can-the-agent-read-the-intel).)
+- **It is quick, and it gets home.** With good intel, the first missing person is typically in a photo about two minutes after take-off. In all 244 flights behind these results, the drone landed with its 30-second battery reserve untouched†.
+- **Its agent does as well as an answer key.** Over 50 missions with vague, late and wrong reports, the agent got the drone to 116 of the 172 people the reports gave a place for. An answer key, which already knows what every report means, got it to 112. A simple program that only spots place names got it to 50, and found fewer than half as many people. (These reports were made from set phrases. [Free-worded calls are harder](#2-can-the-agent-read-the-intel).)
 - **Its agent can't crash the drone, or simply declare somebody safe.** It has three tools, none of which flies. Code checks every line it hands in, and a "safe" has to be backed by the rescue team's own records. When a small model tried to mark a family of three as safe though nobody had rescued them, it was refused.
 - **Its person detector was trained on a MacBook.** It now finds 86% of people in countryside photos instead of 70%, and 43% in city photos instead of 28%, with no more false alarms. The 86% would read 91%, but most of the public test photos turned out to share pictures or ground with the training set, so only the 31 clean ones count.
 
@@ -181,22 +181,21 @@ The same 16 missions were flown five times, with the same people in the same spo
 
 ### 2. Can the agent read the intel?
 
-Seven other missions, each flown once with five different readers. Reports come in during the flight, and some are vague, late or wrong at first.
+Fifty missions, all flown with the same three readers. Reports come in during the flight, and some are vague, late or wrong at first. (The 16 missions above have the same people in the same spots as 16 of these, but other intel.)
 
-| Who reads the reports | Reached, of the 19 people a report gave a place for | Found, of all 26 missing |
+| Who reads the reports | Reached, of the 172 people a report gave a place for | Found, of all 220 missing |
 |---|---|---|
-| **The agent, on Claude Sonnet 5.5** | **15** | **11** |
-| An answer key that already knows what every report means | 15 | 11 |
-| Keyword rules: a simple program that spots place names | 9 | 8 |
-| The agent, on Qwen3.5 4B, a small model on a laptop | 5 | 4 |
-| Nobody: the drone searches on its own | 2 | 2, by luck |
+| **The agent, on Claude Sonnet 5.5** | **116 (67%)** | **58 (26%)** |
+| An answer key that already knows what every report means | 112 (65%) | 62 (28%) |
+| Keyword rules: a simple program that spots place names | 50 (29%) | 25 (11%) |
 
-"Reached" means that the drone took a low photo with the person in it.
+"Reached" means that the drone took a low photo with the person in it. Two more readers flew only the first seven missions, where reports gave a place for 19 people. With Qwen3.5 4B, a small model on a laptop, the agent got the drone to 5 of them. With nobody reading, the drone got to 2, by luck. Claude got it to 15 there, and the keyword rules to 9.
 
-- **The agent did as well as the answer key on every mission.** The key was made to answer 20 seconds late, because a model needs time to think too. Claude needed only 3.5 seconds on average, so that delay favoured the agent a little. Averaged over the missions, the agent led the keyword rules by 39 points (90% range 14 to 68).
-- **It recovers from wrong intel, if somebody corrects it.** Three people were first reported in the wrong place and put right a minute or more later. The agent got the drone to all three, and the keyword rules to one.
-- **Code catches dangerous mistakes.** The small model once tried to mark a family of three as safe with no rescue behind it. That would have ended the search for them, and it was refused.
-- **Some mistakes still get through.** When a report says nobody is left at a place, the agent can mark that place as empty. Code checks that the report exists, but not that the agent understood it. The small model marked 10 places as empty and was wrong about 8. Claude marked 6 and was right every time. In case of a mistake, no place is ever ruled out completely: a place marked as empty keeps a tenth of its chance, so the drone can still go back.
+- **The agent did as well as the answer key.** They reached the same number of people in 36 of the 50 missions. The agent reached more in 8, and the key in 6. The key was made to answer 20 seconds late, because a model needs time to think too. Claude needed only 3.1 seconds on average, so that delay favoured the agent a little.
+- **Reading pays off.** Averaged over the missions, the agent led the keyword rules by 34.5 points (90% range 25 to 44). The rules did better in only one mission of the 50.
+- **It recovers from wrong intel, if somebody corrects it.** Twenty people were first reported in the wrong place and put right a minute or more later. The agent got the drone to 18 of them, and the keyword rules to 8.
+- **Code catches dangerous mistakes.** The small model once tried to mark a family of three as safe with no rescue behind it. That would have ended the search for them, and it was refused. The check is strict, and in three of Claude's 50 missions it turned down a real rescue too. The agent wrote "night guard" where the rescue team's record said "guard", for example, so the drone kept looking for somebody who was already safe.
+- **Some mistakes still get through.** When a report says nobody is left at a place, the agent can mark that place as empty. Code checks that the report exists, but not that the agent understood it. The small model marked 10 places as empty and was wrong about 8. Claude marked 50, and none of them wrongly: once it marked only part of the place the report meant. In case of a mistake, no place is ever ruled out completely: a place marked as empty keeps a tenth of its chance, so the drone can still go back.
 - **Real calls will be harder to understand.** The reports in these missions were built from set phrases, and real callers put things in their own way. To test that, another AI model wrote 30 calls in its own words. The agent picked the right place 67% of the time.
 
 ### 3. Can the drone see people?
@@ -230,7 +229,7 @@ Both models are set to raise the same number of false alarms, about 0.6 a photo.
 - **Every missing person is in a place with a name,** one of 14 between 80 × 55 m and 420 × 475 m. Nobody is in the water, because the ground model can't yet tell where its edge is.
 - **Most sightings aren't a missing person.** Even with exact intel only 3 in 10 were. About half matched nobody on record, and the rest were residents who were really outside when the map was photographed. Some of the sightings that matched nobody are probably real people too, missing from the list of residents: at 58 of the 312 false alarms in the 80 intel flights, an AI model that knew nothing about the flights had also seen a person†. Things the detector was sure of, such as litter and street lamps†, get no second look.
 - **The agent and the second look need a connection.** Without one the drone flies on with keyword rules and its own detector.
-- **The tests are small,** seven missions and 16, so the leads are clear but their exact size isn't. The code has also been [corrected since the agent test](docs/design-log.md#21-corrections-after-a-code-review-23-december). Flown again on the corrected code, the main results held†: the agent on Claude still got the drone to 15 of the 19, and the keyword rules to 9. The 70% stayed at 70%, and the 96% came out at 93%. The small model was flown again in only two of the seven missions, where it got the drone to 4 people of 5 instead of 2, so its row may be too low.
+- **The tests are limited in size.** They are 50 missions and 16, all over one city. The code was [corrected in small ways after the 16 were flown](docs/design-log.md#29-corrections-after-the-last-review-25-december). Flown again on the corrected code†, the 70% stayed at 70%, and the 96% came out at 93%. The small model's seven missions are older still. It was flown again in only two of them, where it got the drone to 4 people of 5 instead of 2, so its result may be too low.
 - **The real people were counted by an AI model**, Claude Fable 5.2, without seeing what the detector had said. No person has checked most of that count.
 
 ## What's next
@@ -266,7 +265,7 @@ This is the next step for the search itself. Today the drone trusts its reports,
 1. **Fly all day, not once.** Today a mission is one battery. In a real search the drone would land, swap batteries and go again, with everything that has come in since. People who have just been rescued know who else was with them, so every find can lead to the next. The question would then be the fewest flights and minutes until nearly everyone is found, and how much sooner that is than with a plain sweep.
 2. **Let the agent ask back.** It could radio "which corner of the fan streets?" when a report names a big place.
 3. **Give every sighting a second look**, including the ones the detector is sure of.
-4. **Fly the rest of the test missions.** 50 were made, and 7 have been flown so far. A person should also check the count of real people.
+4. **Have a person check the count of real people,** which an AI model made.
 
 ## Setup
 

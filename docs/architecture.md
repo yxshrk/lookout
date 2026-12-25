@@ -77,9 +77,8 @@ Everything meets in one shared map, so the commander and the planner always work
 
 Why each part is what it is:
 
-- **A language model reads the reports, because reports are language.** On the test missions the drone reaches 15 of the
-  19 people a report placed when the agent reads them with Claude Sonnet 5.5, 9 with keyword rules, and 2 with nobody
-  reading.
+- **A language model reads the reports, because reports are language.** On the 50 test missions the drone reaches 116 of
+  the 172 people a report placed when the agent reads them with Claude Sonnet 5.5, and 50 with keyword rules.
 - **Code does the ordering, because that is arithmetic.** An early version let a small language model give the flight orders
   too. It sent the drone back to the same places, and it read the reports worse.
 - **The commander gets a summary and not the map's 100,000 cells.** A language model reasons well about "the roofs north of
@@ -421,8 +420,8 @@ The conflicting mission: two brothers, an elderly couple and a fisherman. This i
 
 ## 11. What limits it
 
-- **The eyes, more than the reading.** The agent read the seven test missions as well as a script that knows the
-  answers, and the drone still found only 11 of 26 people. One photo from 33 m spots about a third of real people even
+- **The eyes, more than the reading.** The agent read the 50 test missions as well as a script that knows the
+  answers, and the drone still found only 58 of 220 people. One photo from 33 m spots about a third of real people even
   with the judge.
 - **People the detector gives no score.** Of the 14 times in the 36 benchmark flights that somebody was in a low photo and not
   found, 11 had no spot for the judge to look at ([check](../experiments/benchmark/lost.txt)).

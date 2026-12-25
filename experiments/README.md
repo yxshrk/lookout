@@ -12,7 +12,8 @@ python -m experiments.benchmark.score
 
 | Number | Script | Record | Printed result |
 |---|---|---|---|
-| Whole missions: Claude, a small local model, keyword rules, nobody | `benchmark/score.py` | `flights.jsonl`, 36 flights | [score.txt](benchmark/score.txt) |
+| Fifty whole missions: Claude, an answer key, keyword rules | `benchmark/score_fifty.py` | `fifty.jsonl`, 150 flights | [score_fifty.txt](benchmark/score_fifty.txt) |
+| The first seven of them, also with a small local model and nobody | `benchmark/score.py` | `flights.jsonl`, 36 flights | [score.txt](benchmark/score.txt) |
 | What wrong, partial and exact intel is worth | `intel/score.py` | `flights.jsonl`, 80 flights | [score.txt](intel/score.txt) |
 | Three of the flights with whole missions, to watch in a browser | `benchmark/replay.py` (needs the flights' photos and the Canoas map, not kept here) | | |
 | Why people in a low photo were still not found | `benchmark/lost.py score` | `lost.json` | [lost.txt](benchmark/lost.txt) |
@@ -39,3 +40,7 @@ are too big for this repository (the README says how to get or make them), and f
 - `benchmark/flights.jsonl` was flown on commit `f8425e3`. The rule for closing a case was tightened after that; it judges
   all 13 closing calls in these flights the same way. The drone's handling of people side by side and of spots it had ruled
   out was corrected later still ([section 21](../docs/design-log.md)), so flying these missions again would give other numbers.
+- `benchmark/fifty.jsonl` was flown on today's code. Its first seven missions had one fix on top, which was dropped later and
+  changed none of their decisions ([section 31](../docs/design-log.md)). That is why the script says that two versions flew.
+- The column "wrong safe" in `score_fifty.txt` counts what the code refused. All 10 were real rescues, of three people, under a
+  slightly different name than the record's.

@@ -34,7 +34,7 @@ built or measured, with the pass mark set beforehand, and judged by an independe
 | 28 | Whether the ground model beats colour rules: a little on the drone's own photos, not on the satellite picture |
 | 29 | Corrections after the last review: whom a rescue is about, and three smaller ones |
 | 30 | Whether training on real flood pictures helps the detector: a little, and not enough to switch it on |
-| 31 | All fifty test missions: the 43 that section 19 left out, with Claude, the answer key and the keyword rules |
+| 31 | All fifty test missions, with Claude, the answer key and the keyword rules: Claude level with the key and well ahead of the rules |
 
 ## 12. How it has been checked, and what is still to do
 
@@ -2076,3 +2076,35 @@ named. The author decided not to change the code for so rare a case, so 7008 is 
 (section 27).
 
 **What we expect:** Claude ahead of the rules on people reached, by less than the 39 points of the first seven missions. Claude close behind the answer key. On people found, the same order with smaller gaps.
+
+**Result (26 December).** 129 flights from 00:29 to 02:58, none flown twice, none with a failed answer, $14.07 for Claude
+([record](../experiments/benchmark/score_fifty.txt)).
+
+| Over all fifty | Placed people in a low photo, of 172 | Found, of 220 | False alarms a flight |
+|---|---|---|---|
+| Claude Sonnet | 116 (67%) | 58 | 4.6 |
+| Answer key | 112 (65%) | 62 | 4.2 |
+| Keyword rules | 50 (29%) | 25 | 4.6 |
+
+| First minus second, a mission (90% range) | All fifty | The 43 alone |
+|---|---|---|
+| Claude and the rules, placed people in a low photo | +34.5 points (25 to 44): shown | +33.7 points (24 to 44): shown |
+| Claude and the rules, people found | +0.66 (0.44 to 0.90): shown | +0.67 (0.44 to 0.93): shown |
+| The key and Claude, placed people in a low photo | -1.8 points (-8 to +5): not shown | +0.2 points (-6 to +7): not shown |
+| The key and Claude, people found | +0.08 (-0.06 to +0.24): not shown | +0.12 (-0.05 to +0.28): not shown |
+
+It came out as expected, and the lead over the rules is a little smaller than the 39 points of the first seven missions.
+
+- **A third of the placed people are reached by neither.** That is about what the drone manages when a script simply tells it the right place for everyone (70%, section 27). So what is
+  left to win there lies in the flying and in more exact reports, not in better reading.
+- **People in no report are almost never reached:** 2 of 48 with Claude or the key, 0 with the rules.
+- **Places called empty:** Claude named 50, and one doesn't match the key. A report spoke of "the fenced sports pitches on the east side", which is the whole park with football pitches, and Claude cleared only the park's east part.
+- **Reports taken back:** 13 of Claude's 14 were right.
+
+**Found on the way: the check on rescues turns down real ones.** The score counts 10 "wrong" safe calls by Claude, in missions 7016, 7045 and 7049. All of them were right. The
+brief spoke of a delivery driver and a night guard, so Claude used those names, while the rescue record says "driver" and "guard". Since the correction of section 29 the name has to
+be the record's own words. So the drone kept looking for three people who were safe. It is the safe kind of mistake, as section 29 says, but it wastes battery, and nothing told the agent which name to use. The
+flights count as they are.
+
+**A remark on the machine.** While missions 7011 to 7014 were flown, other files were being downloaded on the same laptop. Claude's answers took no longer than in the first seven
+missions (at most 5.1 s, against 5.0 s), so nothing was flown again.
