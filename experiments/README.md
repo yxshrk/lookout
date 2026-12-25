@@ -13,7 +13,8 @@ python -m experiments.benchmark.score
 | Number | Script | Record | Printed result |
 |---|---|---|---|
 | Whole missions: Claude, a small local model, keyword rules, nobody | `benchmark/score.py` | `flights.jsonl`, 36 flights | [score.txt](benchmark/score.txt) |
-| Three of these flights, to watch in a browser | `benchmark/replay.py` (needs the flights' photos and the Canoas map, not kept here) | | |
+| What wrong, partial and exact intel is worth | `intel/score.py` | `flights.jsonl`, 80 flights | [score.txt](intel/score.txt) |
+| Three of the flights with whole missions, to watch in a browser | `benchmark/replay.py` (needs the flights' photos and the Canoas map, not kept here) | | |
 | Why people in a low photo were still not found | `benchmark/lost.py score` | `lost.json` | [lost.txt](benchmark/lost.txt) |
 | The detector before and after fine-tuning | `detector/compare.py` (its record is boxes on dataset photos, not kept here) | | [compare.txt](detector/compare.txt) |
 | How many test photos show ground from training photos | `detector/shared_ground.py score` | `shared-ground.json` | |
@@ -35,6 +36,6 @@ are too big for this repository (the README says how to get or make them), and f
   Claude Sonnet had said.
 - The scripts were tidied up after the measurements. Each one was checked to print the same numbers from the same record
   as the script that made it.
-- `flights.jsonl` was flown on commit `f8425e3`. The rule for closing a case was tightened after that; it judges
+- `benchmark/flights.jsonl` was flown on commit `f8425e3`. The rule for closing a case was tightened after that; it judges
   all 13 closing calls in these flights the same way. The drone's handling of people side by side and of spots it had ruled
   out was corrected later still ([section 21](../docs/design-log.md)), so flying these missions again would give other numbers.

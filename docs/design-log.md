@@ -1,13 +1,13 @@
 # Design log
 
-This is the working record of how Lookout was built, from 19 to 25 December 2026. Each part was written down before it was
+This is the working record of how Lookout was built, from 18 to 25 December 2026. Each part was written down before it was
 built or measured, with the pass mark set beforehand, and judged by an independent model. What failed is here too.
 
 **How to read it**
 
 - **It is history.** Numbers and settings were true on the day they were written, and later sections replace earlier ones.
   What the system does today is in [architecture.md](architecture.md), and today's results are in the
-  [README](../README.md#final-results).
+  [README](../README.md#how-it-was-tested).
 - **"Section 1" to "section 11" mean the first version of architecture.md**, as it was then.
 - **Paths that start with `runs/` are working files on the author's computer** and are not in this repository. The
   measurements the README relies on are in [`experiments/`](../experiments/README.md), with their scripts. Other numbers in
@@ -30,6 +30,8 @@ built or measured, with the pass mark set beforehand, and judged by an independe
 | 24 | Whether knowing where people live helps to find those nobody reports. It failed the first check, so it was not built |
 | 25 | Whether hearing the missing people's phones helps. A first trial says yes, and it is not built |
 | 26 | A cleaner structure for the code, with nothing changed in what it does |
+| 27 | How good the intel has to be: the same missions with nothing, a wrong place, half, the right place and the exact part |
+| 28 | Whether the ground model beats colour rules: a little on the drone's own photos, not on the satellite picture |
 
 ## 12. How it has been checked, and what is still to do
 
@@ -1896,3 +1898,88 @@ through the real detector and one satellite picture through the real ground mode
 Nothing changed in what it does: 24 of 24 flights, all 7,507 random cases, everything sent to the models, the real detector's and ground model's answers, the
 drawn people, the experiments' reports and the 50 held-out missions are the same as before. One recorded place in one of the 24 flights was put right
 on the way: the old code had recorded a sighting at the wrong place, through a variable used twice. Not repeated: flights with Claude, which cost money.
+
+## 27. How good does the intel have to be? (set 25 December, before flying; result at the end)
+
+The 50 held-out missions either tell the drone the right place or nothing, or put a wrong place right during the flight. So they can't say what
+happens when nobody corrects a wrong report, or what a more exact one would be worth. This test flies the same people on the same ground five
+times and changes only what the drone is told. A second AI session designed and flew it. The author had asked how the drone does with wrong,
+partly right and fully right intel.
+
+**What stays the same**
+- The held-out missions 7008 to 7023, the first 16 that had not been scored. Same people, same spots, same battery, same vision models and second look.
+- The perfect reader commands. It passes on exactly what the brief says, so a bad result is never a reading mistake.
+- Everything is told at the start and nothing is corrected later.
+
+| Level | What the drone is told about each group |
+|---|---|
+| none | That they are missing, and no place |
+| wrong | A place at least 150 m from every missing person, called likely, and never taken back |
+| incomplete | The right place for half the groups, rounded up, and nothing for the rest |
+| area | The right place, called likely |
+| exact | The right place and the smallest part of it that has a name and holds the group |
+
+**What is counted:** the share of the 74 people who get into a low photo, which doesn't depend on the detector, and the share found. Levels are compared on
+the same missions, with 90% ranges.
+
+**What each result would mean, decided beforehand**
+- Wrong below none: a wrong report costs more than silence, and the 70% given to one report is the first thing to question.
+- Exact above area: asking a caller "which end?" is worth it.
+- Area far above none: the finds come from the intel and not from the search.
+- A range that includes zero is "not shown in 16 missions", never "no difference".
+
+**Result (25 December).** 80 flights, none flown twice, $3.99 for the second look ([record](../experiments/intel/score.txt)).
+
+| The drone is told | In a low photo | Found |
+|---|---|---|
+| Nothing | 0 of 74 | 0 of 74 |
+| A wrong place | 0 of 74 | 0 of 74 |
+| The right place for half the groups | 43% | 24% |
+| The right place | 70% | 34% |
+| The right place and the part | 96% | 50% |
+
+- **The finds come from the intel.** The right place adds 70 points (57 to 83) in a low photo and 34 (24 to 44) found.
+- **"Which end?" is worth asking, if the place is big:** 26 points (13 to 40) more in a low photo, and 16 (7 to 26) more found. In the seven places up to
+  165 m long, the name alone already got all 43 people into a low photo. In the five of 420 m or longer it got 9 of 31, and the part got 28. This split was
+  made after the flights.
+- **Wrong against none can't be told apart.** Both are at zero, and nothing can come out below zero.
+- **One battery isn't enough to recover from a wrong place.** In the 16 flights with a wrong place, 804 of the 821 low photos have their middle inside one of
+  the places named, and the other 17 are at most 57 m from one. No flight went on to look anywhere else. This was counted after the flights, from their full
+  records, which are not in the repository.
+- **One flight against 22.** A plain back-and-forth search of the whole map from 33 m, with the same drone, works out at 2,050 photos and 22 flights, or 12 from
+  60 m. That was calculated afterwards and not flown. It covers the whole rectangle, and part of that has no picture, so "about 20" is a fair way to say it.
+- **Most reports are not a missing person.** Of 632 over the 80 flights, 13% were, 38% were residents and 49% nobody. With exact intel it was 30%, 19% and 51%.
+- **Nobody was found on the way.** In the flights with half the intel, none of the 28 people without a place got into a low photo.
+
+**What it can't show**
+- **How often callers can say which part.** The script passes on every part. From calls in free words, the agent named one in 38% of its answers, right in 85% of
+  the 26 where it had the place right as well. So 96% is a ceiling.
+- **That a wrong report is worth no more than silence.** The wrong places are at least 150 m from everybody, so that zero is partly built in.
+- **People outside named places.** Everybody missing is in one of 14 places, from 80 × 55 m to 420 × 475 m.
+- **That the chance without intel is zero.** With nothing to go on, the drone flies nearly the same blocks near its base every time. The 16 flights are closer
+  to one flight repeated than to 16 tries. They showed 4.4% of the ground each, so about 3 of 74 people would be expected by luck.
+- **What a real commander adds to it.** It makes mistakes of its own: from a caller's own words, it named the right place 67% of the time.
+- **Small differences.** There are only 16 missions, with drawn people.
+
+These flights used commit `ba0519e`, from before the restructuring of section 26, which changed nothing in what the drone does. The scripts in
+`experiments/intel/` are a tidier version of the ones that flew. `missions.py` builds the same 80 missions and `score.py` gives the same scores, but `fly.py`
+itself has not been run yet.
+
+## 28. Does the ground model beat colour rules?
+
+The first comparison (51 against 54 of 67 spots in drone photos) was small, and its files were not kept. So it was done again on 25 December, with the rules
+written down before scoring (`runs/ground-check/`, not in the repository).
+
+- **The question:** at a marked spot, is the ground water, buildings, trees or dry ground? The model and the colour rules each answer.
+- **The key:** Claude Fable 5.2 named the ground at every spot, without seeing either answer. Mixed in were spots that people had labelled in FloodNet. It
+  agreed with them on 96% at the detail of a wide photo and 95% at the detail of the satellite picture. The pass mark was 85%.
+- **Set beforehand:** if the model is ahead on wide photos and the range is clear of zero, the README stops saying that it hasn't been shown to beat the rules.
+
+| Canoas | Spots | Ground model | Colour rules | Model minus rules (90% range) |
+|---|---|---|---|---|
+| The drone's own wide photos | 153 | 70% | 59% | +11 points (2 to 20) |
+| Of these, one kind of ground round the spot | 71 | 77% | 70% | +7 points (-6 to 20) |
+| The satellite picture | 120 | 42% | 78% | -37 points (-46 to -28) |
+
+So the set-up stays as flown: rules for the satellite picture, the model for the wide photos. The model's lead there is small, and it isn't shown on the spots
+with a single kind of ground. The key is an AI's, and whether a better reading would find more people was not tested.

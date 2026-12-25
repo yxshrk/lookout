@@ -223,7 +223,7 @@ The 31 are the fairer guide to how the detector would do somewhere it has never 
 
 ## 7. Why an agent should beat a sweep
 
-**A closer look is cheap, if you choose where.** Dropping from 50 m to 25 m, taking one photo and climbing back costs about $2 \times 25/3 + 2 \approx 19$ s, plus the flight there. A 50 m sweep of a generated area uses 437 s, leaving about 130 s: enough for up to six or seven closer looks. Covering the *whole* area at 25 m would take about 1,100 s, nearly two batteries. So the plan is to survey high with a low cut-off that keeps weak leads, then spend what is left on the best ones.
+**A closer look is cheap, if you choose where.** Dropping from 50 m to 25 m, taking one photo and climbing back costs about $2 \times 25/3 + 2 \approx 19$ s, plus the flight there. A 50 m sweep of a generated area uses 437 s, leaving about 130 s: enough for up to six or seven closer looks. Covering the *whole* area at 25 m would take about 1,100 s, nearly two batteries. That was the plan of the first version: survey high with a low cut-off that keeps weak leads, then spend what is left on the best ones. Today's drone uses its photos from high up only to read the ground, and goes low where the search map promises most.
 
 **What a closer look is worth.** Bayes' rule says how far to trust a lead after checking it:
 
@@ -261,10 +261,10 @@ Seven missions is a pilot, and a plain sweep has not flown them. The full table,
 A language model can be wrong, or talked into things. So the limits live in the drone, below anything the agent can reach. Before every action the simulator checks:
 
 ```math
-\text{battery after the action} \;\geq\; \underbrace{\frac{\text{distance home}}{10} + \frac{\text{altitude}}{3}}_{\text{getting back}} + \underbrace{30\ \text{s}}_{\text{reserve}}
+\text{battery after the action} \;\geq\; \underbrace{\frac{\text{distance home}}{\text{speed}} + \frac{\text{altitude}}{\text{speed coming down}}}_{\text{getting back}} + \underbrace{30\ \text{s}}_{\text{reserve}}
 ```
 
-It also enforces the altitude limits and the edge of the search area. An action that breaks a rule is refused and changes nothing. The planner can make a bad plan, but not one that strands the drone.
+On the Canoas map the two speeds are 15 and 6 m/s. It also enforces the altitude limits and the edge of the search area. An action that breaks a rule is refused and changes nothing. The planner can make a bad plan, but not one that strands the drone.
 
 The agent reaches the drone only through a small set of tools on an MCP server, so there is no path around these checks. None of those tools flies the drone: the agent names people and places, and the drone works out where to go and the route, around no-fly zones where there are any. It also cannot rule a place out on its own say-so: that needs a report as its source. And it cannot call a missing person safe unless the rescue team's own records show that person as rescued in the report it cites. How this is built is in [architecture.md](architecture.md).
 
@@ -278,6 +278,17 @@ The agent reaches the drone only through a small set of tools on an MCP server, 
 - **This is a research project, not rescue equipment.**
 
 ## 10. Further reading
+
+**What the design builds on**
+
+- **Bayesian search.** Start from a map of chances, search where it pays best, and lower the chance wherever a search finds nothing. [Stone et al.](https://arxiv.org/abs/1405.4720) describe how it found the wreck of Air France 447.
+- **Search theory.** The chance of success is the chance someone is there times the chance of spotting them. This goes back to [Koopman's wartime work](https://www.informs.org/Explore/History-of-O.R.-Excellence/Documents/Bernard-O.-Koopman-Search-and-Screening-1946), and rescue teams still plan with it.
+- **Fly high, then go low where unsure.** [van Essen et al.](https://arxiv.org/abs/2504.02473) do this to find objects in farm fields, and [Meera et al.](https://arxiv.org/abs/1902.10182) trade coverage against sensor quality under a time limit.
+- **Reports that may be wrong.** [Wakayama and Ahmed](https://arxiv.org/abs/2110.09621) argue that people can't be treated as oracles when a robot uses what they say.
+- **Language models as readers, not planners.** [Kambhampati et al.](https://arxiv.org/abs/2402.01817) argue that they can't plan alone but help inside a framework that checks them. [LMPath](https://arxiv.org/abs/2605.13782) uses them to say where a target is likely, and leaves the path to a planner.
+- **Limits the model can't cross.** [Cleland-Huang et al.](https://arxiv.org/abs/2505.23576) put guardrails around language models on rescue drones.
+
+**Sources for this page**
 
 - B. O. Koopman, [*Search and Screening*](https://www.informs.org/Explore/History-of-O.R.-Excellence/Documents/Bernard-O.-Koopman-Search-and-Screening-1946) (1946). The origin of search theory.
 - L. D. Stone, *Theory of Optimal Search* (1975). How to spend search effort well.

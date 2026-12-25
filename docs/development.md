@@ -1,6 +1,6 @@
 # How Lookout was built
 
-Lookout was built between 18 and 23 December 2026, in six stages. This page says what each stage was for, what it
+Lookout was built between 18 and 25 December 2026, in six stages. This page says what each stage was for, what it
 showed, and what changed because of it. The [README](../README.md) has the results, [architecture.md](architecture.md)
 the system as it is now, and the [design log](design-log.md) every test in full.
 
@@ -63,7 +63,7 @@ on a MacBook in two rounds: 12 epochs on the countryside crops (about 9 hours), 
 best version and the score cut-off were picked on validation photos, never on test photos.
 
 The second round made the biggest difference to false alarms. Over three flights across the city, the countryside model
-raised 240 of them†: chairs, water tanks and debris taken for people. After training on city photos it raised 19†.
+raised 240 of them: chairs, water tanks and debris taken for people. After training on city photos it raised 19 (both†).
 
 | Test photos | Before | After | Gain, 95% range |
 |---|---|---|---|
@@ -93,14 +93,27 @@ heaps left in as "not a person". Its pass marks were written down before trainin
 on drawn people, but found 7.6 points fewer real people in one of the three validation sets, where the limit was 3†. On
 the real people in the flood it was no better, so the older model still flies.
 
+### Train the detector yourself
+
+```bash
+.venv/bin/pip install -e ".[detector]" -c constraints.txt
+# unzip HERIDAL (8.3 GB) into data/heridal/ and VisDrone-DET train (1.6 GB) into data/visdrone/
+.venv/bin/lookout crops    # split without copied photos, then 512 px crops
+.venv/bin/lookout train    # countryside, writes runs/detector/
+.venv/bin/lookout mix      # adds city crops
+.venv/bin/lookout train --crops data/mixed --start runs/detector/checkpoint_best_total.pth --epochs 5 --out runs/detector-mixed
+.venv/bin/lookout eval runs/detector-mixed/checkpoint_best_total.pth --on visdrone
+```
+
 ### The model that looks from high up
 
-A second model says what covers the ground: water, buildings, trees or dry ground. It uses the person detector's image
-backbone with a small new part on top, trained on FloodNet, photos of one flood in Texas.
+A second model says what covers the ground: water, buildings, trees or dry ground. It starts from the person
+detector's image backbone, with a small new part on top. Both were trained on FloodNet, photos of one flood in Texas.
 
-It hasn't been shown to beat simple colour rules. On test spots in Canoas, labelled by an AI model, it was right on 51
-of 67 in the drone's photos, against 54 for the rules, and on 23 of 52 in the satellite picture, against 46†. So the
-rules read the satellite picture and the model reads only the drone's wide photos.
+On the satellite picture it lost clearly to simple colour rules. On test spots in Canoas, labelled by an AI model, it was
+right on 42% of 120, against 78%†. So the rules read the satellite picture and the model reads only the drone's wide photos.
+There a first check had the two level, 51 of 67 against 54†. A larger one on 25 December had the model a little ahead, 70%
+of 153 spots against 59%† ([design log, section 28](design-log.md#28-does-the-ground-model-beat-colour-rules)).
 
 ## 3. The agent, and why it was rebuilt
 
@@ -108,7 +121,7 @@ rules read the satellite picture and the model reads only the drone's wide photo
 The first flights with the trained detector were poor: Qwen3.5 4B, a small model on the laptop, found 2 of 24 people
 over six flights†, no better than fixed rules.
 
-Tracing 11 recorded flights showed why†:
+Tracing 11 of Qwen's flights showed why. Their records were not kept, so these counts can't be checked again:
 
 | Fault | What it did |
 |---|---|
@@ -166,13 +179,13 @@ small a change to count ([record](../experiments/drawn/pairs.txt)). The mark set
 50%, so this failed.
 
 **So the detector was measured on real residents instead.** Claude Fable 5.2 counted 35 people in 84 squares picked at
-random, without seeing what the detector had said. That replaced a number the whole search rests on: how many of the
+random (the drier ones twice as often, which the shares allow for), without seeing what the detector had said. That replaced a number the whole search rests on: how many of the
 people in front of it one photo from 33 m shows.
 
 | The search planned with | Where it came from |
 |---|---|
 | 98% | The stand-in detector's own figure |
-| 36% | Measured on 312 drawn people |
+| 36%† | Measured on 312 drawn people, as they were first drawn. As drawn now it is 21% ([check](../experiments/drawn/measure.txt)) |
 | **15%** | Measured on the 35 real residents |
 | **35%** | The same residents, with the second look |
 
@@ -187,7 +200,7 @@ mattered:
 
 - **The agent had once closed a case wrongly.** A report said that some *other* children were safe, the agent marked the
   missing brothers as safe, and code accepted it.
-- **The flight clock ran slow while a model was thinking**, by 7 to 17%, which gave slow models free time.
+- **The flight clock ran slow while a model was thinking**, by 7 to 17%†, which gave slow models free time.
 
 Both were fixed before the real benchmark. Only the rescue team's own records can now close a case.
 
@@ -210,7 +223,7 @@ These count the people a report had placed who got into a low photo ([record](..
 - **The rules now take over when a model stops answering**, until it answers again. The small model went silent on one
   mission, and that drone flew with nobody reading.
 - **One idea was tested on the records and dropped.** The agent could have looked at doubtful sightings again. But of
-  the 14 times somebody was in a low photo and not found, the detector had given them next to no score in 11, the second
+  the 14 times in all 36 flights that somebody was in a low photo and not found, the detector had given them next to no score in 11, the second
   look had already said no in 1, and 2 were counted together with the person beside them. It would have found nobody
   ([record](../experiments/benchmark/lost.txt)).
 
@@ -224,15 +237,18 @@ These count the people a report had placed who got into a low photo ([record](..
 
 One thing was built that has hardly paid off: the agent can name part of a place, such as "the west end". When it has the
 right place, the part is right 85% of the time, but it only named one for 38% of the test calls
-([record](../experiments/reading/check.txt)). It stays because it costs nothing when unused.
+([record](../experiments/reading/check.txt)). It is worth a lot when it is used: with the part known, 28 of 31 people in big
+places got into a photo instead of 9 ([record](../experiments/intel/score.txt)). So the agent should ask for it.
 
 ## What would come first next time
 
-1. **Measure on real people on day one.** It took until day five to learn that one photo shows 15% of them and not 36%.
+1. **Measure on real people on day one.** It took until day five to learn that one photo shows 15% of them and not 36%†.
    Everything before that was planned with the wrong number.
 2. **Make the test missions before the agent.** Three hand-written missions shaped the design and could not rank
    anybody.
 3. **Keep every measuring script in the repository from the start.** They sat in an untracked folder until the last day.
+4. **Commit the rules of a test before running it.** They were written down first, but they went into the repository together
+   with the results, so nobody else can see that from the history.
 
 **Two things limit it now.** People no report mentions are almost never reached: 1 of 7 in the pilot. And the detector
 misses most real people in flood photos. The next step for the second is a person marking real residents on the map,

@@ -109,9 +109,9 @@ def test_every_file_named_in_a_comment_is_there():
     assert not lost, "\n".join(lost)
 
 
-def test_the_readme_lists_every_file_of_the_code_and_every_link_in_the_docs_leads_somewhere():
+def test_the_docs_list_every_file_of_the_code_and_every_link_in_the_docs_leads_somewhere():
     listed, folder = set(), ""
-    text = (ROOT / "README.md").read_text()
+    text = (ROOT / "docs/files.md").read_text()
     for line in text[text.index("\nsrc/lookout/\n") :].splitlines():
         if inside := re.match(r"  (\w+/)$", line):
             folder = inside[1]

@@ -2,7 +2,7 @@
 
 This page describes the system as it is in the code. How it got here, with everything that was tried, the pass marks set
 beforehand and what failed, is in the [design log](design-log.md). The formulas are explained in [theory.md](theory.md),
-and the results are in the [README](../README.md#final-results).
+and the results are in the [README](../README.md#how-it-was-tested).
 
 ## 1. The job, in numbers
 
@@ -47,7 +47,7 @@ flowchart TD
     H["<b>High-altitude model</b><br/>what covers the ground?"]
     L["<b>Low-altitude model</b><br/>is there a person here?"]
     J["<b>Judge</b> (Claude)<br/>is this doubtful spot a person?"]
-    A["<b>Commander</b> (the agent)<br/>who is missing, and which places<br/>deserve a low approach?"]
+    A["<b>Agent</b> (the commander and its loop)<br/>who is missing, and which places<br/>deserve a low approach?"]
     M["<b>Shared map and planner</b> (code)<br/>where is a find most likely per second?"]
     D["<b>Drone</b>"]
     T -->|"reports"| A
@@ -70,8 +70,8 @@ Everything meets in one shared map, so the commander and the planner always work
 | Part | What it is | Reads | Writes |
 |---|---|---|---|
 | Commander | Claude Sonnet 5.5 in a LangGraph loop, tools over MCP. Can be swapped in `models.toml` | Reports, and what the vision models found, in words | People and targets |
-| High-altitude model | Trained vision model (DINOv2 backbone) for the drone's wide photos, colour rules for the satellite picture | Satellite picture, wide photos | What covers every 5 m cell |
-| Low-altitude model | Trained person detector (RF-DETR Small) | Low photos | Ground searched, people seen with their clothing colours, and doubtful spots |
+| High-altitude model | Vision model (DINOv2 backbone) trained on FloodNet, for the drone's wide photos, colour rules for the satellite picture | Satellite picture, wide photos | What covers every 5 m cell |
+| Low-altitude model | Person detector (RF-DETR Small) trained on HERIDAL and VisDrone | Low photos | Ground searched, people seen with their clothing colours, and doubtful spots |
 | Judge | Claude Sonnet 5.5, one call for each photo that has doubtful spots | A sheet of cut-outs, 4 x 4 m each | Person, not a person, or cannot tell |
 | Planner and autopilot | Code: search arithmetic and flight rules | The whole map | The flight |
 
@@ -178,10 +178,11 @@ cycle at the pace of the flight: the agent acts once, and what it observes next 
 | A visit to a target has ended | Yes | Usually nothing: the arithmetic has already lowered the place. But it can read the reports again and add a second place they might have meant |
 | A sighting with at least one chance in four of being one of the missing | Yes | Add a target close by if the rest of a group may be there |
 | An answer that code refused | Yes | Correct it |
-| Other sightings, wide photos, visits the planner chose itself | No. They are shown in the next step | |
+| Other sightings, wide photos | No. They are shown in the next step | |
+| Visits the planner chose itself, to ground that is nobody's target | No, and the agent isn't told of them | |
 
-**Every result comes back to the agent, also "nobody seen".** A single empty photo does not, because there are about 50 in
-a flight. The result of a whole visit does: "white building: 5 photos, nobody seen, 36% searched". That is evidence that
+**Every visit to a target comes back to the agent, also "nobody seen".** A single empty photo does not, because there are
+about 50 in a flight. The result of a whole visit does: "white building: 5 photos, nobody seen, 36% searched". That is evidence that
 the agent may have read a report wrongly, and only the agent can read it again. In the rooftops mission the guard is
 "between the solar panels", and two buildings on the map have solar panels.
 
@@ -191,13 +192,13 @@ On the test missions this made 5 to 12 steps a flight with Claude.
 
 Thinking costs no battery on the ground. The agent reads the brief, the first reports and the place list, can search the
 guidance notes (for example how lost children behave), writes people and targets, sees what its answer changed, and
-corrects it. The drone takes off when an answer comes back with nothing more to change, or after 60 seconds, even if it is still
-waiting for one. An answer that comes later counts as usual.
+corrects it. The drone takes off when an answer comes back with nothing more to change, after four answers, or after 60
+seconds, even if it is still waiting for one. An answer that comes later counts as usual.
 
 ### Going home
 
-The autopilot turns for home when the battery left equals the flight home plus a 30 s reserve. The agent has no say in
-this.
+The drone turns for home when no visit worth making still fits in the battery. No visit is ever planned that would leave less
+than the flight home plus a 30 s reserve, so that is the hard limit. The agent has no say in this.
 
 ## 6. What the agent reads, and what it answers
 
@@ -227,8 +228,9 @@ fisherman (1), missing. No targets
 PLACES                        on the team's map                          from high up
 park with football pitches    two fenced pitches, long grey buildings    43% standing ground, 40% water, 17% trees   (wide photo, 150 s)
 round garden                  oval traffic island full of big trees      43% standing ground, 29% trees, 27% water   (satellite)
-north of round garden                                                    52% standing ground, 32% water, 15% trees   (satellite)
 ```
+
+The ground beside a place, such as "north of round garden", gets a line of its own here once a target or a ruled-out place uses it.
 
 "Standing ground" is roofs and dry ground together. The high-altitude models mix the two up (pale roofs read as dry
 ground), but together they are mostly right. As the round garden shows, the reading of a whole place is rough. The agent uses it to judge whether a report is plausible, and the planner uses it cell by cell.
@@ -257,16 +259,23 @@ people:   [{person: fisherman, how_many: 1, wears: [orange], status: missing, so
 | `targets.person` | A person from the list, or others |
 | `targets.place`, `cleared.place` | A place, or the ground beside one |
 | `targets.strength` | likely, possible |
-| `targets.part`, `targets.because` | The part of a big place to search first, such as west or north-east, and the report, sighting or visit that says so. Empty for the whole place |
+| `targets.part`, `targets.because` | The part of a big place to search first, such as west or north-east, and the report, sighting or visit that says so. "Whole" sets it back to the whole place, and empty leaves it as it is |
 | `ground` | For a person and a place where they have a target. Any: search every kind of ground there alike. As read: standing ground first, as usual |
 | `cleared` | Places a report says are empty. This holds for everyone |
 | `source` | A report number (0 is the brief) or a sighting. Required on every change. For a `ground` line: a report, or a visit to that place, such as V3 |
 
 Code applies an answer in the order retract, people, targets, ground, cleared.
 
-One MCP server offers three tools, so any agent can run the search: `wait_for_news` (returns the message above),
-`update_search` (takes the form) and `search_notes` (on the ground only). In Lookout's own loop the graph does the
-waiting, so the language model is called once for each step.
+**One MCP server offers three tools**, and they are the agent's only way to the search:
+
+| Tool | Takes | Returns | Limits |
+|---|---|---|---|
+| `wait_for_news` | Optionally, a moment of the flight at which to return at the latest | The message above, and the names of the places, reports, sightings and visits that an answer may use | In the air it waits for something worth a step. On the ground it returns at once |
+| `update_search` | The form above | The lines that were refused, each with the reason | Every line is checked by the rules in section 8 |
+| `search_notes` | A question | The best few of the team's notes | Before take-off only, and at most twice a step in Lookout's own loop |
+
+In Lookout's own loop the graph does the waiting, so the language model is called once for each step. The server runs in the
+same program as the flight. An agent from outside could use the same three tools, but nobody has connected one yet.
 
 ## 7. The arithmetic, done by code
 
@@ -297,22 +306,22 @@ Two photos from slightly different spots are worth 1.25 times one, and four 1.49
 3. It adds up the finds to expect, and the seconds: climbing, flying, coming down and 2 s for each photo.
 4. A visit that would not leave enough battery to get home is cut short or left out. A place that would take more than
    12 photos from the highest search height is searched one part at a time, so the drone stays free to react. From lower
-   down a visit can take more: up to 20 photos at 33 m on Canoas.
-5. The visit with the most finds per second wins, with one exception: the last chance. If one of the five visits with
-   the most finds in all still fits in the battery now, but would no longer fit after the winner, the drone goes there
-   first. Without this rule it picked up scraps nearby until a far target was out of reach.
-6. It chooses again when a visit ends, after a wide photo, and at once when the agent changes the map.
+   down a visit can take more: up to 21 photos at 33 m on Canoas.
+5. The visit with the most finds per second wins, with one exception: the last chance. If the visit with the
+   most finds in all still fits in the battery now, but would no longer fit after the winner, the drone goes there first. Without this rule it picked up scraps nearby until a far target was out of reach.
+6. It chooses again when a visit ends, after a wide photo, after a sighting, and at once when the agent changes the map or
+   the team marks somebody as rescued.
 
 The agent redirects the drone by changing the map, and the planner turns that into flight within a second. The mission log
 on the live page shows each choice with its numbers, and the next best ones.
 
-**What a sighting means.** Most people the drone sees are residents and not the missing. So for each sighting and each
+**What a sighting means.** Most sightings are not one of the missing, but residents or false alarms. So for each sighting and each
 missing person code works out:
 
 ```
 likely to be them  =  m / (m + b)
 
-m  =  how much of them the map expects in this photo  x  the detector's hit rate  x  the clothes
+m  =  how much of them the map expects in this photo  x  the chance of spotting them  x  the clothes
       clothes: 4 if the colours fit, 1/4 if they do not, 1 if either is unknown or just dark
 b  =  other people and false alarms per low photo in this place
       =  (1 + sightings here in earlier photos) / (n + low photos here so far)
@@ -348,14 +357,14 @@ not been tuned.
 
 ## 9. What is recorded
 
-Every step is kept: the message the agent read, its answer, what code applied or refused, and how long it took. So is
-every photo, sighting, visit and verdict of the judge, a fingerprint of the code, and which model really answered. The live
+Every step is kept: the agent's answer, what code applied or refused, and how long it took. The message it read is held only
+while the flight runs. Also kept is every photo, sighting, visit and verdict of the judge, a fingerprint of the code, and which model really answered. The live
 page replays a flight from this, and the scores come from it.
 
 | Score | What it shows |
 |---|---|
-| Missing people the drone took a low photo of | How good the choosing is: reports, ground and planning together. The detector does not affect it |
-| Missing people found: a sighting within 2 m of them | The whole system |
+| Missing people the drone took a low photo of | How good the choosing is: reports, ground and planning together. The detector hardly affects it, only through what a sighting does to the route |
+| Missing people found: a sighting within 2 m of them | The whole system. A sighting of a listed resident counts as neither a find nor a false alarm |
 | Seconds from a report to the first low photo of the right place | How fast the slow loop turns words into flight |
 | Calls of "safe", accepted and refused | Accepted by mistake must be zero |
 | Answers refused, and seconds per step | Whether a model can do the job at all |
@@ -414,8 +423,8 @@ The conflicting mission: two brothers, an elderly couple and a fisherman. This i
 - **The eyes, more than the reading.** The agent read the seven test missions as well as a script that knows the
   answers, and the drone still found only 11 of 26 people. One photo from 33 m spots about a third of real people even
   with the judge.
-- **People the detector gives no score.** Of the 14 times somebody was in a low photo and not found, 11 had no spot for the
-  judge to look at ([check](../experiments/benchmark/lost.txt)).
+- **People the detector gives no score.** Of the 14 times in the 36 benchmark flights that somebody was in a low photo and not
+  found, 11 had no spot for the judge to look at ([check](../experiments/benchmark/lost.txt)).
 - **Two people side by side can count as one.** They are told apart only when one photo shows a box on each, at least 1.5 m
   apart: the detector sometimes puts two boxes on one person, up to 1.2 m apart. Spots that only the judge calls a person
   still need 3 m between them. A rescue team sent there would meet both.
@@ -425,6 +434,7 @@ The conflicting mission: two brothers, an elderly couple and a fisherman. This i
   was right 85% of the time.
 - **The planner's inputs can be wrong.** How much a "likely" report is worth, and how much less likely a person is among
   trees or in water, are guesses. It also looks only one visit ahead.
-- **The high-altitude model learned from one flood in Texas.** It hasn't been shown to beat colour rules on this city.
+- **The high-altitude model learned from one flood in Texas.** In the drone's own wide photos of this city it names 70% of
+  spots correctly, only a little more than colour rules (59%).
 - **Clothing colours count four times when they fit**, and how well they are read from 33 m hasn't been measured.
 - **The Canoas map has no detail below 33 m**, so the simulated drone gains nothing by going lower. A real one would.
