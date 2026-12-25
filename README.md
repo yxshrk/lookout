@@ -174,7 +174,7 @@ The same 16 missions were flown five times, with the same people in the same spo
 
 - **Which part of a place matters only when the place is big.** In the seven places with people in them that are up to 165 m long, the name alone got all 43 into a photo. In the five of 420 m or longer it got 9 of 31, and knowing the part got 28. So "which corner of the fan streets?" is worth asking, and "which end of the park?" isn't. This split was made after the flights.
 - **The 96% is a ceiling, not what the agent reaches today.** The script passes on every part. From calls in free words, the agent named a part in only 38% of its answers.
-- **One battery isn't enough to recover from a wrong place that nobody corrects.** The drone spent the whole flight there: 804 of its 821 low photos were of the wrong places†, counted after the flights. Those were at least 150 m from everybody, so finding nobody is partly built into the test. [What's next](#whats-next) has an idea for this.
+- **One battery isn't enough to recover from a wrong place that nobody corrects.** The drone spent the whole flight there: 804 of its 821 low photos were of the wrong places†, counted after the flights. Those were at least 150 m from everybody, so finding nobody is partly built into the test. [Finding people even when the reports are wrong](#finding-people-even-when-the-reports-are-wrong) is the plan for this.
 - **The zeros mean "very low", not "never".** Without intel the drone photographs about 4% of the ground, and nearly the same 4% every time.
 
 ### 2. Can the agent read the intel?
@@ -232,17 +232,27 @@ Both models are set to raise the same number of false alarms, about 0.6 a photo.
 
 ## What's next
 
-1. **Fly all day, not once.** Today a mission is one battery. In a real search the drone would land, swap batteries and go again, with everything that has come in since. People who have just been rescued know who else was with them, so every find can lead to the next. The question would then be the fewest flights and minutes until nearly everyone is found, and how much sooner that is than with a plain sweep.
-2. **Find people even when the intel is wrong.** Today a wrong report that nobody corrects costs the whole flight. The drone first needs a rule for when to stop believing a report. Then it could make its own guess at where people are, by combining:
-   - satellite pictures from before the flood, which show the homes, schools and roads,
-   - a heat map of traffic or phones, which shows where people usually are at the hour the water came, if such data can be had,
-   - and the colour rules on the picture from after the flood, which show which of those spots are still above water.
+### Finding people even when the reports are wrong
 
-   First trials, on people nobody had reported, show how sharp that guess has to be. [Home addresses alone](docs/design-log.md#24-likely-places-for-people-nobody-reports-design-25-december-failed-its-first-gate-not-built) hardly helped, because homes are everywhere in this area, and no free hourly traffic data was found for Canoas. [Hearing phones from the drone](docs/design-log.md#25-hearing-phones-first-trial-25-december-nothing-built) looks better: on paper it raised the chance of spotting somebody from 0.7% to 8%, if every phone is on and the sensor is as good as assumed.
-3. **Let the agent ask back.** It could radio "which corner of the fan streets?" when a report names a big place.
-4. **Train the detector on more flood photos.** A first try, with 45 real people from another day's map of Canoas, found 9% more people at the same number of false alarms†. The target, set beforehand, was 25%, so the detector stayed as it was. The next try needs more people photographed in floods, and more of the litter, street lamps and dead trees it takes for them.
-5. **Give every sighting a second look**, including the ones the detector is sure of.
-6. **Fly all 50 test missions**, and have a person check the count of real people.
+This is the biggest next step. Today the drone trusts its reports, so if one is wrong and nobody corrects it, the drone can spend its whole battery in the wrong place. The plan is that it notices, and then works out for itself where people are likely to be:
+
+1. **Stop believing the report.** The more of a place the drone has photographed without seeing anyone, the less that report should count. At some point, the drone should leave.
+2. **Work out where people were when the water came.** A heat map of phones or traffic shows where people usually are at that hour. A satellite picture from before the flood shows the homes, schools and roads. At night they point to homes, and by day to schools, shops and busy streets.
+3. **Keep only the spots where somebody could still be.** The colour rules already mark the roofs, dry ground and water on the picture from after the flood. Laid over step 2, they leave the roofs and dry ground close to where people were.
+4. **Search those spots, the likeliest first.** The planner already flies this way. It would only get a better map to start from.
+5. **Listen for phones on the way.** A sensor on the drone could pick up the phones of people nobody has reported.
+
+**What first trials show.** The guess in step 2 has to be sharp. [Home addresses alone](docs/design-log.md#24-likely-places-for-people-nobody-reports-design-25-december-failed-its-first-gate-not-built) hardly helped, because homes are everywhere in this area, and no free hourly traffic data was found for Canoas. [Hearing phones](docs/design-log.md#25-hearing-phones-first-trial-25-december-nothing-built) looks better: on paper it raised the chance of spotting somebody from 0.7% to 8%, if every phone is on and the sensor is as good as assumed.
+
+**How it would be tested.** The missions for it exist: [16 of them](#1-how-good-does-the-intel-have-to-be) give a wrong place for everyone, so whoever the drone finds there, it has found without the reports.
+
+### Other steps
+
+1. **Fly all day, not once.** Today a mission is one battery. In a real search the drone would land, swap batteries and go again, with everything that has come in since. People who have just been rescued know who else was with them, so every find can lead to the next. The question would then be the fewest flights and minutes until nearly everyone is found, and how much sooner that is than with a plain sweep.
+2. **Let the agent ask back.** It could radio "which corner of the fan streets?" when a report names a big place.
+3. **Train the detector on more flood photos.** A first try, with 45 real people from another day's map of Canoas, found 9% more people at the same number of false alarms†. The target, set beforehand, was 25%, so the detector stayed as it was. The next try needs more people photographed in floods, and more of the litter, street lamps and dead trees it takes for them.
+4. **Give every sighting a second look**, including the ones the detector is sure of.
+5. **Fly all 50 test missions**, and have a person check the count of real people.
 
 ## Setup
 
