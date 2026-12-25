@@ -8,7 +8,7 @@
 
 **What it does on one ten-minute battery,** over real pictures of a flooded city, with computer-drawn missing people:
 
-- **It gets most of the missing people in front of its camera, in one flight.** Given the right place for everyone, it photographs 70% of them from low down and finds 34%. Told which part of the place as well, it photographs 96% and finds 50%. Sweeping the whole area back and forth would take 12 to 22 flights, depending on the height.
+- **It gets most of the missing people in front of its camera, in one flight.** Given the right place for everyone, it photographs 70% of them from low down and finds 34%. Told which part of the place as well, it photographs 96% and finds 50%. What's missing between the two is the detector, and [closing that gap](#spotting-the-people-in-the-photos) would help most. Sweeping the whole area back and forth would take 12 to 22 flights, depending on the height.
 - **It is quick, and it gets home.** With good intel, the first missing person is typically in a photo about two minutes after take-off. In all 116 recorded flights, the drone landed with its 30-second battery reserve untouched†.
 - **Its agent does as well as an answer key.** Over seven missions with vague, late and wrong reports, the agent got the drone to 15 of the 19 people the reports gave a place for. An answer key, which already knows what every report means, also got it to 15. A simple program that only spots place names got it to 9. (These reports were made from set phrases. [Free-worded calls are harder](#2-can-the-agent-read-the-intel).)
 - **Its agent can't crash the drone, or simply declare somebody safe.** It has three tools, none of which flies. Code checks every line it hands in, and a "safe" has to be backed by the rescue team's own records. When a small model tried to mark a family of three as safe though nobody had rescued them, it was refused.
@@ -208,7 +208,7 @@ Seven other missions, each flown once with five different readers. Reports come 
 
 Both models are set to raise the same number of false alarms, about 0.6 a photo.
 
-**On real people in the flood it is much harder.** Of 35 residents on the Canoas map, the detector spots 11 to 15% in one photo from 33 m, and 30 to 35% with the second look. The training hasn't been shown to help there. In one photo from 33 m, the model spotted 5 of them before training and 4 to 6 after, depending on how doubtful boxes are counted. None of the photos this detector was trained on come from a disaster. Once the intel is good, this is what limits Lookout most.
+**On real people in the flood it is much harder.** Of 35 residents on the Canoas map, the detector spots 11 to 15% in one photo from 33 m, and 30 to 35% with the second look. The training hasn't been shown to help there. In one photo from 33 m, the model spotted 5 of them before training and 4 to 6 after, depending on how doubtful boxes are counted. None of the photos this detector was trained on come from a disaster. Once the intel is good, this is [what limits Lookout most](#spotting-the-people-in-the-photos).
 
 [All the experiments and the trade-offs](docs/decisions.md) are on their own page, with what failed and what each choice cost.
 
@@ -224,6 +224,7 @@ Both models are set to raise the same number of false alarms, about 0.6 a photo.
 
 ## Limits
 
+- **It misses about half of the people it photographs.** This costs it more finds than anything else once the intel is good, and it is [the first thing to improve](#spotting-the-people-in-the-photos).
 - **It has only flown in simulation.** The map is real, but the ground is flat, there is no wind, the camera always points straight down, and nobody moves. The drone also comes down a little faster than a Matrice 30, at 6 m/s instead of 5. It isn't ready for a real rescue.
 - **It flies home low.** Long hops are flown at 120 m, clear of buildings, but the way home is flown at the height of the last photo, mostly 33 m†. A flat map hides that. A real drone would have to climb first.
 - **Every missing person is in a place with a name,** one of 14 between 80 × 55 m and 420 × 475 m. Nobody is in the water, because the ground model can't yet tell where its edge is.
@@ -234,9 +235,21 @@ Both models are set to raise the same number of false alarms, about 0.6 a photo.
 
 ## What's next
 
+### Spotting the people in the photos
+
+**This would move the numbers most.** Getting the drone to people already works: with exact intel, 71 of the 74 missing people ended up in a low photo. But the detector spotted only 37 of those 71.
+
+- **Better intel helps.** Telling the drone which part of a place to search took the share found from 34% to 50%.
+- **A longer battery may help too.** The drone could cover more of a big place and go back for another look. That hasn't been properly tested yet.
+- **Neither helps if the detector doesn't recognise the person.** When these missions were flown again, 63 people were photographed and still missed. For 56 of them, the detector didn't mark them as even a doubtful spot in any photo, so the second look never got to see them†.
+
+**What it needs is more training data.** None of the photos this detector learned from show a disaster, and the [first try with flood pictures](#how-the-vision-models-were-trained) had only 45 people in it. A team that flies real drones should have far more to work with: photos from its own camera, over the ground it really searches, and rescuers who can say which sightings were real. It also needs more pictures of what the detector mistakes for people, such as litter, street lamps and dead trees.
+
+**The rest of the system can stay as it is.** The detector is one entry in [`models.toml`](models.toml). A better one goes in there with its measured spotting rates, and the planner then plans with those. The agent, the MCP server and the search don't change.
+
 ### Finding people even when the reports are wrong
 
-This is the biggest next step. Today the drone trusts its reports, so if one is wrong and nobody corrects it, the drone can spend its whole battery in the wrong place. The plan is that it notices, and then works out for itself where people are likely to be:
+This is the next step for the search itself. Today the drone trusts its reports, so if one is wrong and nobody corrects it, the drone can spend its whole battery in the wrong place. The plan is that it notices, and then works out for itself where people are likely to be:
 
 1. **Stop believing the report.** The more of a place the drone has photographed without seeing anyone, the less that report should count. At some point, the drone should leave.
 2. **Work out where people were when the water came.** A heat map of phones or traffic shows where people usually are at that hour. A satellite picture from before the flood shows the homes, schools and roads. At night they point to homes, and by day to schools, shops and busy streets.
@@ -252,9 +265,8 @@ This is the biggest next step. Today the drone trusts its reports, so if one is 
 
 1. **Fly all day, not once.** Today a mission is one battery. In a real search the drone would land, swap batteries and go again, with everything that has come in since. People who have just been rescued know who else was with them, so every find can lead to the next. The question would then be the fewest flights and minutes until nearly everyone is found, and how much sooner that is than with a plain sweep.
 2. **Let the agent ask back.** It could radio "which corner of the fan streets?" when a report names a big place.
-3. **Train the detector on more flood photos.** The [first try](#how-the-vision-models-were-trained) had only 45 people to learn from. The next one needs more people photographed in floods, and more of the litter, street lamps and dead trees it takes for them.
-4. **Give every sighting a second look**, including the ones the detector is sure of.
-5. **Fly all 50 test missions**, and have a person check the count of real people.
+3. **Give every sighting a second look**, including the ones the detector is sure of.
+4. **Fly all 50 test missions**, and have a person check the count of real people.
 
 ## Setup
 
