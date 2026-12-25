@@ -31,6 +31,7 @@ built or measured, with the pass mark set beforehand, and judged by an independe
 | 25 | Whether hearing the missing people's phones helps. A first trial says yes, and it is not built |
 | 26 | A cleaner structure for the code, with nothing changed in what it does |
 | 27 | How good the intel has to be: the same missions with nothing, a wrong place, half, the right place and the exact part |
+| 28 | Whether the ground model beats colour rules: a little on the drone's own photos, not on the satellite picture |
 
 ## 12. How it has been checked, and what is still to do
 
@@ -1952,3 +1953,22 @@ the same missions, with 90% ranges.
 - **Small differences.** There are only 16 missions, with drawn people.
 
 These flights used commit `ba0519e`, from before the restructuring of section 26, which changed nothing in what the drone does.
+
+## 28. Does the ground model beat colour rules?
+
+The first comparison (51 against 54 of 67 spots in drone photos) was small, and its files were not kept. So it was done again on 25 December, with the rules
+written down before scoring (`runs/ground-check/`, not in the repository).
+
+- **The question:** at a marked spot, is the ground water, buildings, trees or dry ground? The model and the colour rules each answer.
+- **The key:** Claude Fable 5.2 named the ground at every spot, without seeing either answer. Mixed in were spots that people had labelled in FloodNet. It
+  agreed with them on 96% at the detail of a wide photo and 95% at the detail of the satellite picture. The pass mark was 85%.
+- **Set beforehand:** if the model is ahead on wide photos and the range is clear of zero, the README stops saying that it hasn't been shown to beat the rules.
+
+| Canoas | Spots | Ground model | Colour rules | Model minus rules (90% range) |
+|---|---|---|---|---|
+| The drone's own wide photos | 153 | 70% | 59% | +11 points (2 to 20) |
+| Of these, one kind of ground round the spot | 71 | 77% | 70% | +7 points (-6 to 20) |
+| The satellite picture | 120 | 42% | 78% | -37 points (-46 to -28) |
+
+So the set-up stays as flown: rules for the satellite picture, the model for the wide photos. The model's lead there is small, and it isn't shown on the spots
+with a single kind of ground. The key is an AI's, and whether a better reading would find more people was not tested.

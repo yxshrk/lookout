@@ -434,6 +434,7 @@ The conflicting mission: two brothers, an elderly couple and a fisherman. This i
   was right 85% of the time.
 - **The planner's inputs can be wrong.** How much a "likely" report is worth, and how much less likely a person is among
   trees or in water, are guesses. It also looks only one visit ahead.
-- **The high-altitude model learned from one flood in Texas.** It hasn't been shown to beat colour rules on this city.
+- **The high-altitude model learned from one flood in Texas.** In the drone's own wide photos of this city it names 70% of
+  spots correctly, only a little more than colour rules (59%).
 - **Clothing colours count four times when they fit**, and how well they are read from 33 m hasn't been measured.
 - **The Canoas map has no detail below 33 m**, so the simulated drone gains nothing by going lower. A real one would.

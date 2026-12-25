@@ -98,9 +98,10 @@ the real people in the flood it was no better, so the older model still flies.
 A second model says what covers the ground: water, buildings, trees or dry ground. It starts from the person
 detector's image backbone, with a small new part on top. Both were trained on FloodNet, photos of one flood in Texas.
 
-It hasn't been shown to beat simple colour rules. On test spots in Canoas, labelled by an AI model, it was right on 51
-of 67 in the drone's photos, against 54 for the rules, and on 23 of 52 in the satellite picture, against 46†. So the
-rules read the satellite picture and the model reads only the drone's wide photos.
+On the satellite picture it lost clearly to simple colour rules. On test spots in Canoas, labelled by an AI model, it was
+right on 23 of 52, against 46†. So the rules read the satellite picture and the model reads only the drone's wide photos.
+There a first check had the two level, 51 of 67 against 54†. A larger one on 25 December had the model a little ahead, 70%
+of 153 spots against 59%† ([design log, section 28](design-log.md#28-does-the-ground-model-beat-colour-rules)).
 
 ## 3. The agent, and why it was rebuilt
 
