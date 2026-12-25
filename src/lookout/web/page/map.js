@@ -65,11 +65,9 @@ function drawMap() {
     const {w, h} = view(here), model = here.why === "wide" ? "high" : "low", working = !state.home && doing(state, here)[0] !== "Flying to";
     c.strokeStyle = working ? COLOUR[model] : "#fff"; c.lineWidth = 2.4 * u;
     c.strokeRect((here.x - w / 2) * k, (here.y - h / 2) * k, w * k, h * k);
-    if (working) tag(c, NAMES[model], here.x * k, (here.y - h / 2) * k, COLOUR[model], u);
+    if (working) tag(c, NAMES[model], here.x * k, Math.min((here.y - h / 2) * k, here.y * k - 19 * u), COLOUR[model], u);  // clear of the wings
   }
-  const r = (5 + here.altitude / 24) * u, x = here.x * k, y = here.y * k;
-  c.strokeStyle = "#14181b"; c.lineWidth = 5 * u; rotors(c, x, y, r);
-  c.strokeStyle = COLOUR.drone; c.lineWidth = 2.4 * u; rotors(c, x, y, r);
+  drone(c, here.x * k, here.y * k, (17 + here.altitude / 24) * u, heading(here), u);
 
   $("clock").textContent = clock(now);
   $("altitude").textContent = `${Math.round(here.altitude)} m`;
@@ -138,13 +136,21 @@ function heatFor(e) {
   return heatCanvas;
 }
 
-function rotors(c, x, y, r) {
-  c.beginPath();
-  for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-    c.moveTo(x, y); c.lineTo(x + a * r, y + b * r);
-    c.moveTo(x + a * r + r * .55, y + b * r); c.arc(x + a * r, y + b * r, r * .55, 0, 7);
-  }
-  c.stroke();
+// The way the drone flies, or last flew, from the last point of its path that is not where it is now.
+function heading({x, y}) {
+  const from = state.poses.findLast(p => Math.hypot(p.x - x, p.y - y) > 1);
+  return from ? Math.atan2(y - from.y, x - from.x) : Math.PI / 2;
+}
+
+// A winged drone from above, pointing the way it flies. Half of its outline, from the nose to the V-shaped tail,
+// in half wingspans: how far forward, how far to the side.
+const OUTLINE = [[.62, 0], [.59, .07], [.5, .1], [.2, .085], [.12, 1], [-.03, 1], [-.08, .075], [-.42, .05], [-.68, .36], [-.8, .36], [-.62, 0]];
+function drone(c, x, y, size, angle, u) {
+  c.save(); c.translate(x, y); c.rotate(angle); c.beginPath();
+  for (const [forward, side] of [...OUTLINE, ...OUTLINE.map(([f, s]) => [f, -s]).reverse()]) c.lineTo(forward * size, side * size);
+  c.closePath(); c.lineJoin = "round";
+  c.strokeStyle = "#14181b"; c.lineWidth = 3.6 * u; c.stroke();
+  c.fillStyle = COLOUR.drone; c.fill(); c.restore();
 }
 
 function cross(c, x, y, r, colour, width) {
