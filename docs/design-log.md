@@ -32,6 +32,7 @@ built or measured, with the pass mark set beforehand, and judged by an independe
 | 26 | A cleaner structure for the code, with nothing changed in what it does |
 | 27 | How good the intel has to be: the same missions with nothing, a wrong place, half, the right place and the exact part |
 | 28 | Whether the ground model beats colour rules: a little on the drone's own photos, not on the satellite picture |
+| 29 | Corrections after the last review: whom a rescue is about, and three smaller ones |
 
 ## 12. How it has been checked, and what is still to do
 
@@ -1983,3 +1984,20 @@ written down before scoring (`runs/ground-check/`, not in the repository).
 
 So the set-up stays as flown: rules for the satellite picture, the model for the wide photos. The model's lead there is small, and it isn't shown on the spots
 with a single kind of ground. The key is an AI's, and whether a better reading would find more people was not tested.
+
+## 29. Corrections after the last review (25 December)
+
+A review of the whole code before it was sent out found one real fault and a few small ones. No recorded flight was affected: every "safe" the agents
+sent there uses the same name as the rescue record.
+
+- **A rescue could close the wrong case.** The check asked only whether the record's words were in the name the agent used. With "brothers" on record,
+  "brothers' father" was accepted as safe, and the search for him ended. Now the name has to be the record's own words. A real rescue
+  under another name, such as "night guard" for "guard", is refused too, and then the drone keeps looking, which is the safe mistake.
+  A first fix, which tried to work out whom a name speaks of, still let "brothers with father" through.
+- **A source in unusual digits,** such as "²", broke the case file instead of being refused, and "03" was not the same as report 3. Only an agent from outside
+  could send either.
+- **An answer before any news** was applied and then failed. Now it is refused.
+- **A report sent in over several lines** was not read by the keyword rules. Now it is put on one line.
+
+**Looked at and left as it is: a repeat photo from another height.** The map gives it the same worth as a repeat from the same height, which was never
+measured. In the recorded flights the reviewer found no sign that this wastes looks, and changing it would change every flight.

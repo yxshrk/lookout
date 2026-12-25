@@ -117,12 +117,13 @@ def rescue_records(mission: dict) -> dict[int, tuple[str, int]]:
 
 
 def in_records(records: dict[int, tuple[str, int]], report: int, person: str, how_many: int) -> bool:
-    """Whether the ground team's records show these very people rescued in this report. The agent picks its own names,
-    so "the old couple" is the team's "couple", but a name that lacks the team's words is somebody else, and a rescue of
-    three does not close a case of five."""
+    """Whether the ground team's records show these very people rescued in this report. The name has to be the record's
+    own words, give or take a "the" or a plural: the brothers' father is not the brothers. A real rescue under another
+    name is refused too, and then the search goes on, which is the safe mistake. A rescue of three does not close a
+    case of five."""
     who, size = records.get(report, ("", 0))
-    named = set(words(who))
-    return how_many <= size and bool(named) and named <= set(words(person))
+    recorded = set(words(who))
+    return how_many <= size and bool(recorded) and recorded == set(words(person))
 
 
 @lru_cache(maxsize=1)

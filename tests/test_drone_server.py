@@ -180,3 +180,10 @@ def test_a_verdict_that_comes_after_landing_still_counts_and_the_clock_waited_fo
     asyncio.run(control.fly())
     assert onboard.drone.landed and not onboard.judging and judge.sheets
     assert [lead.status for lead in onboard.leads.all] == ["unsure"] and len(onboard.reported()) == 1
+
+
+def test_an_answer_before_any_news_is_refused_and_changes_nothing(control):
+    person = {"person": "hiker", "how_many": 1, "wears": [], "status": None, "source": "0"}
+    (early,) = talk(control, ("update_search", {**NOTHING, "people": [person]}))
+    assert early.is_error and "wait_for_news" in early.content[0].text
+    assert control.search.case.people == []

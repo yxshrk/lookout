@@ -54,10 +54,13 @@ def build_server(control: MissionControl) -> MCPServer:
         list holds changes only and may be empty. Each line names the report, sighting or visit it rests on.
         `stand_in`: somebody else answers while you are away, so the news stays unread for you. Returns the lines
         that were refused, with the reason."""
-        return await control.update(
-            Answer(thought=thought, retract=retract, people=people, targets=targets, ground=ground, cleared=cleared),
-            stand_in,
+        answer = Answer(
+            thought=thought, retract=retract, people=people, targets=targets, ground=ground, cleared=cleared
         )
+        try:
+            return await control.update(answer, stand_in)
+        except NotNow as why:
+            raise ToolError(str(why)) from why
 
     @server.tool()
     async def search_notes(query: str) -> list[Found]:
