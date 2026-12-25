@@ -375,7 +375,9 @@ Every folder in [`src/lookout`](src/lookout) is one part of the diagram above, o
 - **[How it was built](docs/development.md)**: the story in six stages, from the first simulator to the benchmark.
 - **[The design log](docs/design-log.md)**: the full record of what was tried, the pass marks set beforehand, and what failed.
 
-## Credits
+## Licence and credits
+
+The code is under the [MIT licence](LICENSE). The maps and photos, and pictures made from them, keep their owners' licences:
 
 | What | Source | Licence |
 |---|---|---|
