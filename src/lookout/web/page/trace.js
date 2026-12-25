@@ -13,6 +13,9 @@ const who = likely => {  // who a sighting is most likely to be, in words
   return !name || chance < .05 ? "Probably nobody on the missing list" : `${chance >= .5 ? "Probably" : "Could be"} ${name === "others" ? "one of " : ""}${whom(name)}`;
 };
 
+const mistakes = (wrong, of) => wrong < of ? `${wrong} of the ${of} turned out to be ${wrong === 1 ? "a false alarm" : "false alarms"}`
+  : of === 1 ? "it turned out to be a false alarm" : `${of === 2 ? "both" : `all ${of}`} turned out to be false alarms`;
+
 // ------------------------------------------------------------ the trace
 
 function clearTrace() { $("trace").replaceChildren(); }
@@ -87,7 +90,7 @@ function legItem(leg, s) {
     box.append(...kept.map(v => { const c = crop(v, 6, 120); c.className = wrong(v) ? "wrong" : v.status; c.title = `${clock(v.t)}, ${v.where}. ${who(s.seen.get(v.id)?.likely)}`; return c; }));
     const names = [...new Set(kept.map(v => s.seen.get(v.id)).filter(Boolean).map(v => who(v.likely)))], bad = kept.filter(wrong).length;
     step("low", live && latest?.why !== "wide" ? "on" : "done", during(leg.low), `${tally(kept).words} in ${many(leg.low.length, "photo")}${way ? `, ${way === leg.low.length ? "all" : way} on the way` : ""}`,
-         kept.length ? `${names.join(". ") || "Being checked"}${bad ? `. ${many(bad, "false alarm")}` : ""}` : "", kept.length ? box : null);
+         kept.length ? `${names.join(". ") || "Being checked"}${bad ? `. After landing: ${mistakes(bad, kept.length)}` : ""}` : "", kept.length ? box : null);
   } else if (live && leg.wide.length) step("low", "wait", "", "Next: goes down to look for people");
 
   const asked = [...leg.asked.values()].reduce((a, b) => a + b, 0), checked = leg.kept + leg.skipped;
