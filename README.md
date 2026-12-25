@@ -194,7 +194,7 @@ Seven other missions, each flown once with five different readers. Reports come 
 - **The agent did as well as the answer key on every mission.** The key was made to answer 20 seconds late, because a model needs time to think too. Claude needed only 3.5 seconds on average, so that delay favoured the agent a little. Averaged over the missions, the agent led the keyword rules by 39 points (90% range 14 to 68).
 - **It recovers from wrong intel, if somebody corrects it.** Three people were first reported in the wrong place and put right a minute or more later. The agent got the drone to all three, and the keyword rules to one.
 - **Code catches dangerous mistakes.** The small model once tried to mark a family of three as safe with no rescue behind it. That would have ended the search for them, and it was refused.
-- **It can't catch all of them.** Code checks that the report an answer cites exists, not that it really says so. The small model called 10 places empty and was wrong about 8, and those lines were accepted. That is why such a place keeps a tenth of its chance and is never ruled out. Claude's 7 were all right.
+- **It can't catch all of them.** Code checks that the report an answer cites exists, not that it really says so. The small model called 10 places empty and was wrong about 8, and those lines were accepted. That is why such a place keeps a tenth of its chance and is never ruled out. Claude's 6 were all right.
 - **Real callers will be harder to read.** These reports were made from set phrases. On 30 calls that another model wrote in its own words, the agent picked the right place 67% of the time.
 
 ### 3. Can the drone see people?
