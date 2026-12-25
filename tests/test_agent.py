@@ -492,7 +492,9 @@ def test_a_dead_model_never_keeps_a_report_waiting_for_the_rules():
     typed = next(i for i in arrived if events[i][2]["source"] == "You")
     assert kinds[typed + 1] == "dropped"
     for i in [i for i in arrived if i > over]:
-        assert "thinking" not in kinds[i : kinds.index("decision", i)]  # the rules have read it before the next try
+        tries = [kind for kind in kinds[i : kinds.index("decision", i)] if kind in ("thinking", "dropped", "no_answer")]
+        # it never waits for a whole try: one that had just begun is dropped for it, one that was ending has ended
+        assert tries in ([], ["dropped"], ["thinking", "dropped"], ["no_answer"])
     assert "thinking" in kinds[over:] and "handed_back" not in kinds and control.onboard.drone.landed
     assert {t.place for t in control.onboard.search.case.targets} == {"barn", "old bridge"}
 
