@@ -2,6 +2,9 @@
 
 The number of missing people is the rescue team's, not the agent's, and only the ground team can close a case. So the
 agent may say that somebody is safe, but it counts only if the team's records show the rescue in the report it names.
+
+The agent may also name somebody the drone has photographed. That is a guess, since the person in the photo is often one
+of those who have a name already, so they give way when the reports name everyone the team is missing.
 """
 
 from __future__ import annotations
@@ -65,7 +68,19 @@ class Roster:
             if old.status == "safe" and change.status != "missing":
                 size = min(size, old.how_many)  # whichever reports are taken back, a rescued group never grows
             people[key] = Person(old.name, size, tuple(change.wears) or old.wears, change.status or old.status, rescued)
+
+        in_reports = self._in_reports(sources)
+        room = self.headcount - sum(p.how_many + p.rescued for key, p in people.items() if key in in_reports)
+        for key in [key for key in people if key not in in_reports]:  # known only from a photo
+            if people[key].how_many <= room:
+                room -= people[key].how_many
+            else:
+                del people[key]  # until a report is taken back and there is room again
         return list(people.values())
+
+    def _in_reports(self, without: set[str]) -> set[str]:
+        """Whoever a report has named, and not only a photo. `without`: the sources to leave out."""
+        return {c.person.lower() for c, _ in self._changes if c.source.isdigit() and c.source not in without}
 
     @property
     def others(self) -> int:
@@ -179,7 +194,8 @@ class Roster:
         """Keep a change that was accepted. `rescued`: how many of the group it makes safe while the rest stay
         missing."""
         name, source = old.name if old else change.person.strip(), source_key(change.source)
-        self._changes.append((change.model_copy(update={"person": name, "source": source}), rescued))
+        size = change.how_many or (None if old else 1)  # None leaves it as it is
+        self._changes.append((change.model_copy(update={"person": name, "source": source, "how_many": size}), rescued))
         if rescued:
             key = source, name.lower()
             self._taken_off[key] = self._taken_off.get(key, 0) + rescued
@@ -221,6 +237,9 @@ class Roster:
         if size > left:  # it counts the whole group, the rescued ones too
             size = max(size - gone, left)
         people = self.people
+        if source_key(change.source).isdigit():  # a report: whoever is known only from a photo gives way
+            keep = self._in_reports(self.sources.taken_back) | {change.person.strip().lower()}
+            people = [p for p in people if p.name.lower() in keep]
         named = sum(p.how_many for p in people) - left + size
         missing = self.headcount - sum(p.rescued for p in people)
         if named > missing:

@@ -33,6 +33,7 @@ built or measured, with the pass mark set beforehand, and judged by an independe
 | 27 | How good the intel has to be: the same missions with nothing, a wrong place, half, the right place and the exact part |
 | 28 | Whether the ground model beats colour rules: a little on the drone's own photos, not on the satellite picture |
 | 29 | Corrections after the last review: whom a rescue is about, and three smaller ones |
+| 30 | A person known only from a photo no longer keeps out somebody a report names |
 
 ## 12. How it has been checked, and what is still to do
 
@@ -2001,3 +2002,18 @@ sent there uses the same name as the rescue record.
 
 **Looked at and left as it is: a repeat photo from another height.** The map gives it the same worth as a repeat from the same height, which was never
 measured. In the recorded flights the reviewer found no sign that this wastes looks, and changing it would change every flight.
+
+## 30. A photo gives way to a report (25 December)
+
+**What went wrong.** In mission 7008, five people were missing: an old couple and three unknown. The drone photographed somebody in yellow and blue where the
+couple were last seen. Claude listed them as a separate person, though they were almost certainly one of the couple, who wear yellow and blue. Two workers were
+reported next, so all five had a name. Then a caller placed a driver on a roof. The code refused the driver as a sixth, each time Claude tried, and the drone
+never went there.
+
+**The change.** A name that rests only on a photo is a guess. When the reports name everyone the team is missing, it gives way, with its targets. It comes back
+if the report is taken back. A photo still can't take anybody's place, and whoever a report speaks of keeps theirs. The rescue team hears of every sighting
+either way.
+
+**The check.** The recorded decisions of 79 flights, 706 in all, were fed through the old code and the new. Only mission 7008 came out differently: the driver is
+accepted at the first try, with the roof as target. Whether the drone would then have found them was not flown. Only Claude flew that mission, so it isn't part
+of the comparison over seven missions, and no published number changes.

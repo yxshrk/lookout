@@ -350,6 +350,7 @@ not been tuned.
 | A group gets smaller only by a rescue in those records, or when a report is read again to correct a slip, and then not below what the other reports say. If only some of a group are rescued, the rest stay missing with their targets, and the group grows again only if a report says it was bigger, or if the rescue report is taken back | Otherwise a rumour that two of three got out would end the search for them where they were last seen |
 | "Cleared" needs a report as its source | An empty search can never rule a place out |
 | A sighting never closes a case | Most sightings are residents |
+| Somebody the agent has named only from a sighting gives way when the reports name everyone the team is missing, and comes back if such a report is taken back | The person in the photo is often one of those who have a name already, and a guess must not keep out somebody a report names |
 | The judge only judges spots the detector found, and sees no report, no list of people and no map | It can't invent a person, and what it says doesn't depend on what the commander hopes for |
 | Everything the agent does carries its source, and goes when that report is taken back. Taking a report back is final. The brief can't be taken back, so what rests on it stays | A wrong "safe" must be reversible |
 | The number of missing people is the rescue team's, and changes only when the records show a rescue, of a whole group or part of one | The agent cannot lose somebody by leaving them out, and nobody searches for people who are safe |

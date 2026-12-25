@@ -385,6 +385,54 @@ def test_a_source_in_unusual_digits_is_refused_like_any_unknown_one(source):
     assert len(refused) == 1 and "no report or sighting" in refused[0] and c.people == []
 
 
+def seen_in_a_photo(c, name="person in yellow", how_many=1):
+    """Name somebody from sighting S1, with a target."""
+    target = Target(person=name, place="round garden", strength="likely", source="S1")
+    return c.apply(answer(people=[person(name, how_many, source="S1")], targets=[target]))
+
+
+def test_somebody_known_only_from_a_photo_gives_way_to_a_person_a_report_names():
+    c = case(headcount=3)
+    c.apply(answer(people=[person("brothers", 2)]))
+    assert seen_in_a_photo(c) == [] and c.others == 0
+    target = Target(person="driver", place="white building", strength="likely", source="1")
+    assert c.apply(answer(people=[person("driver", source="1")], targets=[target])) == []
+    assert [p.name for p in c.people] == ["brothers", "driver"] and c.others == 0
+    assert [t.person for t in c.targets] == ["driver"]
+    c.apply(answer(retract=["1"]))  # the driver was a mistake
+    assert [p.name for p in c.people] == ["brothers", "person in yellow"]
+    assert [t.person for t in c.targets] == ["person in yellow"]
+
+
+def test_a_photo_takes_nobodys_place():
+    c = case(headcount=3)
+    c.apply(answer(people=[person("brothers", 2), person("driver", source="1")]))
+    assert "that would make 4" in seen_in_a_photo(c)[0]
+    assert [p.name for p in c.people] == ["brothers", "driver"]
+
+
+def test_whoever_a_report_speaks_of_keeps_their_place():
+    c = case(headcount=3)
+    c.apply(answer(people=[person("brothers", 2)]))
+    seen_in_a_photo(c)
+    c.apply(answer(people=[person("person in yellow", wears=["yellow"], source="1")]))
+    assert "that would make 4" in c.apply(answer(people=[person("driver", source="2")]))[0]
+    assert [p.name for p in c.people] == ["brothers", "person in yellow"]
+
+
+def test_only_as_many_give_way_as_have_to_and_never_more_get_a_name_than_are_missing():
+    c = case(headcount=4)
+    c.sources.add_sighting("S2")
+    seen_in_a_photo(c, "pair", 2)
+    c.apply(answer(people=[person("person in red", source="S2")]))
+    assert c.apply(answer(people=[person("brothers", 2, source="1")])) == []
+    assert [(p.name, p.how_many) for p in c.people] == [("pair", 2), ("brothers", 2)]
+    assert c.apply(answer(people=[person("driver", source="1")])) == []  # now the pair has to go too
+    assert [p.name for p in c.people] == ["person in red", "brothers", "driver"]
+    assert c.apply(answer(people=[person("pair", source="1")])) == []  # a report speaks of the pair, but not of two
+    assert sum(p.how_many for p in c.people) + c.others == 4
+
+
 def test_a_report_number_with_a_leading_zero_is_the_same_report():
     c = case()
     assert c.apply(answer(people=[person("brothers", 2, source="02")])) == [] and len(c.people) == 1
