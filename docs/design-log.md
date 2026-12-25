@@ -2101,10 +2101,13 @@ It came out as expected, and the lead over the rules is a little smaller than th
 - **Places called empty:** Claude named 50, and one doesn't match the key. A report spoke of "the fenced sports pitches on the east side", which is the whole park with football pitches, and Claude cleared only the park's east part.
 - **Reports taken back:** 13 of Claude's 14 were right.
 
-**Found on the way: the check on rescues turns down real ones.** The score counts 10 "wrong" safe calls by Claude, in missions 7016, 7045 and 7049. All of them were right. The
+**Found on the way: the check on rescues turns down real ones.** The score counts 10 "wrong" safe calls by Claude, in missions 7016, 7045 and 7049. All of them were right. Claude recognised all 16 real rescues of the fifty missions, claimed none that hadn't happened, and the code refused three. The
 brief spoke of a delivery driver and a night guard, so Claude used those names, while the rescue record says "driver" and "guard". Since the correction of section 29 the name has to
 be the record's own words. So the drone kept looking for three people who were safe. It is the safe kind of mistake, as section 29 says, but it wastes battery, and nothing told the agent which name to use. The
 flights count as they are.
+
+**A correction to the rules above.** The 21 flights that count as the first seven missions hold 172 decisions, not 190. The other 18 are from two of Qwen's flights that evening. The two
+versions of the code agree on all of them.
 
 **A remark on the machine.** While missions 7011 to 7014 were flown, other files were being downloaded on the same laptop. Claude's answers took no longer than in the first seven
 missions (at most 5.1 s, against 5.0 s), so nothing was flown again.
