@@ -1943,6 +1943,9 @@ the same missions, with 90% ranges.
   165 m long, the name alone already got all 43 people into a low photo. In the five of 420 m or longer it got 9 of 31, and the part got 28. This split was
   made after the flights.
 - **Wrong against none can't be told apart.** Both are at zero, and nothing can come out below zero.
+- **One battery isn't enough to recover from a wrong place.** In the 16 flights with a wrong place, 804 of the 821 low photos have their middle inside one of
+  the places named, and the other 17 are at most 57 m from one. No flight went on to look anywhere else. This was counted after the flights, from their full
+  records, which are not in the repository.
 - **One flight against 22.** A plain back-and-forth search of the whole map from 33 m, with the same drone, works out at 2,050 photos and 22 flights, or 12 from
   60 m. That was calculated afterwards and not flown. It covers the whole rectangle, and part of that has no picture, so "about 20" is a fair way to say it.
 - **Most reports are not a missing person.** Of 632 over the 80 flights, 13% were, 38% were residents and 49% nobody. With exact intel it was 30%, 19% and 51%.
@@ -1952,7 +1955,7 @@ the same missions, with 90% ranges.
 - **How often callers can say which part.** The script passes on every part. From calls in free words, the agent named one in 38% of its answers, right in 85% of
   the 26 where it had the place right as well. So 96% is a ceiling.
 - **That a wrong report is worth no more than silence.** The wrong places are at least 150 m from everybody, so that zero is partly built in.
-- **People outside named places.** Everybody missing is in one of 14 places, from 75 × 70 m to 420 × 475 m.
+- **People outside named places.** Everybody missing is in one of 14 places, from 80 × 55 m to 420 × 475 m.
 - **That the chance without intel is zero.** With nothing to go on, the drone flies nearly the same blocks near its base every time. The 16 flights are closer
   to one flight repeated than to 16 tries. They showed 4.4% of the ground each, so about 3 of 74 people would be expected by luck.
 - **What a real commander adds to it.** It makes mistakes of its own: from a caller's own words, it named the right place 67% of the time.

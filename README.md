@@ -9,7 +9,7 @@
 It makes a best effort on one ten-minute battery and doesn't find everybody. How well it does depends mostly on the intel, so that is what was tested most. Two things are counted: whether the drone took a low photo with the person in it, and whether it then found them.
 
 - **With the right place for everyone, one flight got 70% of the missing people into a photo and found 34%,** on average over 16 missions. When it was also told which part of the place, that was 96% and 50%, and nearly all of the gain came from places over 400 m long. With wrong intel, or none, it found nobody.
-- **The agent got the drone to as many people as a script that already knows the answers:** 15 of the 19 a report had placed, in seven missions. Keyword rules got it to 9. Those reports were built from phrase lists. On 30 calls in free words, the agent named the right place in 67% of its answers.
+- **The agent got the drone to as many people as a script that already knows the answers:** 15 of the 19 a report had placed, in seven missions. Keyword rules got it to 9. Those reports were built from phrase lists. On 30 calls in free words, each read three times, the agent named the right place in 67% of its answers.
 - **Fine-tuning made the person detector better.** It finds 86% of people in countryside photos instead of 70%, and 43% in city photos instead of 28%, with no more false alarms.
 
 **On this page:** [Why](#why-build-this) · [How it works](#how-it-works) · [The parts, and why](#the-parts-and-why-each-is-there) · [Training](#how-the-vision-models-were-trained) · [Tests](#how-it-was-tested) · [In a real rescue](#what-it-could-mean-in-a-real-rescue) · [Limits](#limits) · [What's next](#whats-next) · [Try it](#try-it) · [The code](#the-code)
@@ -160,9 +160,9 @@ The same 16 missions were flown five times, with the same people in the same spo
 
 "In a low photo" shows whether the drone went to the right spot. "Found" means it also reported a position within 2 m, which depends on the vision models. The times are medians of the flights that got anybody into a photo, 15 or 16 of the 16.
 
-- **Which part of a place matters only when the place is big.** In the seven places up to 165 m long, the name alone got all 43 people into a photo. In the five of 420 m or longer it got 9 of 31, and knowing the part got 28. So "which end of the dyke road?" is worth asking, and "which end of the park?" isn't. This split was made after the flights.
+- **Which part of a place matters only when the place is big.** In the seven places up to 165 m long, the name alone got all 43 people into a photo. In the five of 420 m or longer it got 9 of 31, and knowing the part got 28. So "which corner of the fan streets?" is worth asking, and "which end of the park?" isn't. This split was made after the flights.
 - **The 96% is a ceiling, not what the agent reaches today.** The script passes on every part. From calls in free words, the agent named a part in only 38% of its answers.
-- **A wrong place that nobody corrects is as bad as nothing.** The drone does move on once it has searched there, but then it has the whole area left and no clue. The wrong places were at least 150 m from everybody, so that zero is partly built into the test.
+- **One battery isn't enough to recover from a wrong place that nobody corrects.** The drone spent the whole flight there: 804 of its 821 low photos were of the wrong places†, counted after the flights. Those were at least 150 m from everybody, so finding nobody is partly built into the test.
 - **The zeros mean "very low", not "never".** Without intel the drone photographs about 4% of the ground, and nearly the same 4% every time.
 
 ### 2. Can the agent read the intel?
@@ -180,7 +180,6 @@ Seven other missions, each flown once with five different readers. Reports come 
 - **The agent did as well as the script on every mission.** Averaged over the missions, it led the keyword rules by 39 points (90% range 14 to 68).
 - **It recovers from wrong intel, if somebody corrects it.** Three people were first reported in the wrong place and put right a minute or more later. The agent got the drone to all three, and the keyword rules to one.
 - **Code catches dangerous mistakes.** The small model once tried to mark a family of three as safe with no rescue behind it. That would have ended the search for them, and it was refused.
-- **Real callers will be harder to read.** These reports come from phrase lists. When another model wrote 30 calls in its own words and the agent read each three times, it named the right place in 67% of the answers.
 
 ### 3. Can the drone see people?
 
@@ -203,12 +202,12 @@ Both models are set to raise the same number of false alarms, about 0.6 a photo.
 - **It saves flights for the people somebody has reported.** One flight with good intel got most of them into a photo. A plain back-and-forth search of the whole area would need about 20 from the lowest height. For people nobody has reported, there is still no way round that full search.
 - **It shows which question to ask a caller.** If the place is big, ask which part. That took the share found from 34% to 50%, with the same drone and the same ten minutes.
 
-**The flights use realistic speeds.** A mission lasts nine and a half minutes and covers about 5 km, at 15 m/s in level flight. A professional drone, [DJI's Matrice 30](https://enterprise.dji.com/matrice-30/specs), is rated for up to 23 m/s and 41 minutes, so a real one could search for longer. In one way the simulation is generous: its drone comes down at 6 m/s, and the Matrice 30 at 5.
+**The flights use realistic speeds.** A mission lasts nine and a half minutes and covers about 5 km, at 15 m/s in level flight. A professional drone, [DJI's Matrice 30](https://enterprise.dji.com/matrice-30/specs), is rated for up to 23 m/s and 41 minutes, so a real one could search for longer.
 
 ## Limits
 
-- **It has only flown in simulation.** The map is real, but the ground is flat, there is no wind, the camera always points straight down, and nobody moves. It isn't ready for a real rescue.
-- **Every missing person is in a place with a name,** one of 14 between 75 × 70 m and 420 × 475 m. Nobody is in the water, because the ground model can't yet tell where its edge is.
+- **It has only flown in simulation.** The map is real, but the ground is flat, there is no wind, the camera always points straight down, and nobody moves. The drone also comes down a little faster than a Matrice 30, at 6 m/s instead of 5. It isn't ready for a real rescue.
+- **Every missing person is in a place with a name,** one of 14 between 80 × 55 m and 420 × 475 m. Nobody is in the water, because the ground model can't yet tell where its edge is.
 - **Some false alarms get no second look:** things the detector was sure of, such as litter and street lamps†.
 - **The agent and the second look need a connection.** Without one the drone flies on with keyword rules and its own detector.
 - **The tests are small,** seven missions and 16, so the leads are clear but their exact size isn't. The code has also been [corrected since the agent test](docs/design-log.md#21-corrections-after-a-code-review-23-december), so a new run would give other numbers.
@@ -217,7 +216,7 @@ Both models are set to raise the same number of false alarms, about 0.6 a photo.
 ## What's next
 
 1. **Fly all day, not once.** Today a mission is one battery. In a real search the drone would land, swap batteries and go again, with everything that has come in since. People who have just been rescued know who else was with them, so every find can lead to the next. The question would then be the fewest flights and minutes until nearly everyone is found, and how much sooner that is than with a plain sweep.
-2. **Let the agent ask back.** It could radio "which end of the dyke road?" when a report names a big place.
+2. **Let the agent ask back.** It could radio "which corner of the fan streets?" when a report names a big place.
 3. **Train the detector on flood photos**, including the litter, street lamps and dead trees it takes for people.
 4. **Give every sighting a second look**, including the ones the detector is sure of.
 5. **Fly all 50 test missions**, and have a person check the count of real people.

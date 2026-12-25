@@ -32,7 +32,7 @@ def share(hits: np.ndarray, of: np.ndarray, signed: bool = False) -> str:
     """The share of people over all missions, and its 90% range from drawing the missions again 2,000 times. Drawing
     zeros again gives only zeros, which would look like certainty, so those get no range."""
     if not hits.any():
-        return "both at zero" if signed else f"0 of {of.sum():.0f}"
+        return "equal in every mission" if signed else f"0 of {of.sum():.0f}"
     drawn = np.random.default_rng(20261225).integers(len(hits), size=(2000, len(hits)))
     low, high = np.percentile(hits[drawn].sum(1) / np.maximum(of[drawn].sum(1), 1), [5, 95])
     sign = "+" if signed else ""

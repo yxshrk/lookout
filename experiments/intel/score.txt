@@ -9,7 +9,7 @@ the right place for every group     70% (57% to 83%)      34% (24% to 44%)      
 the right place and the part of it  96% (92% to 99%)      50% (40% to 60%)               3.9    1.7%          86 s
 
 The same missions, one level minus another
-  wrong - none          in a low photo both at zero            found both at zero
+  wrong - none          in a low photo equal in every mission  found equal in every mission
   incomplete - none     in a low photo +43% (+34% to +53%)     found +24% (+15% to +33%)
   area - none           in a low photo +70% (+57% to +83%)     found +34% (+24% to +44%)
   area - incomplete     in a low photo +27% (+16% to +36%)     found +9% (+3% to +17%)
