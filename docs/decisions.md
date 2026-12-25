@@ -23,6 +23,7 @@ Each one answered a question that decided how the next part was built. For the l
 | 9 | Which commander gets the drone to more people? | Claude, level with perfect reading | [The results](../README.md#2-can-the-agent-read-the-intel) |
 | 10 | How good does the intel have to be? | With the right place for everyone, 70% of the missing people got into a low photo. With the part of the place as well, 96%, and all of that gain was in places of 420 m or longer. With a wrong place that nobody corrected, or no place at all, none did | [The results](../README.md#1-how-good-does-the-intel-have-to-be) |
 | 11 | Would a bigger camera help? | Not by itself. On paper it brings about 50 more false alarms for every extra person it finds | [Not built](design-log.md#23-photographing-more-ground-set-25-december-before-running-result-at-the-end) |
+| 12 | Does training on real flood pictures help the detector? | A little, but not enough. With 45 real people from another day's map of Canoas, it found 1.09 times as many people at the same number of false alarms (90% range 1.02 to 1.17). The mark, set beforehand, was 1.25. An AI model counted the people† | Nothing. The detector stayed as it was |
 
 ‡ Counted on 20 December 2026. The records of those 11 flights were not kept, so this can't be checked again.
 

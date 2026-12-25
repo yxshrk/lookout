@@ -16,7 +16,7 @@
 
 The shares in the first point and the two minutes are from 16 missions of one flight each, where a script passed on the intel, so that they measure the drone and not the reader.
 
-**Under the hood:** a LangGraph agent on Claude, an MCP server, a Bayesian search planner, two vision models, and a flight simulator over a real map of the flooded city at 3.6 cm per pixel. Behind it are [11 experiments](docs/decisions.md) and nearly 500 automated tests.
+**Under the hood:** a LangGraph agent on Claude, an MCP server, a Bayesian search planner, two vision models, and a flight simulator over a real map of the flooded city at 3.6 cm per pixel. Behind it are [12 experiments](docs/decisions.md) and nearly 500 automated tests.
 
 **On this page:** [Why](#why-build-this) · [How it works](#how-it-works) · [The parts, and why](#the-parts-and-why-each-is-there) · [Training](#how-the-vision-models-were-trained) · [Tests](#how-it-was-tested) · [In a real rescue](#what-it-could-mean-in-a-real-rescue) · [Limits](#limits) · [What's next](#whats-next) · [Try it](#try-it) · [The code](#the-code)
 
@@ -240,7 +240,7 @@ Both models are set to raise the same number of false alarms, about 0.6 a photo.
 
    First trials, on people nobody had reported, show how sharp that guess has to be. [Home addresses alone](docs/design-log.md#24-likely-places-for-people-nobody-reports-design-25-december-failed-its-first-gate-not-built) hardly helped, because homes are everywhere in this area, and no free hourly traffic data was found for Canoas. [Hearing phones from the drone](docs/design-log.md#25-hearing-phones-first-trial-25-december-nothing-built) looks better: on paper it raised the chance of spotting somebody from 0.7% to 8%, if every phone is on and the sensor is as good as assumed.
 3. **Let the agent ask back.** It could radio "which corner of the fan streets?" when a report names a big place.
-4. **Train the detector on flood photos**, including the litter, street lamps and dead trees it takes for people.
+4. **Train the detector on more flood photos.** A first try, with 45 real people from another day's map of Canoas, found 9% more people at the same number of false alarms†. The target, set beforehand, was 25%, so the detector stayed as it was. The next try needs more people photographed in floods, and more of the litter, street lamps and dead trees it takes for them.
 5. **Give every sighting a second look**, including the ones the detector is sure of.
 6. **Fly all 50 test missions**, and have a person check the count of real people.
 
