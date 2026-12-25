@@ -37,32 +37,36 @@ function apply(s, e) {
     // the reports, and what the agent makes of them
     case "report": add({kind: "report", id: String(e.id), tag: `Report ${e.id}`, title: e.source, quote: e.text}); break;
     case "safe_call": if (e.confirmed) s.safe.push(e.person); break;  // the answer it belongs to comes next. A refusal is in there
-    case "decision":
-      add({kind: "agent", part: s.rules ? "Keyword rules" : NAMES.agent, answer: e, confirmed: s.safe});
+    case "decision": {
+      const took = accepted(e);
+      add({kind: "agent", part: s.rules ? "Keyword rules" : NAMES.agent, answer: e, took, confirmed: s.safe});
       s.safe = []; s.thinking = false; s.missing = e.missing || [];
-      for (const r of e.retract) for (const item of s.trace) if (item.id === r) item.withdrawn = item.changed = true;
-      redirect(s, e);
+      for (const r of took.retract) for (const item of s.trace) if (item.id === r) item.withdrawn = item.changed = true;
+      redirect(s, e.search, took);
       break;
+    }
     case "rescue":
       add({kind: "report", tag: NAMES.rescue, title: `${many(e.how_many, "person")} rescued`, quote: `${e.person} (${source(e.source)})`});
-      s.missing = e.missing; redirect(s, {...e, retract: [], cleared: [], people: [{person: e.person, status: "safe"}], targets: []});
+      s.missing = e.missing; redirect(s, e.search, {retract: [], cleared: [], people: [{person: e.person, status: "safe"}]});
       break;
     case "looked_up": note("agent", `Looks up “${e.query}” in the team's notes`, e.titles.join(", ") || "Nothing found"); break;
-    case "dropped": s.thinking = false; note("agent", "Starts reading again", `Something new came in: ${e.why}.`); break;
+    case "dropped": s.thinking = false; note("agent", "Starts reading again", `${capital(e.why)}.`); break;
     case "no_answer": s.thinking = false; note("agent", "No answer", `The drone keeps to the areas it already has. ${e.why}`); break;
     case "handed_over": s.rules = true; note("agent", "The keyword rules take over", "The agent isn't answering. Until it does, the drone searches a place only if a report names it word for word."); break;
     case "handed_back": s.rules = false; note("agent", "Back again", "It reads every report it missed."); break;
-    case "agent_lost": s.thinking = false; note("agent", "Connection lost", `The drone carries on by itself. ${e.why}`); break;
+    case "agent_lost": s.thinking = false; note("agent", "Stopped working", `The drone carries on by itself. ${e.why}`); break;
 
     // the drone
     case "task": {
       s.task = e;
-      const place = placeIn(e.name, s), other = e.others.find(o => placeIn(o.name, s) !== place);
+      const place = placeOf(e, s), other = e.others.find(o => placeIn(o.name, s) !== placeIn(e.name, s));
       const odds = o => `${few(o.finds)} expected finds in ${lasting(o.seconds)}`;
-      const worth = `Best odds: ${odds(e)}${other ? `. Next best: ${placeIn(other.name, s)}, ${odds(other)}` : ""}`;
-      if (leg?.place === place && !leg.until) break;
+      const worth = `Best return: ${odds(e)}${other ? `. Next best: ${placeIn(other.name, s)}, ${odds(other)}` : ""}`;
+      const all = area(s, place, e.box);
+      if (place.startsWith(BESIDE)) all.box = all.box.map((edge, i) => (i < 2 ? Math.min : Math.max)(edge, e.box[i]));  // it has no box of its own
+      if (leg?.place === place && !leg.until) { leg.box = e.box; break; }
       if (leg) leg.until ??= e.t;
-      add({kind: "leg", place, worth, again: s.trace.some(i => i.place === place), number: area(s, place).number, arrived: null, wide: [], low: [], found: [], kept: 0, skipped: 0, asked: new Map(), until: null, searched: null});
+      add({kind: "leg", place, box: e.box, worth, again: s.trace.some(i => i.place === place), number: all.number, arrived: null, wide: [], low: [], found: [], kept: 0, skipped: 0, asked: new Map(), until: null, searched: null});
       s.leg = s.trace.at(-1);
       break;
     }
@@ -71,7 +75,7 @@ function apply(s, e) {
       s.photos.push(e);
       if (!leg) break;
       leg[e.why === "wide" ? "wide" : "low"].push(e);
-      if (shows(e, area(s, leg.place).box)) leg.arrived ??= e.t;  // it takes photos on the way as well
+      if (shows(e, leg.box)) leg.arrived ??= e.t;  // it takes photos on the way as well
       break;
     case "judge_asked": if (leg) leg.asked.set(e.photo, e.spots); break;
     case "judged": {
@@ -85,7 +89,7 @@ function apply(s, e) {
       s.leads.set(e.id, e);
       for (const of of s.trace) if (of.low?.some(p => p.id === e.photo)) { of.changed = true; if (!s.trace.some(i => i.found?.includes(e.id))) of.found.push(e.id); }
       break;
-    case "sighting": s.seen.set(e.lead, e); if (e.place) area(s, e.place).seen.push(e.lead); break;
+    case "sighting": s.seen.set(e.lead, e); break;
     case "visit": {
       const of = s.trace.findLast(i => i.kind === "leg" && i.place === e.place);
       if (of) [of.searched, of.changed] = [e.searched, true];
@@ -98,27 +102,40 @@ function apply(s, e) {
       s.debrief = e;
       for (const item of s.trace) if (item.found?.length) item.changed = true;  // which of them were false alarms is known now
       add({kind: "result", title: `${e.found} of ${many(e.total, "person")} found, ${many(e.false_alarms, "false alarm")}`,
-           text: `${many(e.photos, "photo")}, ${(e.distance / 1000).toFixed(1)} km flown.${e.bystanders ? ` It also spotted ${many(e.bystanders, "real person")}, in the city when the map was photographed.` : ""}`});
+           text: `${many(e.photos, "photo")}, ${(e.distance / 1000).toFixed(1)} km flown.${e.bystanders ? ` It also picked out ${many(e.bystanders, "real person")} in the original photos of the city.` : ""}`});
       break;
   }
 }
 
+// The lines of an answer that the MCP server let through. A refusal starts by naming its line (search/casefile.py, roster.py and sources.py).
+function accepted(e) {
+  const quoted = text => text.includes("'") && !text.includes('"') ? `"${text}"` : `'${text}'`;  // as Python writes it
+  const kept = (lines, ...starts) => lines.filter(line => !e.refused.some(why => starts.some(start => why.startsWith(start(line)))));
+  return {
+    retract: kept(e.retract, r => `Nothing taken back: there is no report or sighting ${quoted(r)}`, r => `Visit ${r} cannot`, r => r === "0" ? "The brief cannot" : "\0"),
+    people: kept(e.people, p => `Change to ${quoted(p.person)} refused`, p => `${quoted(p.person)} stays `),
+    targets: kept(e.targets, t => `Target for ${quoted(t.person)} at ${quoted(t.place)} refused`),
+    ground: kept(e.ground, g => `Ground reading for ${quoted(g.person)} at ${quoted(g.place)} refused`),
+    cleared: kept(e.cleared, c => `${quoted(c.place)} not cleared`),
+  };
+}
+
 // The agent, or a rescue, has changed what the search rests on.
-function redirect(s, e) {
-  const now = new Set(e.search.map(t => t.place)), safe = new Set(e.people.filter(p => p.status === "safe").map(p => p.person));
+function redirect(s, search, {retract, people, cleared}) {
+  const now = new Set(search.map(t => t.place)), safe = new Set(people.filter(p => p.status === "safe").map(p => p.person));
   for (const t of s.targets) if (!now.has(t.place)) {
     const all = area(s, t.place);
-    all.closed = [...all.who].every(p => safe.has(p)) ? "Rescued" : e.retract.length ? "Report was wrong" : "Closed";
-    if (e.retract.length) s.dropped.push(t);
+    all.closed = [...all.who].every(p => safe.has(p)) ? "Called off, rescued" : retract.length ? "Report no longer trusted" : "Called off";
+    if (retract.length) s.dropped.push(t);
   }
   s.dropped = s.dropped.filter(t => !now.has(t.place));
-  for (const t of e.search) { const all = area(s, t.place, t.box); all.who.add(t.person); all.closed = null; }
-  for (const c of e.cleared) if (!now.has(c.place)) area(s, c.place).closed = `Nobody there (${source(c.source)})`;
-  s.targets = e.search;
+  for (const t of search) { const all = area(s, t.place, t.box); all.who.add(t.person); all.closed = null; }
+  for (const c of cleared) if (!now.has(c.place)) area(s, c.place).closed = `Nobody there (${source(c.source)})`;
+  s.targets = search;
 }
 
 function area(s, place, box) {  // what is known about one area, from the first time that it matters. The agent can make one up, such as "north of rusty roof"
-  if (!s.areas.has(place)) s.areas.set(place, {place, number: s.areas.size + 1, box: box || s.info.places.find(p => p.name === place)?.box || [0, 0, 0, 0], who: new Set(), seen: [], closed: null});
+  if (!s.areas.has(place)) s.areas.set(place, {place, number: s.areas.size + 1, box: box || s.info.places.find(p => p.name === place)?.box || [0, 0, 0, 0], who: new Set(), closed: null});
   return s.areas.get(place);
 }
 
@@ -127,6 +144,24 @@ const changes = e => e.retract.length + e.people.length + e.targets.length + e.g
 
 // The planner names small spots too, such as "ground around (858, 91) in dyke road, middle part". This is the area alone.
 const placeIn = (name, s) => [...s.info.places.map(p => p.name), ...s.areas.keys()].filter(place => name.includes(place)).sort((a, b) => b.length - a.length)[0] || ELSEWHERE;
+
+// Where a visit goes. One that does not touch the place it is named after, such as "ground around (858, 91) 40 m from arched hall", is beside it.
+const BESIDE = "near ";
+function placeOf({name, box: [x0, y0, x1, y1]}, s) {
+  const place = placeIn(name, s), box = s.info.places.find(p => p.name === place)?.box ?? s.areas.get(place)?.box;
+  return !box || x0 < box[2] && x1 > box[0] && y0 < box[3] && y1 > box[1] ? place : BESIDE + place;
+}
+
+// Which area each sighting belongs to: the one it lies in, or else the one that the drone was searching when it took the photo.
+function seenIn(s) {
+  const seen = new Map([...s.areas.keys()].map(place => [place, []]));
+  for (const id of s.seen.keys()) {
+    const lead = s.leads.get(id), of = s.trace.find(i => i.found?.includes(id))?.place;
+    const around = [...s.areas.values()].filter(({box: [x0, y0, x1, y1]}) => lead.x >= x0 && lead.x <= x1 && lead.y >= y0 && lead.y <= y1).map(a => a.place);
+    seen.get(around.includes(of) ? of : around[0] ?? of)?.push(lead);
+  }
+  return seen;
+}
 
 // Sightings in words, with the ones the drone is sure of apart from the others.
 function tally(leads) {
@@ -154,6 +189,6 @@ function doing(s, here = s.poses.at(-1)) {
   if (!here) return ["On the ground", s.info.title];
   if (s.home) return ["Flying home", "Launch point"];
   if (!s.leg) return ["In the air", "Choosing where to go"];
-  const there = s.leg.arrived !== null || shows(view(here), area(s, s.leg.place).box);
+  const there = s.leg.arrived !== null || shows(view(here), s.leg.box);
   return [!there ? "Flying to" : here.why === "wide" ? "Scanning from high up" : here.why === "check" ? "Taking a closer look" : "Searching up close", s.leg.place];
 }

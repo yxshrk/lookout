@@ -10,7 +10,7 @@ const STATUS = {confirmed: "found", unsure: "unsure", open: "drone", rejected: "
 const where = window.replay ?? {photos: "api/photos", ground: "api/ground"};  // a page of recorded flights has files instead (replay.py)
 let events = [], stream = null, ground = {}, photos = new Map(), colours = {};
 let now = 0, follow = true, playing = true, flying = false, rate = 4;
-let shown = 0, state = null;
+let shown = 0, state = null, reading = false;  // reading: somebody has scrolled up in the trace
 
 // ------------------------------------------------------------ keeping the page in step with `now`
 
@@ -21,18 +21,19 @@ function catchUp() {
   while (until < events.length && events[until].t <= now + 1e-6) until++;
   while (until > 0 && events[until - 1].t > now + 1e-6) until--;
   if (until === shown) return;
-  const trace = $("trace"), reading = Math.abs(trace.scrollTop - (catchUp.scrolled ?? 0)) > 30;  // somebody has scrolled away, to read something else
   if (until < shown || !state) { state = blank(); shown = 0; clearTrace(); }
   for (; shown < until; shown++) apply(state, events[shown]);
   drawTrace(state);
   drawCameras();
   drawRescued();
   drawStatus();
-  if (!reading) {  // the area it is searching now stays in sight, else the latest entry
-    const li = state.leg && !state.leg.until ? state.leg.li : null;
-    trace.scrollTop = li ? li.offsetTop + li.offsetHeight - trace.offsetTop - trace.clientHeight + 4 : trace.scrollHeight;
-    catchUp.scrolled = trace.scrollTop;
-  }
+  if (!reading) $("trace").scrollTop = newest();
+}
+
+// How far down the trace has to be for the area that the drone is searching now to be in sight, or else the latest entry.
+function newest() {
+  const trace = $("trace"), li = state?.leg && !state.leg.until ? state.leg.li : null, end = trace.scrollHeight - trace.clientHeight;
+  return Math.max(0, li ? Math.min(end, li.offsetTop + li.offsetHeight - trace.offsetTop - trace.clientHeight + 4) : end);
 }
 
 function drawStatus() {
@@ -178,7 +179,7 @@ async function send(what, data) {
 
 function listen() {
   stream?.close();
-  events = []; photos = new Map(); state = null; shown = 0; now = 0; follow = playing = true; drawCameras.drawn = {}; groundKey = ""; catchUp.scrolled = $("trace").scrollTop;
+  events = []; photos = new Map(); state = null; shown = 0; now = 0; follow = playing = true; drawCameras.drawn = {}; groundKey = ""; reading = false;
   ground = {};
   for (const which of ["map", "satellite"]) {
     const img = new Image(), mine = ground;
@@ -237,8 +238,9 @@ $("play").addEventListener("click", () => {
   if (!playing && now >= last() && !flying) { now = 0; follow = false; }
   setPlaying(!playing);
 });
-$("scrub").addEventListener("input", () => { follow = false; now = +$("scrub").value; if (!playing) setPlaying(false); });
-$("latest").addEventListener("click", () => { follow = true; now = last(); setPlaying(flying); });
+$("trace").addEventListener("scroll", () => { reading = $("trace").scrollTop < newest() - 30; });  // back at the bottom, it follows again
+$("scrub").addEventListener("input", () => { follow = reading = false; now = +$("scrub").value; if (!playing) setPlaying(false); });
+$("latest").addEventListener("click", () => { follow = true; reading = false; now = last(); setPlaying(flying); $("trace").scrollTop = newest(); });
 
 (async () => {
   const c = await (await fetch("api/choices")).json();

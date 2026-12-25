@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 from conftest import blank_scene, checked
+from live_page import needs_node, told
 
 pytest.importorskip("starlette")
 pytest.importorskip("langgraph")
@@ -49,7 +50,9 @@ class Reader(Commander):
         )
 
 
-def test_every_event_of_a_flight_has_the_fields_and_types_that_are_written_down(monkeypatch):
+@pytest.fixture(scope="module")
+def flown():
+    """A short flight, and every event it sent."""
     people = [Placed(290 + 9 * i, 160, 1.7, 0.5) for i in range(5)]
     scenario = Scenario(
         "test",
@@ -67,18 +70,24 @@ def test_every_event_of_a_flight_has_the_fields_and_types_that_are_written_down(
         satellite_date="May",
     )
     offered = models.read()
-    monkeypatch.setattr(models, "commander", lambda entry, key: Reader())
-    monkeypatch.setattr(models, "judge", lambda entry: StandInJudge("person", floor=0.05))
     chosen = {
         "commander": offered["commander"]["rules"],
         "high": offered["high"]["colour"],
         "low": offered["low"]["simulated"],
         "judge": offered["judge"]["none"],
     }
-    sent = []
-    monkeypatch.setattr(Flight, "emit", lambda self, event, emit=Flight.emit: (sent.append(event), emit(self, event)))
-    flight = Flight(scenario, chosen, math.inf)
-    asyncio.run(flight.run())
+    sent, emit = [], Flight.emit
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(models, "commander", lambda entry, key: Reader())
+        patch.setattr(models, "judge", lambda entry: StandInJudge("person", floor=0.05))
+        patch.setattr(Flight, "emit", lambda self, event: (sent.append(event), emit(self, event)))
+        flight = Flight(scenario, chosen, math.inf)
+        asyncio.run(flight.run())
+    return flight, sent
+
+
+def test_every_event_of_a_flight_has_the_fields_and_types_that_are_written_down(flown):
+    flight, sent = flown
     for event in sent:
         checked(event)
     assert {e.kind for e in sent} >= {
@@ -104,6 +113,15 @@ def test_every_event_of_a_flight_has_the_fields_and_types_that_are_written_down(
     decision = next(e for e in flight.events if e["kind"] == "decision")
     assert decision["search"][0]["part"] == "west" and decision["missing"][0] == {"person": "guard", "how_many": 1}
     assert set(Answer.model_fields) <= FIELDS["decision"]
+
+
+@needs_node
+def test_the_page_tells_a_whole_flight(flown):
+    flight, _ = flown
+    said = told(flight.events)
+    assert said["doing"][-1] == "Landed: Test" and "false alarm" in said["trace"][-1]
+    assert not any("The guard: rescued" in entry for entry in said["trace"])  # the agent says so, and is refused
+    assert any("refused 1 of 1 change" in entry for entry in said["trace"])
 
 
 def test_an_event_with_a_field_that_is_not_written_down_cannot_be_sent():

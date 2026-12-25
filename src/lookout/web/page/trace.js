@@ -32,23 +32,22 @@ function drawTrace(s) {
 function reportItem({tag, title, quote, withdrawn}) {
   const li = made("li");
   li.append(made("i", tag), made("b", title), made("q", quote));
-  if (withdrawn) { li.classList.add("withdrawn"); li.append(made("small", "Turned out to be wrong")); }
+  if (withdrawn) { li.classList.add("withdrawn"); li.append(made("small", "The agent no longer trusts this report")); }
   return li;
 }
 
-function agentItem({part, answer: e, confirmed}) {
+function agentItem({part, answer: e, took, confirmed}) {
   const li = made("li"), list = made("ul"), lines = changes(e);
   const line = (cls, text) => list.append(made("li", text, cls)), wears = p => p.wears.length ? `, wearing ${p.wears.join(" and ")}` : "";
-  const orders = e.targets.filter(t => e.search.some(o => o.place === t.place && o.person === t.person));  // the others were refused
-  const order = t => `${t.place} for ${whom(t.person)}`, from = t => `${source(t.source)}${t.strength === "likely" ? "" : ", not certain"}`;
-  for (const r of e.retract) line("off", `${capital(source(r))} was wrong, so it no longer counts`);
+  const orders = took.targets, order = t => `${t.place} for ${whom(t.person)}`, from = t => `${source(t.source)}${t.strength === "likely" ? "" : ", not certain"}`;
+  for (const r of took.retract) line("off", `No longer trusts ${source(r)}`);
   if (orders.length > 1) for (const t of orders) line("go", `Search ${order(t)} (${from(t)})`);
-  for (const c of e.cleared) line("off", `Cross off ${c.place}: nobody left there (${source(c.source)})`);
-  for (const g of e.ground) line("go", g.reading === "any" ? `Search water and trees too in ${g.place}` : `Trust the scan again in ${g.place}`);
-  for (const p of e.people) if (p.status === "safe") line("go", `${capital(whom(p.person))}: rescued`);
-  const named = e.people.filter(p => p.status !== "safe" && !e.refused.some(why => why.startsWith(`Change to '${p.person}'`)));
+  for (const c of took.cleared) line("off", `Cross off ${c.place}: nobody left there (${source(c.source)})`);
+  for (const g of took.ground) line("go", g.reading === "any" ? `Search water and trees too in ${g.place}` : `Trust the scan again in ${g.place}`);
+  for (const p of took.people) if (p.status === "safe") line("go", `${capital(whom(p.person))}: rescued`);
+  const named = took.people.filter(p => p.status !== "safe");
   if (named.length) line("go", `Look for ${named.map(p => `${p.person}${p.how_many ? ` (${p.how_many})` : ""}${wears(p)}`).join("; ")}`);
-  const title = orders.length === 1 ? `Search ${order(orders[0])}` : orders.length ? `Search ${orders.length} areas` : list.children.length ? "Updates the search" : "Nothing to change";
+  const title = orders.length === 1 ? `Search ${order(orders[0])}` : orders.length ? `Search ${orders.length} areas` : list.children.length ? "Updates the search" : lines ? "Asks for changes that are refused" : "Nothing to change";
   li.append(made("i", part), made("b", title));
   if (orders.length === 1) li.append(made("p", `From ${from(orders[0])}`));
   if (list.children.length) li.append(list);
@@ -76,22 +75,25 @@ function legItem(leg, s) {
   step("planner", live && !arrived ? "on" : "done", arrived ? clock(leg.arrived) : "", arrived ? "Arrived" : live ? "Flying there" : "Turned away on the way", leg.worth);
 
   if (leg.wide.length) {
-    const {altitude, cover} = leg.wide.at(-1), [first, ...rest] = Object.entries(cover).filter(([, v]) => v >= .05).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} (${percent(v)})`);
-    step("high", live && latest?.why === "wide" ? "on" : "done", during(leg.wide), `Scanned the ground from ${Math.round(altitude)} m`, `Mostly ${[first, ...rest].join(", ")}`);
-  } else if (arrived) step("high", "off", "", s.photos.some(p => p.why === "wide" && p.t < leg.t && shows(p, area(s, leg.place).box)) ? "Already scanned" : "Not used here");
+    const {altitude, cover} = leg.wide.at(-1), ground = Object.entries(cover).filter(([, v]) => v >= .05).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${percent(v)} ${k}`);
+    step("high", live && latest?.why === "wide" ? "on" : "done", during(leg.wide), `Scanned the ground from ${Math.round(altitude)} m`, ground.join(", "));
+  } else if (arrived) {
+    const before = covered(leg.box, s.photos.filter(p => p.why === "wide" && p.t < leg.t), 5);
+    step("high", "off", "", before > .95 ? "Already scanned" : before ? "Partly scanned before" : "Not used here");
+  }
 
   if (leg.low.length) {
     const kept = leg.found.map(id => s.leads.get(id)).filter(v => v.status !== "rejected"), box = made("div", "", "found"), way = leg.low.filter(p => p.t < (leg.arrived ?? Infinity)).length;
     box.append(...kept.map(v => { const c = crop(v, 6, 120); c.className = wrong(v) ? "wrong" : v.status; c.title = `${clock(v.t)}, ${v.where}. ${who(s.seen.get(v.id)?.likely)}`; return c; }));
     const names = [...new Set(kept.map(v => s.seen.get(v.id)).filter(Boolean).map(v => who(v.likely)))], bad = kept.filter(wrong).length;
-    step("low", live && latest?.why !== "wide" ? "on" : "done", during(leg.low), `${tally(kept).words} in ${many(leg.low.length, "photo")}${way ? `, ${way} on the way` : ""}`,
+    step("low", live && latest?.why !== "wide" ? "on" : "done", during(leg.low), `${tally(kept).words} in ${many(leg.low.length, "photo")}${way ? `, ${way === leg.low.length ? "all" : way} on the way` : ""}`,
          kept.length ? `${names.join(". ") || "Being checked"}${bad ? `. ${many(bad, "false alarm")}` : ""}` : "", kept.length ? box : null);
   } else if (live && leg.wide.length) step("low", "wait", "", "Next: goes down to look for people");
 
   const asked = [...leg.asked.values()].reduce((a, b) => a + b, 0), checked = leg.kept + leg.skipped;
   if (checked + asked) step("second", asked ? "on" : "done", "", checked ? `Checked ${many(checked, "unclear spot")}: ${leg.kept ? `${leg.kept} kept, ${leg.skipped} dropped` : checked === 1 ? "dropped" : "all dropped"}` : `Checking ${many(asked, "unclear spot")}`, checked && asked ? `${asked} more being checked` : "");
   li.append(made("i", `Area ${leg.number}${leg.again ? ", again" : ""}`), made("b", capital(leg.place)), made("em", live ? "now" : `left at ${clock(leg.until)}`), steps);
-  if (leg.searched !== null) li.append(made("small", `${NAMES.search}: ${percent(leg.searched)} chance that anyone here would have been seen by now`));
+  if (leg.searched !== null) li.append(made("small", `${NAMES.search}: ${percent(leg.searched)} chance that anyone here would have been seen by the time the drone left`));
   if (live) li.classList.add("live");
   return li;
 }
@@ -99,14 +101,14 @@ function legItem(leg, s) {
 // ------------------------------------------------------------ the areas
 
 function drawAreas(s) {
-  const current = s.leg && !s.home ? s.leg.place : null, sought = new Set(s.targets.map(t => t.place));
-  $("missing").textContent = s.missing.length ? `not rescued yet: ${s.missing.map(m => `${m.person} (${m.how_many})`).join(", ")}` : "";
+  const current = s.leg && !s.home ? s.leg.place : null, found = seenIn(s), sought = new Set(s.targets.map(t => t.place));
+  $("missing").textContent = s.missing.length ? `still on the missing list: ${s.missing.map(m => `${m.person} (${m.how_many})`).join(", ")}` : "";
   if (!s.areas.size) return;
   $("areas").replaceChildren(...[...s.areas.values()].map(a => {
-    const here = s.photos.filter(p => shows(p, a.box)), low = here.filter(p => p.why !== "wide"), share = covered(a.box, low, 5), seen = tally(a.seen.map(id => s.leads.get(id)));
-    const state = a.place === current ? [s.poses.length ? doing(s)[0].replace("Flying to", "On the way") : "Up first", "on"] : a.closed ? [a.closed, "off"] : !low.length ? [s.home ? "Not reached" : "Not searched yet", "open"] : share > .95 ? ["Searched", "off"] : ["Partly searched", sought.has(a.place) ? "open" : "off"];
+    const here = s.photos.filter(p => shows(p, a.box)), low = here.filter(p => p.why !== "wide"), share = covered(a.box, low, 5), seen = tally(found.get(a.place));
+    const state = a.place === current ? [s.poses.length ? doing(s)[0].replace("Flying to", "On the way") : "Up first", "on"] : a.closed ? [a.closed, "off"] : !low.length ? [s.home ? "Not reached" : "Not searched yet", "open"] : share > .95 ? ["Photographed", "off"] : ["Partly photographed", sought.has(a.place) ? "open" : "off"];
     const row = made("tr"), cell = (text, cls) => row.append(made("td", text, cls));
-    cell(String(a.number)); cell(capital(a.place)); cell([...a.who].join(", ") || "anyone"); cell(low.length < here.length ? "yes" : "–", "n");
+    cell(String(a.number)); cell(capital(a.place)); cell([...a.who].join(", ") || (a.closed ? "–" : "anyone")); cell(low.length < here.length ? percent(covered(a.box, here.filter(p => p.why === "wide"), 5)) : "–", "n");
     cell(low.length ? `${percent(share)}, ${many(low.length, "photo")}` : "–", "n"); cell([seen.sure, seen.unsure && `${seen.unsure} not sure`].filter(Boolean).join(", ") || "–", "n"); cell(state[0], `state ${state[1]}`);
     if (state[1] === "on") row.className = "current";
     return row;

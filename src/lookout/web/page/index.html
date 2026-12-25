@@ -34,7 +34,7 @@
   <div class="battery"><span>Battery left</span><b id="battery">100%</b><div id="bar" aria-hidden="true"><i id="left"></i></div></div>
   <div><span id="people">People seen</span><b id="count">0</b></div>
   <div><span class="high">Scanned from high up</span><b id="read">0 ha</b></div>
-  <div><span class="low">Searched up close</span><b id="searched">0 ha</b></div>
+  <div><span class="low">Photographed up close</span><b id="searched">0 ha</b></div>
 </section>
 
 <main>
@@ -43,7 +43,7 @@
       <h2>Search so far <span id="when"></span></h2>
       <canvas id="map" role="img" aria-label="Map of the search area: what each model has covered, where the drone has flown and whom it has seen"></canvas>
       <ul id="legend">
-        <li class="order">area the agent chose</li><li class="high">scanned by the high-altitude model</li><li class="low">searched by the low-altitude model</li>
+        <li class="order">area the agent chose</li><li class="high">scanned by the high-altitude model</li><li class="low">checked by the low-altitude model</li>
         <li class="found">person seen</li><li class="unsure">not sure</li><li class="missed" hidden>missed</li>
         <li class="layer"><label><input type="checkbox" id="heat" checked> <i></i> where a find is likely</label></li>
         <li class="layer"><label><input type="checkbox" id="names" checked> place names</label></li>
@@ -57,7 +57,7 @@
     <section class="panel">
       <h2>Areas <span id="missing"></span></h2>
       <div class="wide"><table>
-        <thead><tr><th>#<th>Area<th>Looking for<th class="n">Scanned<th class="n">Searched up close<th class="n">Seen<th>Status</thead>
+        <thead><tr><th>#<th>Area<th>Looking for<th class="n">Scanned<th class="n">Photographed up close<th class="n">Seen<th>Status</thead>
         <tbody id="areas"><tr><td colspan="7" class="empty">The areas that reports point to will be listed here.</tbody>
       </table></div>
     </section>
