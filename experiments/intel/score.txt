@@ -1,0 +1,35 @@
+80 flights: 16 missions at 5 levels, 74 people in each. Second look $3.99.
+
+the drone is told                   in a low photo        found (2 m)           false alarms  ground  first person
+                                                                                    a flight   shown    in a photo
+nothing                             0% (0% to 0%)         0% (0% to 0%)                  6.0    4.4%         never
+a wrong place, never corrected      0% (0% to 0%)         0% (0% to 0%)                  2.9    2.0%         never
+the right place for half the groups 43% (34% to 53%)      24% (15% to 33%)               3.3    2.5%         146 s
+the right place for every group     70% (57% to 83%)      34% (24% to 44%)               3.4    2.1%         128 s
+the right place and the part of it  96% (92% to 99%)      50% (40% to 60%)               3.9    1.7%          86 s
+
+The same missions, one level minus another
+  wrong - none          in a low photo +0% (+0% to +0%)        found +0% (+0% to +0%)
+  incomplete - none     in a low photo +43% (+34% to +53%)     found +24% (+15% to +33%)
+  area - none           in a low photo +70% (+57% to +83%)     found +34% (+24% to +44%)
+  area - incomplete     in a low photo +27% (+16% to +36%)     found +9% (+3% to +17%)
+  exact - area          in a low photo +26% (+13% to +40%)     found +16% (+7% to +26%)
+
+In the flights with the right place for half the groups
+  groups with a place   46 people, in a low photo 70% (57% to 82%)
+  groups with nothing   28 people, in a low photo 0% (0% to 0%)
+
+Found, of the people in a low photo: none 0 of 0, wrong 0 of 0, incomplete 18 of 32, area 25 of 52, exact 37 of 71
+
+Who the reports to the rescue team were about
+  nothing                             166 reports: 0% missing people, 42% residents, 58% nobody
+  a wrong place, never corrected      125 reports: 0% missing people, 62% residents, 38% nobody
+  the right place for half the groups 108 reports: 17% missing people, 34% residents, 49% nobody
+  the right place for every group     111 reports: 23% missing people, 29% residents, 49% nobody
+  the right place and the part of it  122 reports: 30% missing people, 19% residents, 51% nobody
+  all flights                         632 reports: 13% missing people, 38% residents, 49% nobody
+
+A flight lasts 568 s and covers 5.2 km.
+A plain back-and-forth search of the whole map with the same drone, worked out and not flown:
+  from 33 m: 2050 photos, 22 flights
+  from 60 m: 621 photos, 12 flights

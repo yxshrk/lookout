@@ -1,13 +1,13 @@
 # Design log
 
-This is the working record of how Lookout was built, from 19 to 25 December 2026. Each part was written down before it was
+This is the working record of how Lookout was built, from 18 to 25 December 2026. Each part was written down before it was
 built or measured, with the pass mark set beforehand, and judged by an independent model. What failed is here too.
 
 **How to read it**
 
 - **It is history.** Numbers and settings were true on the day they were written, and later sections replace earlier ones.
   What the system does today is in [architecture.md](architecture.md), and today's results are in the
-  [README](../README.md#final-results).
+  [README](../README.md#how-it-was-tested).
 - **"Section 1" to "section 11" mean the first version of architecture.md**, as it was then.
 - **Paths that start with `runs/` are working files on the author's computer** and are not in this repository. The
   measurements the README relies on are in [`experiments/`](../experiments/README.md), with their scripts. Other numbers in
@@ -30,6 +30,7 @@ built or measured, with the pass mark set beforehand, and judged by an independe
 | 24 | Whether knowing where people live helps to find those nobody reports. It failed the first check, so it was not built |
 | 25 | Whether hearing the missing people's phones helps. A first trial says yes, and it is not built |
 | 26 | A cleaner structure for the code, with nothing changed in what it does |
+| 27 | How good the intel has to be: the same missions with nothing, a wrong place, half, the right place and the exact part |
 
 ## 12. How it has been checked, and what is still to do
 
@@ -1896,3 +1897,58 @@ through the real detector and one satellite picture through the real ground mode
 Nothing changed in what it does: 24 of 24 flights, all 7,507 random cases, everything sent to the models, the real detector's and ground model's answers, the
 drawn people, the experiments' reports and the 50 held-out missions are the same as before. One recorded place in one of the 24 flights was put right
 on the way: the old code had recorded a sighting at the wrong place, through a variable used twice. Not repeated: flights with Claude, which cost money.
+
+## 27. How good does the intel have to be? (set 25 December, before flying; result at the end)
+
+The 50 held-out missions either tell the drone the right place or nothing, or put a wrong place right during the flight. So they can't say what
+happens when nobody corrects a wrong report, or what a more exact one would be worth. This test flies the same people on the same ground five
+times and changes only what the drone is told. A second AI session designed and flew it. The author had asked how the drone does with wrong,
+partly right and fully right intel.
+
+**What stays the same**
+- The held-out missions 7008 to 7023, the first 16 that had not been scored. Same people, same spots, same battery, same vision models and second look.
+- The perfect reader commands. It passes on exactly what the brief says, so a bad result is never a reading mistake.
+- Everything is told at the start and nothing is corrected later.
+
+| Level | What the drone is told about each group |
+|---|---|
+| none | That they are missing, and no place |
+| wrong | A place at least 150 m from every missing person, called likely, and never taken back |
+| incomplete | The right place for half the groups, rounded up, and nothing for the rest |
+| area | The right place, called likely |
+| exact | The right place and the smallest part of it that has a name and holds the group |
+
+**What is counted:** the share of the 74 people who get into a low photo, which doesn't depend on the detector, and the share found. Levels are compared on
+the same missions, with 90% ranges.
+
+**What each result would mean, decided beforehand**
+- Wrong below none: a wrong report costs more than silence, and the 70% given to one report is the first thing to question.
+- Exact above area: asking a caller "which end?" is worth it.
+- Area far above none: the finds come from the intel and not from the search.
+- A range that includes zero is "not shown in 16 missions", never "no difference".
+
+**Result (25 December).** 80 flights, none flown twice, $3.99 for the second look ([record](../experiments/intel/score.txt)).
+
+| The drone is told | In a low photo | Found |
+|---|---|---|
+| Nothing | 0 of 74 | 0 of 74 |
+| A wrong place | 0 of 74 | 0 of 74 |
+| The right place for half the groups | 43% | 24% |
+| The right place | 70% | 34% |
+| The right place and the part | 96% | 50% |
+
+- **The finds come from the intel.** The right place adds 70 points (57 to 83) in a low photo and 34 (24 to 44) found.
+- **"Which end?" is worth asking:** 26 points (13 to 40) more in a low photo, and 16 (7 to 26) more found.
+- **Wrong against none can't be told apart.** Both are at zero, and nothing can come out below zero.
+- **One flight against 22.** A plain back-and-forth search of the whole map from 33 m, with the same drone, works out at 2,050 photos and 22 flights, or 12 from
+  60 m. That was calculated afterwards and not flown.
+- **Most reports are not a missing person.** Of 632 over the 80 flights, 13% were, 38% were residents and 49% nobody. With exact intel it was 30%, 19% and 51%.
+- **Nobody was found on the way.** In the flights with half the intel, none of the 28 people without a place got into a low photo.
+
+**What it can't show**
+- **That the chance without intel is zero.** With nothing to go on, the drone flies nearly the same blocks near its base every time. The 16 flights are closer
+  to one flight repeated than to 16 tries. They showed 4.4% of the ground each, so about 3 of 74 people would be expected by luck.
+- **What a real commander adds to it.** It makes mistakes of its own: from a caller's own words, it named the right place 67% of the time.
+- **Small differences.** There are only 16 missions, with drawn people.
+
+These flights used commit `ba0519e`, from before the restructuring of section 26, which changed nothing in what the drone does.

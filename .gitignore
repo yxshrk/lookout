@@ -7,8 +7,9 @@ data/
 .DS_Store
 .venv-agent/
 .claude/
-# missions experiments/coverage makes again from their seeds
+# missions experiments/coverage and experiments/intel make again from their seeds
 missions/camera/
+missions/intel-*/
 # pictures the experiments make again: they show real people
 experiments/**/*.jpg
 experiments/**/*.png

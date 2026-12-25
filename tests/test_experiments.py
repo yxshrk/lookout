@@ -19,6 +19,7 @@ SCORES = (
     "drawn/pairs",
     "reading/check",
     "coverage/score",
+    "intel/score",
 )
 
 
