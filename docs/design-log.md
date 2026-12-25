@@ -33,6 +33,7 @@ built or measured, with the pass mark set beforehand, and judged by an independe
 | 27 | How good the intel has to be: the same missions with nothing, a wrong place, half, the right place and the exact part |
 | 28 | Whether the ground model beats colour rules: a little on the drone's own photos, not on the satellite picture |
 | 29 | Corrections after the last review: whom a rescue is about, and three smaller ones |
+| 30 | Whether training on real flood pictures helps the detector: a little, and not enough to switch it on |
 
 ## 12. How it has been checked, and what is still to do
 
@@ -2001,3 +2002,54 @@ sent there uses the same name as the rescue record.
 
 **Looked at and left as it is: a repeat photo from another height.** The map gives it the same worth as a repeat from the same height, which was never
 measured. In the recorded flights the reviewer found no sign that this wastes looks, and changing it would change every flight.
+
+## 30. Training on real flood pictures (25 December; the detector stayed as it was)
+
+The detector learned from hikers and city streets, and on the flood map it misses most real people. So it was trained further on real flood ground. The rules
+and pass marks were written down before any labelling or training (`runs/flood-train/PLAN.md`, not in the repository).
+
+**Which ground.** A second drone map of Canoas, from 28 May 2024, two days after the mission map. Most of it shows the same ground, so only the part more than
+50 m away from the mission map was used, about 130 hectares in the west. The southern fifth of that was kept for validation. The mission map itself was used only for the test.
+
+**The labels.** Claude Fable 5.2 made them, and no person checked them. A person counted only if two looks agreed: pointed at in a whole square of 26 m, and
+called a person on a close cut-out. Whatever only one look saw was painted grey, so that training neither rewards nor punishes it.
+
+- That left 45 people to train on and 11 to validate on, which is very few.
+- The labeller was first tested on 320 cut-outs from HERIDAL, half on a marked person and half on nobody. It narrowly missed both pass marks: "person" for 77.5% of the marked people (80% needed) and
+  for 6.2% of the other spots (5% allowed). By the rule, no people should then have been taken from it. They were taken after all, because 9 of
+  its 10 "mistakes" turned out to be real people whom HERIDAL doesn't mark. This was decided before any label was made.
+
+**Training.** Three epochs from today's detector, with the flood squares as a fifth of every epoch. Of two candidates, the validation photos picked the one halfway between the old
+weights and the new.
+
+**The test, once.** The detector would be replaced only if it passed all four:
+
+| Test | Pass mark | Old | New | |
+|---|---|---|---|---|
+| Real people on the mission map, at 120 wrong boxes | 1.25 times as many | 209 | 228, or 1.09 times (90% range 1.02 to 1.17) | Failed |
+| The 35 residents, in one photo from 33 m | Not fewer | 4 | 4 | Passed |
+| Countryside, 31 photos | At most 3 points lower | 87.0% | 85.2% | Passed |
+| City, 517 photos | At most 3 points lower | 42.7% | 42.3% | Passed |
+
+The boxes of both detectors were judged in one shuffled pile, by the same AI model that made the labels. It didn't know whose box was whose. If it takes some object for a person, the new
+detector learned that too and gets credit for it.
+
+**Then it was flown.** The 16 intel missions of section 27, at the three levels where the drone gets anybody into a photo: 48 flights with each detector, on the same code. The new one's
+cut-off was 0.63, where it raises as many false alarms on the validation photos as the old one at 0.62. The rules, again set before the first flight, said that it helps if the whole
+range is above zero and false alarms rise by no more than 10%, to 186.
+
+| Of 222 (74 people at three levels) | Old | New |
+|---|---|---|
+| Missing people found | 80 | 100 (+20, 90% range +9 to +34) |
+| In a low photo and not found | 75 | 60 |
+| False alarms | 169 | 214 |
+| Listed residents spotted | 92 | 90 |
+
+By those rules the answer is "can't tell", because of the false alarms. Looked at afterwards:
+
+- **The extra false alarms are ones the detector is sure of,** 128 instead of 61. Those get no second look.
+- **They aren't hidden people.** At 40 of the 214 an AI model had also seen a person, and at 42 of the old one's 169.
+- **The gain is on drawn people.** On the real residents there was none, though the old detector helped to make that list.
+
+**What follows.** The old detector stayed. More labels from the same map look like a poor next step: of 338 spots drawn at random from those not yet looked at, 3 were people. A map of
+another flooded place, with more people outside, would teach it more.
