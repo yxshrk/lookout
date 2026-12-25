@@ -16,7 +16,7 @@
 
 The shares in the first point and the two minutes are from 16 missions of one flight each, where a script passed on the intel, so that they measure the drone and not the reader.
 
-**Under the hood:** a LangGraph agent on Claude, an MCP server, a Bayesian search planner, two vision models, and a flight simulator over a real map of the flooded city at 3.6 cm per pixel. Behind it are [13 experiments](docs/decisions.md) and nearly 500 automated tests.
+**Under the hood:** a LangGraph agent on Claude, an MCP server, a Bayesian search planner, two vision models, and a flight simulator over a real map of the flooded city at 3.6 cm per pixel. Behind it are [13 experiments](docs/decisions.md) and more than 500 automated tests.
 
 **On this page:** [Why](#why-build-this) · [How it works](#how-it-works) · [The parts, and why](#the-parts-and-why-each-is-there) · [Training](#how-the-vision-models-were-trained) · [Tests](#how-it-was-tested) · [In a real rescue](#what-it-could-mean-in-a-real-rescue) · [Limits](#limits) · [What's next](#whats-next) · [Try it](#try-it) · [The code](#the-code)
 
