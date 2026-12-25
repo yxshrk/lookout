@@ -16,7 +16,7 @@
 
 The shares in the first point and the two minutes are from 16 missions of one flight each, where a script passed on the intel, so that they measure the drone and not the reader.
 
-**Under the hood:** a LangGraph agent on Claude, an MCP server, a Bayesian search planner, two vision models, and a flight simulator over a real map of the flooded city at 3.6 cm per pixel. Behind it are [12 experiments](docs/decisions.md) and nearly 500 automated tests.
+**Under the hood:** a LangGraph agent on Claude, an MCP server, a Bayesian search planner, two vision models, and a flight simulator over a real map of the flooded city at 3.6 cm per pixel. Behind it are [13 experiments](docs/decisions.md) and nearly 500 automated tests.
 
 **On this page:** [Why](#why-build-this) · [How it works](#how-it-works) · [The parts, and why](#the-parts-and-why-each-is-there) · [Training](#how-the-vision-models-were-trained) · [Tests](#how-it-was-tested) · [In a real rescue](#what-it-could-mean-in-a-real-rescue) · [Limits](#limits) · [What's next](#whats-next) · [Try it](#try-it) · [The code](#the-code)
 
@@ -93,9 +93,16 @@ In a place that is half roofs and half water, this puts 87% of the chance on the
 
 **What changes during a flight.** The weights don't, but the map does. Each photo that shows nobody lowers the chance there, so ground that hasn't been searched moves up, water included. The agent can also switch the weights off for a place, if a report puts somebody at the water's edge or under trees.
 
-**Why not change the weights when few people turn up?** Finding nobody says little: one low photo spots only 11 to 15% of the real people in it, so they may be there and missed. And one flight gets low photos of only about 2% of the map, so weights changed at random would mostly send it to worse ground. The better way is to [learn them](#other-steps) from where people do turn up.
+**Would other weights find more people?** Probably not many more. Tuning them well would be hard: where somebody ends up in a flood depends on where they were, what hour it was, how fast the water rose and whether it carried them away, and no fixed set of weights captures that. So the simplest choice was tested instead, all ground counted alike. In 384 simulated flights, with reports that named the right place, it made no clear difference:
 
-**What isn't known.** The assumption is sensible but not proven. The weights were set by hand, and nobody has measured how many more people they help find. The test missions can't show it: they never put a missing person on ground that these rules, run on the drone's own map, read as water. The 35 real residents counted on that map don't settle it either. They were rarely under trees, but for its size the water had about as many of them as the roofs and streets, mostly wading or in boats†. That was by day, about three weeks after the flood hit, when people were getting around rather than waiting for rescue.
+| Share of people in a low photo† | These weights | Equal weights | Difference (90% range) |
+|---|---|---|---|
+| Everybody out of the water | 84% | 87% | +3 points (−1 to +6) |
+| Everybody in the water | 86% | 86% | 0 points (−4 to +4) |
+
+The reason is the size of a photo. Inside the named places, 96% of the water is within one low photo of a roof or dry ground†, so a drone that photographs the roofs gets the water between them too. Knowing the right place matters far more than the weights: [naming the exact part of it](#1-how-good-does-the-intel-have-to-be) took the share from 70% to 96%.
+
+**What isn't known.** How many people really are in the water. The 35 real residents counted on the map don't settle it. They were rarely under trees, but for its size the water had about as many of them as the roofs and streets, mostly wading or in boats†. That was by day, about three weeks after the flood hit, when people were getting around rather than waiting for rescue. The test above also leaves two things open. It used a stand-in detector, and a real one may find somebody in the water harder to spot. And with no place reported and the whole map to search, the weights may matter more.
 
 ### The planner decides where to fly
 
@@ -222,7 +229,7 @@ Both models are set to raise the same number of false alarms, about 0.6 a photo.
 - **Every missing person is in a place with a name,** one of 14 between 80 × 55 m and 420 × 475 m. Nobody is in the water, because the ground model can't yet tell where its edge is.
 - **Most sightings aren't a missing person.** Even with exact intel only 3 in 10 were. About half matched nobody on record, and the rest were residents who were really outside when the map was photographed. Things the detector was sure of, such as litter and street lamps†, get no second look.
 - **The agent and the second look need a connection.** Without one the drone flies on with keyword rules and its own detector.
-- **The tests are small,** seven missions and 16, so the leads are clear but their exact size isn't. The code has also been [corrected since the agent test](docs/design-log.md#21-corrections-after-a-code-review-23-december), so a new run would give other numbers.
+- **The tests are small,** seven missions and 16, so the leads are clear but their exact size isn't. The code has also been [corrected since the agent test](docs/design-log.md#21-corrections-after-a-code-review-23-december). Flown again on the corrected code, the main results held†: the agent on Claude still got the drone to 15 of the 19, and the keyword rules to 9. The 70% stayed at 70%, and the 96% came out at 93%. The small model was flown again in only two of the seven missions, where it got the drone to 4 people of 5 instead of 2, so its row may be too low.
 - **The real people were counted by an AI model**, Claude Fable 5.2, without seeing what the detector had said. No person has checked most of that count.
 
 ## What's next
@@ -244,11 +251,10 @@ This is the biggest next step. Today the drone trusts its reports, so if one is 
 ### Other steps
 
 1. **Fly all day, not once.** Today a mission is one battery. In a real search the drone would land, swap batteries and go again, with everything that has come in since. People who have just been rescued know who else was with them, so every find can lead to the next. The question would then be the fewest flights and minutes until nearly everyone is found, and how much sooner that is than with a plain sweep.
-2. **Learn the ground weights.** Start with two theories, "people are on roofs" and "people are in the water", and lean towards the one that fits where people turn up. One flight sees too few people for that, so it belongs with flying all day. It needs new test missions first, with some people in the water: today's have none.
-3. **Let the agent ask back.** It could radio "which corner of the fan streets?" when a report names a big place.
-4. **Train the detector on more flood photos.** The [first try](#how-the-vision-models-were-trained) had only 45 people to learn from. The next one needs more people photographed in floods, and more of the litter, street lamps and dead trees it takes for them.
-5. **Give every sighting a second look**, including the ones the detector is sure of.
-6. **Fly all 50 test missions**, and have a person check the count of real people.
+2. **Let the agent ask back.** It could radio "which corner of the fan streets?" when a report names a big place.
+3. **Train the detector on more flood photos.** The [first try](#how-the-vision-models-were-trained) had only 45 people to learn from. The next one needs more people photographed in floods, and more of the litter, street lamps and dead trees it takes for them.
+4. **Give every sighting a second look**, including the ones the detector is sure of.
+5. **Fly all 50 test missions**, and have a person check the count of real people.
 
 ## Setup
 
