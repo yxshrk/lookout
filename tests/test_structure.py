@@ -90,12 +90,10 @@ def test_every_import_finds_what_it_names(monkeypatch):
     for path in [*CODE.rglob("*.py"), *(ROOT / "experiments").rglob("*.py"), *(ROOT / "tests").glob("*.py")]:
         for module, name, line in imports(path):
             try:
-                there = importlib.import_module(module)
-            except ModuleNotFoundError as error:
+                if not hasattr(importlib.import_module(module), name):
+                    importlib.import_module(f"{module}.{name}")  # the name is a file of its own
+            except ModuleNotFoundError as error:  # fine if it is a package that is not installed here, such as PyTorch
                 assert not (error.name or "").startswith(("lookout", "experiments")), f"{path}:{line}: {error}"
-                continue  # it needs a package that is not installed here, such as PyTorch
-            if not hasattr(there, name):
-                importlib.import_module(f"{module}.{name}")
 
 
 def test_every_file_named_in_a_comment_is_there():
