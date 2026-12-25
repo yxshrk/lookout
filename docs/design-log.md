@@ -34,6 +34,7 @@ built or measured, with the pass mark set beforehand, and judged by an independe
 | 28 | Whether the ground model beats colour rules: a little on the drone's own photos, not on the satellite picture |
 | 29 | Corrections after the last review: whom a rescue is about, and three smaller ones |
 | 30 | Whether training on real flood pictures helps the detector: a little, and not enough to switch it on |
+| 31 | All fifty test missions: the 43 that section 19 left out, with Claude, the answer key and the keyword rules |
 
 ## 12. How it has been checked, and what is still to do
 
@@ -2053,3 +2054,25 @@ By those rules the answer is "can't tell", because of the false alarms. Looked a
 
 **What follows.** The old detector stayed. More labels from the same map look like a poor next step: of 338 spots drawn at random from those not yet looked at, 3 were people. A map of
 another flooded place, with more people outside, would teach it more.
+
+## 31. The other 43 test missions (26 December)
+
+Section 19 planned fifty missions and stopped after seven. These are the rules for the rest, written before the first of them was flown.
+
+- **What is flown:** missions 7008 to 7050 with three readers: Claude Sonnet, the mission's answer key and the keyword rules. That is 129 flights. Qwen isn't flown, by the
+  author's choice, and neither is the drone with nobody reading. Their figures stay those of the seven missions.
+- **On which code:** `main` at 7484ee2, unchanged until the last flight.
+- **The first seven** aren't flown again. They count as flown for the second time on 25 December (section 29's code and one fix that isn't on `main`). All 190 decisions of those
+  flights were fed through both versions and came out the same, so the fix changed nothing there.
+- **What is counted,** as in section 19: the share of the missing people placed by a report or the brief who are in a low photo, and the people found (a report within 2 m).
+- **Four comparisons:** Claude against the rules, and the answer key against Claude, each on both figures. They are paired by mission, with a 90% range from drawing the missions again
+  10,000 times. A difference is shown only if its range leaves out zero.
+- **Reported twice:** over all fifty, which is what section 19 planned, and over the 43 alone, because the results of the first seven were known when these rules were written.
+- **A flight is flown again** only if it crashed or lost its connection, never for its result.
+- **Whatever comes out replaces the seven missions in the README,** also if Claude's lead over the rules gets smaller or isn't shown.
+
+**Known beforehand.** Claude flew mission 7008 once before, and a fault was found in it: somebody seen in a photo took the last name on the list and kept out a driver whom a report
+named. The author decided not to change the code for so rare a case, so 7008 is flown and counted with the fault in. The missing people of 7008 to 7023, but not their reports, were also used in the intel test
+(section 27).
+
+**What we expect:** Claude ahead of the rules on people reached, by less than the 39 points of the first seven missions. Claude close behind the answer key. On people found, the same order with smaller gaps.
