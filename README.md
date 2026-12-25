@@ -8,13 +8,13 @@
 
 **What it does on one ten-minute battery,** over real pictures of a flooded city, with computer-drawn missing people:
 
-- **It gets most of the missing people in front of its camera, in one flight.** Given the right place for everyone, it photographs 70% of them from low down and finds 34%. Told which part of the place as well, it photographs 96% and finds 50%. Sweeping the whole area back and forth would take about 20 flights.
-- **It is quick.** With good intel, the first missing person is typically in a photo about two minutes after take-off.
+- **It gets most of the missing people in front of its camera, in one flight.** Given the right place for everyone, it photographs 70% of them from low down and finds 34%. Told which part of the place as well, it photographs 96% and finds 50%. Sweeping the whole area back and forth would take 12 to 22 flights, depending on the height.
+- **It is quick, and it gets home.** With good intel, the first missing person is typically in a photo about two minutes after take-off. In all 116 recorded flights, the drone landed with its 30-second battery reserve untouched†.
 - **Its agent does as well as an answer key.** Over seven missions with vague, late and wrong reports, the agent got the drone to 15 of the 19 people the reports gave a place for. An answer key, which already knows what every report means, also got it to 15. A simple program that only spots place names got it to 9. (These reports were made from set phrases. [Free-worded calls are harder](#2-can-the-agent-read-the-intel).)
-- **Its agent can't crash the drone or call off a search.** It has three tools, none of which flies, and code checks every line it hands in. When a small model tried to mark a family of three as safe though nobody had rescued them, it was refused.
-- **Its person detector was trained on a MacBook.** It now finds 86% of people in countryside photos instead of 70%, and 43% in city photos instead of 28%, with no more false alarms.
+- **Its agent can't crash the drone, or simply declare somebody safe.** It has three tools, none of which flies. Code checks every line it hands in, and a "safe" has to be backed by the rescue team's own records. When a small model tried to mark a family of three as safe though nobody had rescued them, it was refused.
+- **Its person detector was trained on a MacBook.** It now finds 86% of people in countryside photos instead of 70%, and 43% in city photos instead of 28%, with no more false alarms. The 86% would read 91%, but most of the public test photos turned out to share pictures or ground with the training set, so only the 31 clean ones count.
 
-The first two are from 16 missions of one flight each, where a script passed on the intel, so that they measure the drone and not the reader.
+The shares in the first point and the two minutes are from 16 missions of one flight each, where a script passed on the intel, so that they measure the drone and not the reader.
 
 **Under the hood:** a LangGraph agent on Claude, an MCP server, a Bayesian search planner, two vision models, and a flight simulator over a real map of the flooded city at 3.6 cm per pixel. Behind it are [11 experiments](docs/decisions.md) and nearly 500 automated tests.
 
@@ -191,9 +191,10 @@ Seven other missions, each flown once with five different readers. Reports come 
 
 "Reached" means that the drone took a low photo with the person in it.
 
-- **The agent did as well as the answer key on every mission.** The key was made to answer 20 seconds late, because a model needs time to think too. Averaged over the missions, the agent led the keyword rules by 39 points (90% range 14 to 68).
+- **The agent did as well as the answer key on every mission.** The key was made to answer 20 seconds late, because a model needs time to think too. Claude needed only 3.5 seconds on average, so that delay favoured the agent a little. Averaged over the missions, the agent led the keyword rules by 39 points (90% range 14 to 68).
 - **It recovers from wrong intel, if somebody corrects it.** Three people were first reported in the wrong place and put right a minute or more later. The agent got the drone to all three, and the keyword rules to one.
 - **Code catches dangerous mistakes.** The small model once tried to mark a family of three as safe with no rescue behind it. That would have ended the search for them, and it was refused.
+- **It can't catch all of them.** Code checks that the report an answer cites exists, not that it really says so. The small model called 10 places empty and was wrong about 8, and those lines were accepted. That is why such a place keeps a tenth of its chance and is never ruled out. Claude's 7 were all right.
 - **Real callers will be harder to read.** These reports were made from set phrases. On 30 calls that another model wrote in its own words, the agent picked the right place 67% of the time.
 
 ### 3. Can the drone see people?
@@ -214,7 +215,7 @@ Both models are set to raise the same number of false alarms, about 0.6 a photo.
 ## What it could mean in a real rescue
 
 - **The search starts at once.** When the intel was right, the first missing person was typically in a photo about two minutes after take-off, with nobody flying and nobody watching a screen.
-- **It saves flights for the people somebody has reported.** One flight with good intel got most of them into a photo. A plain back-and-forth search of the whole area would need about 20 from the lowest height. For people nobody has reported, there is still no way round that full search.
+- **It saves flights for the people somebody has reported.** One flight with good intel got most of them into a photo. A plain back-and-forth search of the whole area would need 22 from 33 m up, or 12 from 60 m, where people are harder to spot. For people nobody has reported, there is still no way round that full search.
 - **It shows which question to ask a caller.** If the place is big, ask which part. That took the share found from 34% to 50%, with the same drone and the same ten minutes.
 
 **The flights use realistic speeds.** A mission lasts nine and a half minutes and covers about 5 km, at 15 m/s in level flight. A professional drone, [DJI's Matrice 30](https://enterprise.dji.com/matrice-30/specs), is rated for up to 23 m/s and 41 minutes, so a real one could search for longer.
@@ -222,6 +223,7 @@ Both models are set to raise the same number of false alarms, about 0.6 a photo.
 ## Limits
 
 - **It has only flown in simulation.** The map is real, but the ground is flat, there is no wind, the camera always points straight down, and nobody moves. The drone also comes down a little faster than a Matrice 30, at 6 m/s instead of 5. It isn't ready for a real rescue.
+- **It flies home low.** Long hops are flown at 120 m, clear of buildings, but the way home is flown at the height of the last photo, mostly 33 m†. A flat map hides that. A real drone would have to climb first.
 - **Every missing person is in a place with a name,** one of 14 between 80 × 55 m and 420 × 475 m. Nobody is in the water, because the ground model can't yet tell where its edge is.
 - **Most sightings aren't a missing person.** Even with exact intel only 3 in 10 were. About half matched nobody on record, and the rest were residents who were really outside when the map was photographed. Things the detector was sure of, such as litter and street lamps†, get no second look.
 - **The agent and the second look need a connection.** Without one the drone flies on with keyword rules and its own detector.
