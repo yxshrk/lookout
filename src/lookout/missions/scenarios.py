@@ -15,13 +15,15 @@ from pathlib import Path
 import numpy as np
 
 from ..agent.intel import Document, FieldReport, Intel, Place, words
-from ..drone.onboard import Rules
-from .bigmap import TiledGround, satellite_view
-from .figures import Light
-from .scene import Scene, load_orthophoto, place_people_at
-from .sim import Box, Camera, DroneSpec
+from ..aircraft import Camera, DroneSpec
+from ..drone.rules import Rules
+from ..geometry import Box
+from ..paths import MISSIONS
+from ..simulator.bigmap import TiledGround, satellite_view
+from ..simulator.figures import Light
+from ..simulator.people import place_people_at
+from ..simulator.scene import Scene, load_orthophoto
 
-MISSIONS = Path("missions")
 GROUND_GSD = 0.035  # metres per pixel a small map is flown at: sharp enough to go down to 16 m
 SATELLITE_PX = 2600  # width the satellite picture is cut out at, about 0.8 m per pixel
 
@@ -46,8 +48,10 @@ class Scenario:
     bystanders: tuple[tuple[float, float], ...] = ()  # real people who were there when the map was photographed
     satellite: np.ndarray | None = None  # the same ground from space, taken before the flight
     satellite_date: str = ""
-    rescues: dict[int, tuple[str, int]] = field(default_factory=dict)  # report -> whom it tells were rescued, and how many
-    key: dict | None = None  # what a perfect reader changes on each report (0 is the brief); only the perfect reader and scoring use it
+    # report -> whom it tells were rescued, and how many
+    rescues: dict[int, tuple[str, int]] = field(default_factory=dict)
+    # what a perfect reader changes on each report (0 is the brief); only the perfect reader and scoring use it
+    key: dict | None = None
     mentioned: tuple[bool, ...] = ()  # per person: whether a report or the brief says where they really are
 
     def intel(self) -> Intel:
@@ -64,29 +68,40 @@ def load(name: str, folder: Path = MISSIONS) -> Scenario:
     if name not in available(folder):
         raise ValueError(f"there is no mission {name!r}; choose from {', '.join(available(folder))}")
     data = json.loads((folder / f"{name}.json").read_text())
-    base = folder if (folder / "maps").is_dir() else folder.parent  # a set of missions in a folder of its own shares the maps
+    # a set of missions in a folder of its own shares the maps
+    base = folder if (folder / "maps").is_dir() else folder.parent
     chart = json.loads((base / "maps" / f"{data['map']}.json").read_text())
     root = base.resolve().parent
-    ground = _ground(root / chart["image"], chart.get("gsd"))
+    ground = bare_ground(root / chart["image"], chart.get("gsd"))
     people = [(p["x"], p["y"], p["pose"], p.get("wearing"), p.get("height")) for p in data["people"]]
     return Scenario(
-        name=name, title=data["title"],
+        name=name,
+        title=data["title"],
         scene=place_people_at(ground, people, data["decoys"], data["seed"], light=Light(**chart.get("light", {}))),
-        home=tuple(chart["home"]), places=tuple(Place(p["name"], *p["box"], p["about"]) for p in chart["places"]),
+        home=tuple(chart["home"]),
+        places=tuple(Place(p["name"], *p["box"], p["about"]) for p in chart["places"]),
         brief=data["brief"],
         reports=tuple(FieldReport(i, r["t"], r["source"], r["text"]) for i, r in enumerate(data["reports"], 1)),
-        documents=tuple(Document(p.read_text().splitlines()[0].lstrip("# "), p.read_text().split("\n", 1)[1])
-                        for p in sorted((base / "guidance").glob("*.md"))),
-        spec=DroneSpec(battery_s=data.get("battery_s", 600.0), **chart.get("drone", {})), credit=chart["credit"], seed=data["seed"],
-        missing=data.get("missing", len(people)), no_fly=tuple(tuple(box) for box in chart.get("no_fly", ())),
+        documents=tuple(
+            Document(p.read_text().splitlines()[0].lstrip("# "), p.read_text().split("\n", 1)[1])
+            for p in sorted((base / "guidance").glob("*.md"))
+        ),
+        spec=DroneSpec(battery_s=data.get("battery_s", 600.0), **chart.get("drone", {})),
+        credit=chart["credit"],
+        seed=data["seed"],
+        missing=data.get("missing", len(people)),
+        no_fly=tuple(tuple(box) for box in chart.get("no_fly", ())),
         bystanders=tuple(tuple(spot) for spot in chart.get("bystanders", ())),
         camera=Camera(**chart.get("camera", {})),
         rules=Rules(**{k: tuple(v) if isinstance(v, list) else v for k, v in chart.get("rules", {}).items()}),
         satellite=_satellite(root / chart["satellite"], root / chart["image"]) if "satellite" in chart else None,
         satellite_date=chart.get("satellite_date", ""),
         rescues=rescue_records(data),
-        key={0: data["brief_key"], **{i: r["key"] for i, r in enumerate(data["reports"], 1)}} if "brief_key" in data else None,
-        mentioned=tuple(p.get("mentioned", True) for p in data["people"]))
+        key={0: data["brief_key"], **{i: r["key"] for i, r in enumerate(data["reports"], 1)}}
+        if "brief_key" in data
+        else None,
+        mentioned=tuple(p.get("mentioned", True) for p in data["people"]),
+    )
 
 
 def rescue_records(mission: dict) -> dict[int, tuple[str, int]]:
@@ -102,8 +117,8 @@ def rescue_records(mission: dict) -> dict[int, tuple[str, int]]:
 
 
 def in_records(records: dict[int, tuple[str, int]], report: int, person: str, how_many: int) -> bool:
-    """Whether the ground team's records show these very people rescued in this report. The agent picks its own names, so
-    "the old couple" is the team's "couple", but a name that lacks the team's words is somebody else, and a rescue of
+    """Whether the ground team's records show these very people rescued in this report. The agent picks its own names,
+    so "the old couple" is the team's "couple", but a name that lacks the team's words is somebody else, and a rescue of
     three does not close a case of five."""
     who, size = records.get(report, ("", 0))
     named = set(words(who))
@@ -111,8 +126,9 @@ def in_records(records: dict[int, tuple[str, int]], report: int, person: str, ho
 
 
 @lru_cache(maxsize=1)
-def _ground(path: Path, gsd: float | None) -> Scene:
-    """The map without people. One that knows its own scale is read piece by piece, since it can be far too big to load."""
+def bare_ground(path: Path, gsd: float | None) -> Scene:
+    """The map without people. One that knows its own scale is read piece by piece, since it can be far too big to
+    load."""
     if gsd is None:
         ground = TiledGround(path)
         return Scene(path.stem, ground, ground.gsd, [], valid=ground.valid(2000))

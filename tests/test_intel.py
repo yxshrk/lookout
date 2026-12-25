@@ -2,10 +2,17 @@ from lookout.agent.intel import Document, FieldReport, Intel, Place
 
 
 def intel():
-    return Intel("Two hikers are missing.", [Place("gully", 1, 2, 3, 4, "Dry stream bed.")],
-                 [Document("Lost people", "# Behaviour\n\nYoung children: they often hide under bushes.\n\n"
-                                          "Hikers: they follow tracks downhill.")],
-                 [FieldReport(1, 0, "Police", "Car is empty."), FieldReport(2, 90, "Farmer", "Two walkers by the stream.")])
+    return Intel(
+        "Two hikers are missing.",
+        [Place("gully", 1, 2, 3, 4, "Dry stream bed.")],
+        [
+            Document(
+                "Lost people",
+                "# Behaviour\n\nYoung children: they often hide under bushes.\n\nHikers: they follow tracks downhill.",
+            )
+        ],
+        [FieldReport(1, 0, "Police", "Car is empty."), FieldReport(2, 90, "Farmer", "Two walkers by the stream.")],
+    )
 
 
 def test_reports_arrive_when_they_are_due_and_only_once():

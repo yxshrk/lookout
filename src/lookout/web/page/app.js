@@ -89,7 +89,6 @@ function card(e) {
     case "visit": return build("drone", `Visit ${e.name} ended`, `${e.place}: ${e.photos} photo${e.photos === 1 ? "" : "s"}, `
                                + `${e.sightings.length ? `saw ${e.sightings.join(", ")}` : "nobody seen"}, now ${percent(e.searched)} searched.`);
     case "task":
-      if (e.wide) return null;
       return build("drone", "Why here", `${e.name}: expects ${value(e)} of battery.`,
                    e.others.length ? `Next best: ${e.others.map(o => `${o.name}, ${few(60 * o.finds / o.seconds)} a minute`).join("; ")}` : "");
     case "photo":

@@ -30,7 +30,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
-from .heridal import CROP, Box, boxes_in_crop, choose_crops, read_coco, thumbnail, write_coco
+from ..vision.tiles import CROP
+from .heridal import Box, boxes_in_crop, choose_crops, read_coco, thumbnail, write_coco
 
 PEOPLE = (1, 2)  # "pedestrian" is someone standing or walking, "people" someone in any other position
 IGNORED = 0
@@ -66,8 +67,9 @@ def load(root: Path, photo_id: str) -> tuple[Image.Image, list[Box]]:
     for area in ignored:
         draw.rectangle(area, fill=GREY)
     middles = [((x0 + x1) / 2, (y0 + y1) / 2) for x0, y0, x1, y1 in people]
-    return photo, [p for p, (x, y) in zip(people, middles)
-                   if not any(a <= x <= c and b <= y <= d for a, b, c, d in ignored)]
+    return photo, [
+        p for p, (x, y) in zip(people, middles) if not any(a <= x <= c and b <= y <= d for a, b, c, d in ignored)
+    ]
 
 
 def make_splits(root: Path, val_share: float = 0.05, test_share: float = 0.08, seed: int = 0) -> dict[str, list[str]]:
@@ -110,8 +112,9 @@ def _crop_photo(photo_id: str, root: Path, out: Path, size: int) -> list[tuple[s
     return written
 
 
-def export_mixed(root: Path, splits: dict[str, list[str]], heridal_crops: Path, out: Path, size: int = CROP,
-                 workers: int = 4) -> dict[str, dict[str, int]]:
+def export_mixed(
+    root: Path, splits: dict[str, list[str]], heridal_crops: Path, out: Path, size: int = CROP, workers: int = 4
+) -> dict[str, dict[str, int]]:
     """HERIDAL's crops and new VisDrone crops in one COCO folder. HERIDAL's files are linked, not copied."""
     stats = {}
     for split, folder in (("train", "train"), ("val", "valid")):
@@ -124,8 +127,13 @@ def export_mixed(root: Path, splits: dict[str, list[str]], heridal_crops: Path, 
         job = partial(_crop_photo, root=root, out=target, size=size)
         with ProcessPoolExecutor(min(workers, os.cpu_count() or 1)) as pool:
             city = [c for photo in pool.map(job, splits[split], chunksize=16) for c in photo]
-        write_coco(target, country + city, size, "HERIDAL crops (CC BY 3.0, doi:10.5281/zenodo.5662351) and VisDrone-DET crops")
+        write_coco(
+            target, country + city, size, "HERIDAL crops (CC BY 3.0, doi:10.5281/zenodo.5662351) and VisDrone-DET crops"
+        )
         for name, crops in (("countryside", country), ("city", city)):
-            stats[f"{split}, {name}"] = {"crops": len(crops), "people": sum(len(b) for _, b in crops),
-                                         "empty_crops": sum(not b for _, b in crops)}
+            stats[f"{split}, {name}"] = {
+                "crops": len(crops),
+                "people": sum(len(b) for _, b in crops),
+                "empty_crops": sum(not b for _, b in crops),
+            }
     return stats

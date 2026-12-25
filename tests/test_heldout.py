@@ -1,4 +1,5 @@
-"""The held-out missions: made by code, frozen before any flight, fair, and with a key that the case file takes whole."""
+"""The held-out missions: made by code, frozen before any flight, fair, and with a key that the case file takes
+whole."""
 
 import json
 from functools import partial
@@ -6,14 +7,17 @@ from pathlib import Path
 
 import pytest
 
-from lookout.agent.casefile import Casefile, answer_for, place_names
-from lookout.agent.planners import KeyReader
-from lookout.simulator import heldout
-from lookout.simulator.scenarios import in_records, rescue_records
+from lookout.agent.commanders import KeyCommander
+from lookout.geometry import inside
+from lookout.missions import heldout
+from lookout.missions.scenarios import in_records, rescue_records
+from lookout.search.casefile import Casefile, answer_for
+from lookout.search.places import place_names
 
 ROOT = Path(__file__).parent.parent
 SET = ROOT / "missions" / "heldout"
-FINGERPRINT = "1bc3281f65e8778364f054c09034b19d430fad46731d7375d41e2402c804d5b0"  # written 2026-12-22, before any flight
+# written 2026-12-22, before any flight
+FINGERPRINT = "1bc3281f65e8778364f054c09034b19d430fad46731d7375d41e2402c804d5b0"
 MISSIONS = sorted(SET.glob("*.json"))
 CHART = json.loads((ROOT / "missions/maps/canoas.json").read_text())
 MAPPED = (ROOT / CHART["image"]).exists()
@@ -35,15 +39,17 @@ def test_the_set_comes_from_the_seeds_and_every_mission_is_fair():
 def read_with_the_key(mission: dict) -> tuple[Casefile, list[str]]:
     """Every report in order, answered by the perfect reader through the same form and checks a model gets."""
     case = Casefile(mission["missing"], place_names(p["name"] for p in CHART["places"]))
-    case.confirms = partial(in_records, rescue_records(mission))
-    reader = KeyReader({0: mission["brief_key"], **{i: r["key"] for i, r in enumerate(mission["reports"], 1)}})
-    case.add_report(0, "Brief", mission["brief"])
+    case.roster.confirms = partial(in_records, rescue_records(mission))
+    reader = KeyCommander({0: mission["brief_key"], **{i: r["key"] for i, r in enumerate(mission["reports"], 1)}})
+    case.sources.add_report(0, "Brief", mission["brief"])
     refused = []
     for number in range(len(mission["reports"]) + 1):
         if number:
             report = mission["reports"][number - 1]
-            case.add_report(number, report["source"], report["text"])
-        answer = reader.ask("", f"NEW\nReport {number}, x: \"y\"\n\nPEOPLE\n", answer_for(case, [p["name"] for p in CHART["places"]]))
+            case.sources.add_report(number, report["source"], report["text"])
+        answer = reader.ask(
+            "", f'NEW\nReport {number}, x: "y"\n\nPEOPLE\n', answer_for(case, [p["name"] for p in CHART["places"]])
+        )
         refused += case.apply(answer)
     return case, refused
 
@@ -54,14 +60,15 @@ def test_the_case_file_takes_the_whole_key_and_it_points_at_everyone_a_report_pl
     case, refused = read_with_the_key(mission)
     assert refused == []
     boxes = {p["name"]: p["box"] for p in CHART["places"]}
-    inside = lambda p, place: boxes[place][0] <= p["x"] <= boxes[place][2] and boxes[place][1] <= p["y"] <= boxes[place][3]  # noqa: E731
     for person in mission["people"]:
         aimed = [t for t in case.targets if t.person == person["group"]]
-        assert person["mentioned"] == any(inside(person, t.place) for t in aimed), person["about"]
+        assert person["mentioned"] == any(inside(boxes[t.place], person["x"], person["y"]) for t in aimed), person[
+            "about"
+        ]
         if not person["mentioned"]:
             assert person["group"] not in {p.name for p in case.people}
     assert all(p.status == "missing" for p in case.people if p.name in {q["group"] for q in mission["people"]})
-    assert not any(inside(p, c.place) for p in mission["people"] for c in case.cleared)
+    assert not any(inside(boxes[c.place], p["x"], p["y"]) for p in mission["people"] for c in case.cleared)
 
 
 def test_the_set_is_what_was_planned():
@@ -75,14 +82,16 @@ def test_the_set_is_what_was_planned():
 
 def test_a_mission_without_a_key_gets_nothing_from_the_perfect_reader():
     case = Casefile(2, place_names(["barn"]))
-    case.add_report(0, "Brief", "Two people are missing.")
-    answer = KeyReader().ask("", "NEW\nReport 0, Brief: \"Two people are missing.\"\n\nPEOPLE\n", answer_for(case, ["barn"]))
+    case.sources.add_report(0, "Brief", "Two people are missing.")
+    answer = KeyCommander().ask(
+        "", 'NEW\nReport 0, Brief: "Two people are missing."\n\nPEOPLE\n', answer_for(case, ["barn"])
+    )
     assert (answer.people, answer.targets, answer.cleared, answer.retract) == ([], [], [], [])
 
 
 @pytest.mark.skipif(not MAPPED, reason="the map has not been downloaded")
 def test_a_held_out_mission_loads_from_its_own_folder_with_its_key():
-    from lookout.simulator.scenarios import available, load
+    from lookout.missions.scenarios import available, load
 
     assert len(available(SET)) == 50
     s = load(MISSIONS[0].stem, SET)

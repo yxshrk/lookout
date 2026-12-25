@@ -57,14 +57,32 @@ def ask() -> None:
             ImageDraw.Draw(image).rectangle((80, 80, 160, 160), outline=(255, 212, 0), width=2)
         buffer = io.BytesIO()
         image.save(buffer, "JPEG", quality=93)
-        return {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": base64.b64encode(buffer.getvalue()).decode()}}
+        return {
+            "type": "image",
+            "source": {
+                "type": "base64",
+                "media_type": "image/jpeg",
+                "data": base64.b64encode(buffer.getvalue()).decode(),
+            },
+        }
 
     def one(spot):
-        content = [{"type": "text", "text": "The spot, 8 x 8 m:"}, picture(spot["at"], 8, 480),
-                   {"type": "text", "text": "Round it, 24 x 24 m:"}, picture(spot["at"], 24, 240)]
+        content = [
+            {"type": "text", "text": "The spot, 8 x 8 m:"},
+            picture(spot["at"], 8, 480),
+            {"type": "text", "text": "Round it, 24 x 24 m:"},
+            picture(spot["at"], 24, 240),
+        ]
         said = client.beta.messages.parse(
-            model="claude-fable-5-2", max_tokens=16000, system=INSTRUCTIONS, messages=[{"role": "user", "content": content}],
-            output_format=Answer, output_config={"effort": "medium"}, betas=["server-side-fallback-2026-07-01"], fallbacks="default").parsed_output
+            model="claude-fable-5-2",
+            max_tokens=16000,
+            system=INSTRUCTIONS,
+            messages=[{"role": "user", "content": content}],
+            output_format=Answer,
+            output_config={"effort": "medium"},
+            betas=["server-side-fallback-2026-07-01"],
+            fallbacks="default",
+        ).parsed_output
         return str(spot["position"]), said.model_dump() if said else {"answer": "cannot tell", "seen": "no answer"}
 
     with ThreadPoolExecutor(4) as pool:
@@ -83,18 +101,40 @@ def score() -> None:
     rows = [json.loads(line) for line in (HERE / "map.jsonl").read_text().splitlines()]
     cuts = [(r["photo"], s) for r in rows for s in r["spots"] if s["label"] in ("other", "marked other")]
     called = [truth[k["spot"]] for k in first if k["why"] == "called"]
-    out = [f"{len(called)} spots Sonnet ever called a person: Fable says {called.count('person')} are, {called.count('not a person')} are not, "
-           f"{called.count('cannot tell')} cannot tell. The same answer to {sum(same)} of {len(same)} repeats."]
+    out = [
+        f"{len(called)} spots Sonnet ever called a person: Fable says {called.count('person')} are, "
+        f"{called.count('not a person')} are not, "
+        f"{called.count('cannot tell')} cannot tell. The same answer to {sum(same)} of {len(same)} repeats."
+    ]
     for floor in FLOORS:
-        checked = [(k, c) for k in first if k["why"] == "called" and k["label"] != "AI resident" for c in k["cut_outs"]
-                   if c["score"] >= floor and truth[k["spot"]] == "not a person"]
+        checked = [
+            (k, c)
+            for k in first
+            if k["why"] == "called" and k["label"] != "AI resident"
+            for c in k["cut_outs"]
+            if c["score"] >= floor and truth[k["spot"]] == "not a person"
+        ]
         passed = sum(c["answer"] == "person" for _, c in checked)
-        unseen = [s for photo, s in cuts if s["score"] >= floor and (photo, s["n"]) not in shown and s["answer"] != "person"]
-        others = len(checked) + len(unseen) * np.mean([truth[k["spot"]] == "not a person" for k in never]) \
+        unseen = [
+            s for photo, s in cuts if s["score"] >= floor and (photo, s["n"]) not in shown and s["answer"] != "person"
+        ]
+        others = (
+            len(checked)
+            + len(unseen) * np.mean([truth[k["spot"]] == "not a person" for k in never])
             + sum(c["score"] >= floor for k in never if truth[k["spot"]] == "not a person" for c in k["cut_outs"])
-        people = [c["answer"] == "person" for k in first if truth[k["spot"]] == "person" for c in k["cut_outs"] if c["score"] >= floor]
-        out.append(f"  from {floor:.2f}: called a person {passed} of about {others:.0f} cut-outs of other things ({passed / others:.1%}), "
-                   f"and {sum(people)} of {len(people)} cut-outs of real people ({np.mean(people):.0%})")
+        )
+        people = [
+            c["answer"] == "person"
+            for k in first
+            if truth[k["spot"]] == "person"
+            for c in k["cut_outs"]
+            if c["score"] >= floor
+        ]
+        out.append(
+            f"  from {floor:.2f}: called a person {passed} of about {others:.0f} cut-outs of other things "
+            f"({passed / others:.1%}), "
+            f"and {sum(people)} of {len(people)} cut-outs of real people ({np.mean(people):.0%})"
+        )
     text = "\n".join(out) + "\n"
     (HERE / "key.txt").write_text(text)
     sys.stdout.write(text)

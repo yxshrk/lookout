@@ -13,7 +13,8 @@ built or measured, with the pass mark set beforehand, and judged by an independe
   measurements the README relies on are in [`experiments/`](../experiments/README.md), with their scripts. Other numbers in
   this log can't be checked from the repository.
 - **File names are as they were then.** On 24 December 2026 the code moved into folders: `src/lookout/judge.py`, for example, is
-  now `src/lookout/vision/judge.py`.
+  now `src/lookout/vision/judge.py`. On 25 December the larger files were split and some got a clearer name:
+  `planners.py`, for example, is now `agent/commanders.py`.
 - **The judges, reviewers and answer keys in this log are AI models**, unless it says a person did it.
 
 | Section | What it settles |
@@ -25,6 +26,10 @@ built or measured, with the pass mark set beforehand, and judged by an independe
 | 18, 19 | The benchmark, its rules and the pilot |
 | 20 | Whether the agent should look at sightings again. Checked on the flights, not built |
 | 21, 22 | What two code reviews found, and the corrections |
+| 23 | Whether a bigger camera or photos without stopping find more people. Tested without a detector, not built |
+| 24 | Whether knowing where people live helps to find those nobody reports. It failed the first check, so it was not built |
+| 25 | Whether hearing the missing people's phones helps. A first trial says yes, and it is not built |
+| 26 | A cleaner structure for the code, with nothing changed in what it does |
 
 ## 12. How it has been checked, and what is still to do
 
@@ -1490,3 +1495,404 @@ A slow model that does answer never brings in the rules. With stand-ins that tak
 flights were the same before and after, event for event. The small model did take longer than 60 s on the ground in 3 of 83
 recorded flights; those would now take off sooner. In 100 short flights with a line that dropped and came back at random, no
 report waited for more than one unanswered question, and a model that came back read every report once.
+
+## 23. Photographing more ground (set 25 December, before running; result at the end)
+
+Asked for by the author. People no report mentions are almost never reached: one of seven in the pilot with Claude, none
+with the perfect reader. One flight photographs 2.7% of the map from low down, so no reading can change that.
+
+**What is tried.** All of it is settings in the map file. No flight code changes.
+
+| Set-up | Camera | Search heights | Each photo costs |
+|---|---|---|---|
+| Today | 1280 x 960, 1.2 megapixels | 33, 45, 60 m | 2 s |
+| No stop | as today | as today | 1 s |
+| Medium camera | 2560 x 1920, 4.9 megapixels | 66, 90, 120 m | 2 s |
+| Large camera | 4000 x 3000, 12 megapixels, as in HERIDAL | 103, 120 m | 2 s |
+| Medium, no stop | 2560 x 1920 | 66, 90, 120 m | 1 s |
+| Large, no stop | 4000 x 3000 | 103, 120 m | 1 s |
+
+- **Same detail.** The lowest height of every set-up shows 3.6 cm of ground per pixel, as sharp as the map itself. So the
+  measured shares of people spotted carry over.
+- **1 s, not 0.** A drone that photographs in passing loses no time on a straight line, but it does at the end of each row. 0.1 s is
+  also run, as the best case. (At 0 the planner divides by zero when the drone is already in place.)
+- **120 m is the ceiling**, as today.
+
+**Dry flights.** The real planner, commanders, battery and map, but no detector, so nobody is ever seen. One takes about 2 s
+instead of 80. Checked on the 14 recorded flights of the keyword rules and the perfect reader: the same people got into a
+low photo in 13 of them, 9 against 9 with the rules and 14 against 15 with the perfect reader. The dry ones cover a little
+more ground, 3.0% against 2.6%.
+
+**Missions.** 40 new ones from the generator, seeds 9001 to 9040. The 50 held-out ones stay unread, for a final check.
+Commanders: the keyword rules and the perfect reader. Nothing is paid for.
+
+**Counted for each flight**
+- The share of the map in a low photo.
+- *An unreported person's chance*: of 500 spots drawn as the generator places people, the share in a low photo, and the chance of being
+  spotted there. This says more than the few unreported people do themselves.
+- Reported people: how many are in a low photo, and how many can be expected to be spotted.
+- False alarms to expect: the ground photographed at each sharpness times the false alarms per square kilometre in the 36 recorded
+  flights.
+
+The chance of being spotted uses the measured shares with the second look (35%, 17% and 15%), and what more photos add.
+
+**Pass mark for a set-up.** All three:
+1. An unreported person's chance of being spotted at least doubles.
+2. No fewer reported people can be expected to be spotted.
+3. At most 10 extra false alarms for each extra person expected to be spotted: the ratio set in section 15.
+
+Only set-ups that pass are flown for real, with the detector, and only with the author's yes.
+
+**What this can't show.** Whether the detector does as well in a photo with ten times the pixels, and how long that takes on board.
+Turns, wind and blur are not simulated. Dry flights also spend no battery on closer looks at doubtful spots, which flatters the cameras that
+give more false alarms.
+
+**Result (25 December): no real set-up passes, so nothing is changed and none was flown with the detector.** 640 dry flights, means a
+flight. The full table is in [score.txt](../experiments/coverage/score.txt).
+
+| Set-up | Reader | Map in a low photo | Unreported person spotted | Reported people in a low photo, of 158 | False alarms to expect | Extra alarms for each extra person | Marks passed |
+|---|---|---|---|---|---|---|---|
+| Today | rules | 3.1% | 1.1% | 64 | 6.9 | | |
+| No stop | rules | 3.3% | 1.6% | 64 | 6.2 | none | 2, 3 |
+| Medium camera | rules | 7.6% | 2.9% | 70 | 14.2 | 362 | 1, 2 |
+| Large camera | rules | 11.7% | 3.9% | 83 | 18.8 | 56 | 1, 2 |
+| Large, no stop | rules | 13.0% | 4.6% | 88 | 21.0 | 51 | 1, 2 |
+| Today | perfect | 2.5% | 0.2% | 119 | 5.4 | | |
+| No stop | perfect | 3.1% | 0.4% | 114 | 6.0 | no gain | none |
+| Medium camera | perfect | 6.7% | 1.3% | 124 | 13.9 | no gain | 1 |
+| Large camera | perfect | 10.7% | 2.8% | 141 | 17.2 | 45 | 1, 2 |
+| Large, no stop | perfect | 12.0% | 3.1% | 140 | 19.3 | 49 | 1, 2 |
+
+- **The camera matters, the stops hardly do.** Not stopping saves a second a photo, and most of a flight goes on flying. Even the best
+  case of 0.1 s a photo, which no drone can turn fast enough for, fails one mark with each reader.
+- **The large camera should spot more people**: about one more in every four or five flights, nearly all of them people a report
+  mentions. It is one more unreported person in about 60 flights.
+- **It fails on false alarms.** They go from 5 to 7 a flight to 17 to 21, which is 45 to 56 for each extra person, and the mark is 10.
+  With one flat rate for every height it is 35 to 78.
+- **Fewer false alarms would not save it.** A second look at the sure spots would help today's camera as well. If it halved the rate for
+  both (an assumption, not measured), the large camera would still give 22 to 28 for each extra person.
+- **Mark 1 depends on where unreported people are.** The large camera passes it in places no report speaks of and over the whole map
+  (about 4 times as much ground), but not over all named places (1.6 times, from the first scoring, which `flights.jsonl` no longer holds).
+
+**The measure was corrected after the first scoring.** At first the 500 spots were drawn from all 16 places. But the generator never puts an
+unreported person in a place that a report speaks of, and that is where the drone goes. None of the 24 unreported
+people in these missions is in one. So 1,000 spots were drawn, and in each mission those in places spoken of were left out. This was done
+after seeing the first result, and it changes mark 1: the large camera went from 1.6 times today's chance (failed) to more
+than 3 times (passed). Mark 3 fails either way, and the 640 flights are the same.
+
+**The false alarm rates were corrected too, after a review.** At first a false alarm counted by the photo that showed it first, and ground by its
+sharpest photo, closer looks included. A spot seen from 45 m and then checked from 33 m gave a blurred alarm on sharp ground. That
+made 43 false alarms per square km sharp and 197 blurred, and the large camera looked better than it is (23 to 26 for each extra person).
+Now both count by the sharpest search photo, as in the dry flights: 62 and 122. The script is
+[alarms.py](../experiments/coverage/alarms.py). No set-up that failed passes now, and the best case of 0.1 s with the perfect reader no longer does.
+
+**What a bigger camera would ask of the rest**
+
+| Part | Today | With 4000 x 3000 |
+|---|---|---|
+| Camera, heights, looks | Settings in the map file | No code to change |
+| Shares of people spotted | Measured at 3.6, 4.9 and 6.6 cm per pixel | The same sharpness from 103 m. 120 m is 4.2 cm, between two of them |
+| Detector | 9 tiles, 0.5 s on the laptop | 88 tiles, 5.3 s on the laptop. For the same ground in small photos: 8.7 s |
+| Same people found? | | At five places, the large photo gave the 4 boxes the small ones gave, and one more |
+| Judge | At most 24 cut-outs a photo | The limit would be met sooner, so it would have to go up |
+| Wide photo from 120 m | Too coarse for people | Sharp enough to look for people as well, which the code doesn't do |
+| Memory | All frames are kept | About 36 MB each, 2 GB a flight, so they would have to be dropped |
+
+**On a real drone** the large camera is ordinary: a [DJI Mavic 3 Enterprise](https://enterprise.dji.com/mavic-3-enterprise/specs) has 20 megapixels, a mechanical shutter and a photo
+every 0.7 s. At 15 m/s and 1/1000 s the blur is 1.5 cm, under half a pixel. For the detector on board,
+[Roboflow's benchmarks](https://docs.roboflow.com/reference/inference/inference-python/benchmarks) give RF-DETR Small about 50 tiles a second on a Jetson Orin NX, so a large photo takes under 2 s. These are makers' figures, and
+nothing was tried on such a board.
+
+## 24. Likely places for people nobody reports (design, 25 December; failed its first gate, not built)
+
+Asked for by the author: how to spot people nobody reports, with randomness, well-known search patterns, or the city's traffic and
+hot spots at the time the flood hit.
+
+**The gap.** The search map spreads people without a report over the whole area by the kind of ground alone. It
+knows nothing about where people usually are.
+
+### What quick tests said first
+
+Dry flights as in section 23, with the perfect reader, on the 13 of its 40 missions that have an unreported person. Nothing here was kept as an experiment. It only
+shaped the design.
+
+| Search | Chance that an unreported person is spotted | Reported people photographed, of 37 |
+|---|---|---|
+| Today | 0.4% | 25 |
+| 30% of the visits picked at random | 0.2% | 20 |
+| An expanding square round the base, no reports read | 1.1% | 0 |
+| Today's planner, no reports read | 2.3% | 5 |
+| A hint of three named places, right half the time | 5.3% | 25 |
+
+- **Randomness is out.** Nobody waiting for rescue is avoiding the drone, so a random visit is only a worse-chosen one.
+- **Fixed patterns and ignoring the reports are out for what they cost.** Both do better than today for an unreported person, but they lose nearly
+  all the reported people. Reports take most of the battery, and that is the right trade.
+- **The 5.3% is too good.** The simulator puts people only in 14 named places, so any hint that names some of them gains. Of the 151
+  real residents on the list, 117 are outside every named place.
+
+**So the flights were scored again against other pictures of where people are.** The hint was the simplest one, ground near
+buildings, with all the weight. The best case is that people really are spread that way, and even then it gains almost nothing:
+
+| Where people are | Today | With the hint |
+|---|---|---|
+| Spread like the buildings, as the hint says | 0.9% | 1.1% |
+| Anywhere on open ground | 1.0% | 1.0% |
+| Where 35 real residents were counted | 0.6% | 1.0% |
+
+The whole area is houses, so "near houses" says little: the best fifth of the open ground holds 33% of the people. The last row rests on 35
+people and is noise at this size.
+
+**How sharp must a hint be?** A share of the unreported people was put in a few squares of 100 x 100 m, the rest anywhere, and the hint said
+exactly that, with half the weight:
+
+| Share, and squares | Without the hint | With it |
+|---|---|---|
+| 10% in 1 | 1.0% | 3.1% |
+| 20% in 3 | 0.9% | 3.5% |
+| 30% in 3 | 0.8% | 5.6% |
+| 30% in 10 | 1.2% | 2.1% |
+| 50% in 10 | 1.3% | 3.4% |
+
+The reported people lost nothing in any row. **So a hint is worth having if it puts about 10% of the people on one block, and not if it
+says "somewhere in the houses".**
+
+### The design
+
+1. **Where the hint comes from.** Brazil's census office publishes every address with its position and kind: homes, schools, health, religious and other
+   ([CNEFE 2022](https://www.ibge.gov.br/estatisticas/sociais/populacao/38734-cadastro-nacional-de-enderecos-para-fins-estatisticos.html)). It [came out early](https://www.openstreetmap.org/user/umbraosmbr/diary/404156), on 21 May 2024, to help with this flood. Unlike a photo of roofs, it counts a block of 100 flats as 100 homes.
+2. **The time of day picks the kinds.** Water at night: homes. Water by day: schools, clinics, shops and churches. The team says which when it
+   sets up the mission. Neither the agent nor the code guesses it.
+3. **On the map.** Addresses are counted in 25 m squares, and the count is multiplied by today's weights for the kind of ground, so water stays
+   unlikely.
+4. **Only the people nobody reported are moved.** Their layer becomes a mix: a share by the hint, the rest as today, so no ground is ever ruled
+   out. The layers of reported people don't change.
+5. **The agent doesn't change.** It is ordinary code, and the live page shows the hint as a layer of its own.
+
+**What it can't do.** It works only for people the team knows are missing without knowing where. If the reports account for everybody in the
+brief, there is nobody left to spread.
+
+### The fair test
+
+A test in which the simulator puts people where the hint says would prove nothing. So the flights are scored against five pictures of where
+people are, and only the first agrees with the hint by design:
+
+| | Picture | What it tests |
+|---|---|---|
+| A | The addresses themselves | The best case. If this fails, nothing can save the idea |
+| B | [Meta's population map](https://registry.opendata.aws/dataforgood-fb-hrsl/), 30 m, made from pictures of buildings and census counts | Another source for the same thing |
+| C | The 35 residents counted without the detector, and the 151 listed | Real people in this flood |
+| D | Anywhere on open ground | The hint is worthless |
+| E | The simulator's named places | Reported only, since it flatters |
+
+**Gate 1, before any flight: is the address file sharp enough?** Pass: of all the homes on ground the drone may search, at least 10% are in one square of 100 x 100 m, or 20%
+in three. Otherwise the idea stops here. The squares are those of a fixed grid from the map's north-west corner, so that none is moved to
+catch more homes. (The grid was settled after the file was downloaded and before it was opened.)
+
+**Gate 2, dry flights.** The share given to the hint, 30% or 50%, is picked on seeds 9001 to 9040, and then flown on 40 new missions, 9101 to 9140,
+with the keyword rules and the perfect reader. Pass, all of these for both:
+1. In A the chance of being spotted at least doubles, and in B it is at least 1.5 times today's.
+2. In C it is no lower than today, and in D at least 0.9 times today's.
+3. Reported people expected to be spotted: at least 98% of today's.
+4. At most 10 extra false alarms for each extra person, as in section 23.
+
+**Gate 3.** Only then is the code written, with its tests, and flown with the detector on a few held-out missions, with the author's yes.
+
+**What this can't show**
+- **Where people were that night.** The residents were photographed on 26 May, by day, three weeks after the water came. 35 people can only
+  rule out a hint that is badly wrong.
+- **Who stayed.** An address says who lives there, not who had left.
+- **The daytime version.** There is no picture like C for it, so it stays off until there is one.
+
+**Looked at and left out**
+- **Traffic.** No free hourly data was found for Canoas. The area is 2.0 x 1.3 km, and [LandScan's](https://developers.google.com/earth-engine/datasets/catalog/projects_sat-io_open-datasets_ORNL_LANDSCAN_GLOBAL) worldwide map has cells of about 1 km.
+- **Letting the agent guess the hot spots.** Each test would cost money, and there would be no way to tell a good guess from a lucky one.
+- **Finding phones by their signal.** Real drones [can do this](https://www.unmannedsystemstechnology.com/company/centum-research-technology/lifeseeker-mini/), and it may be the best answer to this problem. The simulator
+  has no such sensor. Section 25 has a first trial of one.
+
+**Data and privacy.** The address file for Canoas is 3.4 MB. Only the position and kind of each address are read, and only counts for each 25 m square
+are kept. The terms of use have to be checked before those counts go into the repository.
+
+### Result of gate 1 (25 December): failed, so the idea stops here
+
+The file `4304606_CANOAS.zip` was downloaded with the author's yes. On ground the drone may search it has 6,427 homes and 907 schools, clinics,
+shops, churches and other such addresses.
+
+| Share of all addresses of that kind | Best square of 100 x 100 m | Best three | Best ten |
+|---|---|---|---|
+| **Needed** | **10%** | **or 20%** | |
+| Homes (water at night) | 3.7% | 5.7% | 10.8% |
+| Schools, clinics, shops, churches and others (by day) | 3.6% | 9.5% | 23.0% |
+
+- **Homes are spread too evenly.** They are in 251 squares. Only the apartment blocks stand out, with 237 homes in one square, and 180 of those have
+  a less precise position. With precise ones only, the best square holds 1.0%, against 0.8% if homes were spread evenly. Moving the
+  square freely, instead of using the fixed grid, gives 4.5%, so the grid is not the reason.
+- **It is not a broad hint either.** A flight photographs about 3% of the map from low down. The densest 3% of the ground holds 9% of the homes.
+- **The real residents can't confirm it.** Homes within 25 m are 1.1 times as common around the 35 counted as around the counted squares in
+  general (90% range 0.7 to 1.4), and within 50 m 1.0 times. That rules out a strong link and no more.
+- **The day version was not really tested.** The file has no sizes, so a school with 500 children counts as one address.
+- **The positions fit the map.** The points lie in the street in front of the houses: 6% of the precise ones are on a roof, against 17% to 26% when
+  all are moved diagonally, by 10 to 40 m each way.
+
+**How firm the mark is.** 10% in one square was the lowest value tried in the table above, and it gave 3 times, so where the gain falls under 2 is
+not known. The mark is a rough one. The flights in the next part don't depend on it.
+
+**What it means.** A census map is good for choosing which neighbourhood to search. Inside one of 2.0 x 1.3 km it says almost nothing. What is sharp
+enough is a report that names a place, which is what Lookout already uses. Beyond that, people nobody reports take more ground in
+view, from a second battery or drone, or a sensor that finds phones (section 25).
+
+### Checked again, without gate 1 (25 December)
+
+The author asked whether the check was done correctly. Gate 1 judges the address file by squares, which is a shortcut. So the hint was also flown,
+on the same 13 missions, with the real addresses and in the best case: the unreported people live exactly as the addresses are spread.
+
+| Weight of the hint | Chance that an unreported person is spotted, best case | Reported people expected, of 37 |
+|---|---|---|
+| None (today) | 0.8% | 12.4 |
+| 30% | 1.0% | 12.4 |
+| 50% | 1.1% | 12.4 |
+| 100% | 1.2% | 12.3 |
+
+Gate 2 asked for at least double in this case, with a weight of 30% or 50%. With 0.6 unreported people a mission, the best row is one more person
+in about 400 flights. **So the answer stands.**
+
+**What the check does not say.** It is about where people live, not where a flood strands them.
+- **The 35 and the 151 are real people in a real photo.** Nobody placed them. But it was taken by day, three weeks after the water came, and
+  most of them are in the streets: by the reference ground map, 2 of the 151 are on a building. They can't show where people were stranded.
+- **The missing people are drawn, and not placed as a flood would.** The generator picks any bright, open spot in a named place. Of the 182 in the
+  camera missions, 65 are on a building and 85 on dry ground. Nobody is indoors, and nothing makes a roof in deep water more likely than a dry
+  street. This limits every result on the generated missions, not only this one.
+
+## 25. Hearing phones (first trial, 25 December, nothing built)
+
+Asked for by the author: can the simulator test a sensor that finds phones? A trial on the 13 missions of section 24 says yes. Its script was
+not kept as an experiment.
+
+**The sensor in the trial.** Every 50 m of flight, each phone in reach gives one signal strength. It falls with distance, and buildings disturb it
+by 8 dB. The drone doesn't know how strong the phone sends (6 dB either way) or how fast the signal fades. Each reading changes the
+layer of that person by Bayes' rule. Silence changes nothing, since the phone may be off. The planner is today's, and doesn't go out of its way to
+listen. Each group has one phone.
+
+| Sensor | Chance that an unreported person is spotted, anywhere on open ground | Photographed | Reported people photographed, of 37 |
+|---|---|---|---|
+| None | 0.7% (0 to 2.8) | 3% | 25 |
+| Every group's phone is on, heard from 1 km | 8.0% (3.0 to 11.6) | 19% | 29 |
+| Half are on, 1 km | 5.0% (1.3 to 8.0) | 10% | 28 |
+| Every group's phone is on, heard from 300 m | 8.3% (1.3 to 12.6) | 22% | 24 |
+| Half are on, 300 m | 3.2% (0.3 to 4.5) | 11% | 23 |
+
+In brackets: 90% ranges over the 13 missions, each with three random spots for its unreported people. The phones heard were placed 47 to 61 m
+from where they were, at the median. That alone is worth sending to a rescue team, photo or not.
+
+**What it can't show**
+- **The sensor's numbers are assumed,** not measured. Makers say such systems work without coverage, and one found
+  a person [within metres in about 90 seconds](https://uk.mathworks.com/company/mathworks-stories/signal-processing-turns-cell-phones-into-search-and-rescue-beacons.html) from a helicopter. No range was found.
+- **It needs the phone's number and a phone that is on.** The team has to have the numbers, as only listed phones may be looked for.
+- **False alarms were not measured.** These flights have no detector.
+
+## 26. A cleaner structure (design, 25 December, written before any code moves)
+
+A review of the code found that it works and is tested, but is hard to follow and to change. The author asked for all of it to be fixed. Nothing
+the drone or the agent does may change.
+
+**What is wrong**
+
+1. **Folders import each other in circles.** Drone and agent, missions and drone, vision and training: seven pairs. Nobody can read one folder
+   without the others.
+2. **`Onboard` does everything:** 518 lines and 47 methods for flying, choosing, looking, leads, second looks, clues and the case file.
+3. **The flight lives in the web server's file,** so experiments import the web page to fly.
+4. **Events have no fixed form.** 26 kinds are sent as loose keywords, and the page would show a misspelt one as nothing.
+5. **Seven functions do too much,** up to 69 branch points, and 214 lines are over 120 characters.
+6. **The drone changes its detector's settings** and probes it with `getattr`. Detections travel as bare tuples of six numbers.
+
+**The folders.** Each may import only from those below it. A test reads every import and fails on one that points up.
+
+| Folder or file | What it is | What moves there |
+|---|---|---|
+| `cli.py`, `web/` | the command line, the live page, the replay | |
+| `flight.py` | one complete flight: puts the parts together, records every event, ends with the debrief | out of `web/live.py` |
+| `models.py` | builds the models named in `models.toml` | |
+| `missions/` (new) | mission files, the generator, scoring, the sweep benchmark and its map drawing | out of `simulator/` |
+| `agent/` | the loop, the message, the models that read, the MCP server, the field reports | |
+| `drone/` | what the drone does by itself: choose, fly, look | |
+| `search/` (new) | what is known: the case file, the named places, the search map | `casefile.py` out of `agent/`, `belief.py` out of `drone/` |
+| `training/` | making and scoring the vision models | the training halves of `vision/detector.py` and `ground.py` |
+| `vision/` | the two models that look, and the second look | `Sight`, out of `drone/belief.py`. The cutting of photos into tiles, out of `training/` |
+| `simulator/` | the world: ground, drawn people, the drone with its camera and battery | |
+| `events.py`, `geometry.py`, `claude.py`, `paths.py` | used by all, and import nothing of ours | |
+
+`training/` and `search/` don't know each other. The case file goes to `search/` because the agent writes it and the drone reads it, so
+it belongs to neither. Its form for the agent's answer goes with it.
+
+**The drone, cut along what it does**
+
+| File | Class | Job |
+|---|---|---|
+| `drone/rules.py` | `Rules` | every limit people set before take-off |
+| `drone/pilot.py` | `Pilot` | flies one tick towards a stop or home, and says what a stop costs. Knows nothing of people |
+| `drone/choose.py` | `Chooser` | which visit is worth most. As today, with the places and the costs taken out |
+| `drone/leads.py` | `Leads` | who is who in a photo, and when a lead is confirmed, unsure or ruled out |
+| `drone/second_look.py` | `SecondLooks` | sends cut-outs to the judge and hands back the answers |
+| `drone/news.py` | `News` | what the agent has not heard yet: visits that ended, people seen. The form of both items is here too, out of `agent/step.py` |
+| `drone/onboard.py` | `Onboard` | the order of it all: choose, fly, photograph, look, tell. Under 300 lines |
+| `search/places.py` | `Places` | what ground a name means: a place, a part of it, the strip beside it, and the nearest name to a spot |
+| `search/search.py` | `Search` | keeps the case file, the places and the map in step, and weighs who a sighting could be |
+
+**Events.** One class for each kind in `events.py`, with its fields written down: `emit(events.Homeward(reason="..."))`. A wrong field is an error where
+it is sent. A test flies missions and checks every field's type, and reads `app.js` to check that the page asks for nothing that doesn't exist.
+
+**The detector.** `Detector` says what the drone relies on: `sight`, `threshold`, and `detect(frame, lowest)`. With a second look the drone asks for lower scores
+in the call, and changes nothing in the detector.
+
+**Settings.** What people may change is in two places: `models.toml` for the models, and `Rules` for the flight, which a map's file can override because each
+map has its own camera. The fixed numbers of the search maths stay beside the formula they belong to. [architecture.md](architecture.md) says
+which file holds which.
+
+**The dense functions** are split by what they do, one function for each check or part, until none has more than 10 branches. `ruff` enforces
+that, the 120 characters and the import order, here and on GitHub.
+
+**What goes away:** `AgentStrategy`, which only a test uses.
+
+**How to know nothing changed.** Recorded from the code before this work, and compared after every step:
+
+- 24 complete flights: every event, every message the agent reads, every answer and every picture. Twelve on the six hand-written missions, six held out,
+  six with the camera missions, with keyword rules, a perfect reader and nobody. The simulated detector and a fixed second look that also fails now and
+  then stand in for the models. They repeat exactly.
+- 7,507 random cases through the case file, the message, the marking of the reading test and the mission generator, with their refusals.
+- The tests, and the live page by eye.
+
+Not covered: the real detector, the real second look and Claude. Their code is only moved. The tests for them stay, and one photo
+through the real detector and one satellite picture through the real ground model must give the same answer to the last digit.
+
+**Order:** events, then moving files (imports only), then the flight, then `Onboard`, then the dense functions. Each step ends with the comparison.
+
+**What the review of this design changed** (the reviewer, an AI model, mapped every import and every method of `Onboard` onto the tables: go, with changes)
+
+- **Three circles were left.** The drone built two items whose classes sat in `agent/`. The detector used four names from `training/`. And a
+  sighting held a whole lead, which would have made `search/` import `drone/`. The tables above are corrected, and a sighting now keeps only
+  the colours it was seen in.
+- **Who does what where two parts meet:**
+  - `Leads` calls one function each time a lead changes. `Onboard` gives it that function: it sends the event, and makes a sighting of
+    a lead that is confirmed or unsure. So the order of events stays.
+  - `Search` brings the map in line. Dropping the drone's task afterwards is `Onboard`'s. The map is set twice there on purpose: how likely a sighting
+    is to be somebody is worked out on the new map, and then changes it.
+  - `Places` makes the ground "north of" a place when it is first named. `Chooser` sees that there is a new place and works out its photos.
+  - `Pilot` says that the drone is home. `Onboard` lands it, since landing also settles open leads and tells the agent.
+- **More was recorded from the old code,** because none of the flights uses Claude: every request to a language model word for word, with
+  its form and tools; the real detector on 18 photos at both of its cut-offs; the ground model on three pictures; and the published
+  scores and the replay page.
+- **The tests of the drone stay as they are while it is cut up.** A test changed together with its code proves less.
+- **The generator is the riskiest dense function,** since every mission is drawn from one row of random numbers. It goes last.
+- **Not taken over:** one pull request for each step. The steps are kept apart so that each can be its own commit.
+
+**Result (25 December).** Built as designed, and further than designed where the reviewer asked for it in two rounds on the real code:
+
+- **The simulator moved above the agent and the drone.** At first it was near the bottom, so the drone's code imported it. `aircraft.py` now says what a
+  drone is, and the simulated one is one kind of it.
+- **One word for one thing.** The model that reads the reports was called a planner in the code and a commander in the docs, while the docs' planner is
+  the code that picks the next visit. It is `Commander` everywhere now, and [architecture.md](architecture.md) has a list of the words.
+- **One place calls Claude,** `claude.py`. No object changes another one's fields. `web/` asks the flight, and does not reach through it.
+- **Tests keep it so:** the order of the imports, private names, file names in comments, the file list in the README and the links in the docs.
+
+Nothing changed in what it does: 24 of 24 flights, all 7,507 random cases, everything sent to the models, the real detector's and ground model's answers, the
+drawn people, the experiments' reports and the 50 held-out missions are the same as before. One recorded place in one of the 24 flights was put right
+on the way: the old code had recorded a sighting at the wrong place, through a variable used twice. Not repeated: flights with Claude, which cost money.

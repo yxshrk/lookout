@@ -50,7 +50,8 @@ class ColourScout:
 
 
 class ByDetail:
-    """One model for sharp pictures, another for those blurrier than `limit` metres per pixel, such as satellite ones."""
+    """One model for sharp pictures, another for those blurrier than `limit` metres per pixel, such as satellite
+    ones."""
 
     def __init__(self, sharp: Scout, blurry: Scout, limit: float) -> None:
         self.sharp, self.blurry, self.limit = sharp, blurry, limit

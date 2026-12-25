@@ -7,8 +7,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from .mission import MissionResult
-from .scene import Scene
+from ..simulator.scene import Scene
+from .sweeps import MissionResult
 
 FOUND = (60, 220, 90)
 MISSED = (255, 60, 60)
@@ -48,8 +48,7 @@ def render_mission(scene: Scene, result: MissionResult, path: str | Path, max_wi
     radius = max(10, 4 * m)
     for i, p in enumerate(scene.persons):
         x, y = pt(p.x, p.y)
-        d.ellipse((x - radius, y - radius, x + radius, y + radius),
-                  outline=FOUND if i in found else MISSED, width=3)
+        d.ellipse((x - radius, y - radius, x + radius, y + radius), outline=FOUND if i in found else MISSED, width=3)
     for i, r in enumerate(result.reports):
         if i in matched:
             continue

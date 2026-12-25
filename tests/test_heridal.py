@@ -28,8 +28,11 @@ def heridal(tmp_path):
         for b in boxes:
             im.paste(RED, b)
         im.save(root / "JPEGImages" / f"{photo_id}.jpg", quality=95)
-        objects = "".join(f"<object><name>person</name><bndbox><xmin>{a}</xmin><xmax>{c}</xmax><ymin>{b}</ymin>"
-                          f"<ymax>{d}</ymax></bndbox></object>" for a, b, c, d in boxes)
+        objects = "".join(
+            f"<object><name>person</name><bndbox><xmin>{a}</xmin><xmax>{c}</xmax><ymin>{b}</ymin>"
+            f"<ymax>{d}</ymax></bndbox></object>"
+            for a, b, c, d in boxes
+        )
         (root / "Annotations" / f"{photo_id}.xml").write_text(f"<annotation>{objects}</annotation>")
 
     add("test_AAA_0001", 1, [(100, 100, 164, 164)])
@@ -45,8 +48,12 @@ def heridal(tmp_path):
 
 def test_split_drops_copies_of_test_photos_and_holds_out_locations(heridal):
     s = make_splits(heridal, val_locations=("BBB",))
-    assert s == {"train": ["train_AAA_0002"], "val": ["train_BBB_0001", "train_BBB_0002"],
-                 "test": ["test_AAA_0001"], "dropped_copies": ["train_AAA_0001"]}
+    assert s == {
+        "train": ["train_AAA_0002"],
+        "val": ["train_BBB_0001", "train_BBB_0002"],
+        "test": ["test_AAA_0001"],
+        "dropped_copies": ["train_AAA_0001"],
+    }
     assert not {location(i) for i in s["train"]} & {location(i) for i in s["val"]}
 
 
@@ -64,11 +71,11 @@ def test_every_person_is_shown_whole_and_empty_crops_are_empty():
         boxes = [(x, y, x + 80, y + 60) for x, y in corners]
         crops = choose_crops(4000, 3000, boxes, 512, rng, empties=2)
         assert all(0 <= x <= 4000 - 512 and 0 <= y <= 3000 - 512 for x, y in crops)
-        whole = {b for b in boxes for x, y in crops
-                 if b[0] >= x and b[1] >= y and b[2] <= x + 512 and b[3] <= y + 512}
+        whole = {b for b in boxes for x, y in crops if b[0] >= x and b[1] >= y and b[2] <= x + 512 and b[3] <= y + 512}
         assert whole == set(boxes)
-        assert all(not any(b[2] > x and b[0] < x + 512 and b[3] > y and b[1] < y + 512 for b in boxes)
-                   for x, y in crops[-2:])
+        assert all(
+            not any(b[2] > x and b[0] < x + 512 and b[3] > y and b[1] < y + 512 for b in boxes) for x, y in crops[-2:]
+        )
 
 
 def test_exported_boxes_sit_on_the_people(heridal, tmp_path):
@@ -84,7 +91,7 @@ def test_exported_boxes_sit_on_the_people(heridal, tmp_path):
             im = np.asarray(Image.open(tmp_path / "coco" / folder / files[a["image_id"]]), int)
             assert im.shape == (256, 256, 3)
             x, y, w, h = a["bbox"]
-            inside = im[int(y + h / 4):int(y + 3 * h / 4) + 1, int(x + w / 4):int(x + 3 * w / 4) + 1]
+            inside = im[int(y + h / 4) : int(y + 3 * h / 4) + 1, int(x + w / 4) : int(x + 3 * w / 4) + 1]
             assert inside[..., 0].mean() > 190 and inside[..., 1].mean() < 60
             checked += 1
     assert checked >= 12  # 3 people at 4 scales

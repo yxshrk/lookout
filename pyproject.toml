@@ -15,7 +15,7 @@ geotiff = ["tifffile>=2024.1", "imagecodecs>=2024.1"]
 detector = ["rfdetr[train]>=1.13,<2"]
 agent = ["langgraph>=1.3,<2", "mcp>=2.4,<3", "anthropic>=2.23,<3", "starlette>=1.0", "uvicorn>=0.50",
          "tifffile>=2024.1", "imagecodecs>=2024.1"]
-dev = ["pytest>=8", "scipy>=1.11", "tifffile>=2024.1", "imagecodecs>=2024.1"]
+dev = ["pytest>=8", "ruff>=0.17", "scipy>=1.11", "tifffile>=2024.1", "imagecodecs>=2024.1"]
 
 [project.scripts]
 lookout = "lookout.cli:main"
@@ -28,3 +28,17 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+src = ["src", "."]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "C90"]  # errors, order of imports, likely bugs, old idioms, too many branches
+ignore = ["B905"]  # zip without strict: lists of different lengths are cut to the shorter one on purpose in places
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["lookout.drone.rules.Rules", "lookout.vision.sight.Sight", "lookout.aircraft.Camera"]

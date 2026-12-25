@@ -74,7 +74,7 @@ class _Level:
                     a, b = max(y0, top), min(y1, top + tile.shape[0], self.shape[0])
                     c, d = max(x0, left), min(x1, left + tile.shape[1], self.shape[1])
                     if a < b and c < d:
-                        out[a - y0:b - y0, c - x0:d - x0] = tile[a - top:b - top, c - left:d - left]
+                        out[a - y0 : b - y0, c - x0 : d - x0] = tile[a - top : b - top, c - left : d - left]
         return out
 
 
@@ -109,7 +109,7 @@ class TiledGround:
             a, b = max(y0, top), min(y1, top + patch.shape[0])
             c, d = max(x0, left), min(x1, left + patch.shape[1])
             if a < b and c < d:
-                out[a - y0:b - y0, c - x0:d - x0] = patch[a - top:b - top, c - left:d - left]
+                out[a - y0 : b - y0, c - x0 : d - x0] = patch[a - top : b - top, c - left : d - left]
         return out
 
     def __setitem__(self, key, pixels: np.ndarray) -> None:
@@ -149,7 +149,7 @@ class TiledGround:
         e2 = FLATTENING * (2 - FLATTENING)
         bend = 1 - e2 * math.sin(mid) ** 2
         across = math.radians(dx) * EARTH_M / math.sqrt(bend) * math.cos(mid)
-        down = math.radians(dy) * EARTH_M * (1 - e2) / bend ** 1.5
+        down = math.radians(dy) * EARTH_M * (1 - e2) / bend**1.5
         return (across + down) / 2
 
 
@@ -160,12 +160,19 @@ def to_utm(lon: np.ndarray, lat: np.ndarray, zone: int, south: bool) -> tuple[np
     phi, lam = np.radians(lat), np.radians(lon - (zone * 6 - 183))
     n = EARTH_M / np.sqrt(1 - e2 * np.sin(phi) ** 2)
     t, c, a = np.tan(phi) ** 2, ep2 * np.cos(phi) ** 2, np.cos(phi) * lam
-    m = EARTH_M * ((1 - e2 / 4 - 3 * e2**2 / 64 - 5 * e2**3 / 256) * phi
-                   - (3 * e2 / 8 + 3 * e2**2 / 32 + 45 * e2**3 / 1024) * np.sin(2 * phi)
-                   + (15 * e2**2 / 256 + 45 * e2**3 / 1024) * np.sin(4 * phi) - 35 * e2**3 / 3072 * np.sin(6 * phi))
+    m = EARTH_M * (
+        (1 - e2 / 4 - 3 * e2**2 / 64 - 5 * e2**3 / 256) * phi
+        - (3 * e2 / 8 + 3 * e2**2 / 32 + 45 * e2**3 / 1024) * np.sin(2 * phi)
+        + (15 * e2**2 / 256 + 45 * e2**3 / 1024) * np.sin(4 * phi)
+        - 35 * e2**3 / 3072 * np.sin(6 * phi)
+    )
     east = 500000 + 0.9996 * n * (a + (1 - t + c) * a**3 / 6 + (5 - 18 * t + t**2 + 72 * c - 58 * ep2) * a**5 / 120)
-    north = 0.9996 * (m + n * np.tan(phi) * (a**2 / 2 + (5 - t + 9 * c + 4 * c**2) * a**4 / 24
-                                             + (61 - 58 * t + t**2 + 600 * c - 330 * ep2) * a**6 / 720))
+    north = 0.9996 * (
+        m
+        + n
+        * np.tan(phi)
+        * (a**2 / 2 + (5 - t + 9 * c + 4 * c**2) * a**4 / 24 + (61 - 58 * t + t**2 + 600 * c - 330 * ep2) * a**6 / 720)
+    )
     return east, north + (10_000_000 if south else 0)
 
 

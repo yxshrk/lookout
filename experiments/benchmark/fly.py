@@ -16,33 +16,24 @@ from pathlib import Path
 
 from experiments.benchmark.record import row
 from lookout import models
-from lookout.agent import planners
-from lookout.simulator import scenarios
-from lookout.web.live import Flight
+from lookout.flight import Flight
+from lookout.missions import scenarios
 
-PRICE = {"claude-opus-5-5": (4, 20, 0.2, 5), "claude-sonnet-5-5": (2, 10, 0.1, 2.5)}  # $ a million: input, output, cache read, cache write
+# $ a million: input, output, cache read, cache write
+PRICE = {"claude-opus-5-5": (4, 20, 0.2, 5), "claude-sonnet-5-5": (2, 10, 0.1, 2.5)}
 
 
 def dollars(model: str, usage: list) -> float:
     parts = ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
-    return sum((getattr(u, part, 0) or 0) * price for u in usage if u is not None for part, price in zip(parts, PRICE[model])) / 1e6
-
-
-def count_tokens() -> list:
-    """Keep the token counts of every answer Claude gives as the commander."""
-    usage, make = [], planners.ClaudePlanner.__init__
-
-    def counting(self, *args, **kwargs):
-        make(self, *args, **kwargs)
-        ask = self.client.beta.messages.parse
-
-        def counted(*a, **k):
-            answer = ask(*a, **k)
-            usage.append(answer.usage)
-            return answer
-        self.client.beta.messages.parse = counted
-    planners.ClaudePlanner.__init__ = counting
-    return usage
+    return (
+        sum(
+            (getattr(u, part, 0) or 0) * price
+            for u in usage
+            if u is not None
+            for part, price in zip(parts, PRICE[model])
+        )
+        / 1e6
+    )
 
 
 def main() -> None:
@@ -56,7 +47,7 @@ def main() -> None:
     parser.add_argument("--out", type=Path, help="where the events go")
     args = parser.parse_args()
 
-    usage, started = count_tokens(), time.time()
+    started = time.time()
     offered = models.read()
     chosen = {role: offered[role][getattr(args, role)] for role in models.ROLES}
     model = chosen["commander"].get("model", "")
@@ -65,8 +56,9 @@ def main() -> None:
     flight.save(args.out or Path("runs/flights") / f"{args.commander}-judge-{args.judge}" / args.mission)
     line = row(flight.events, args.mission, args.folder, model)
     line["seconds"] = round(time.time() - started)
-    line["dollars"] = round(dollars(model, usage), 3) if model in PRICE else 0.0
-    line["judge_dollars"] = round(dollars("claude-sonnet-5-5", flight.onboard.judge_usage), 3) if args.judge != "none" else 0.0
+    judge = flight.onboard.second_looks.judge
+    line["dollars"] = round(dollars(model, flight.commander.claude.usage), 3) if model in PRICE else 0.0
+    line["judge_dollars"] = round(dollars(judge.claude.model, judge.claude.usage), 3) if judge else 0.0
     print(json.dumps(line))
 
 

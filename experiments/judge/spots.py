@@ -3,9 +3,9 @@
 Photos of the Canoas map from 33, 45 and 60 m. In each, every spot the detector scores from 0.20 to 0.62, and that is
 not within 3 m of a surer one, is cut out and judged exactly as in flight (src/lookout/vision/judge.py).
 
-    PYTHONPATH=src python -m experiments.judge.spots ask map      22 squares a person has marked, and the drawn groups, about $0.70
-    PYTHONPATH=src python -m experiments.judge.spots ask drawn    the drawn people of experiments/drawn, about $0.55
-    python -m experiments.judge.spots score
+    PYTHONPATH=src python -m experiments.judge.spots ask map      22 squares a person has marked, and the drawn groups,
+    about $0.70 PYTHONPATH=src python -m experiments.judge.spots ask drawn    the drawn people of experiments/drawn,
+    about $0.55 python -m experiments.judge.spots score
 
 map.jsonl was recorded on 22 December 2026, before the drawn people were redrawn that day; drawn.jsonl after. The spots
 in map.jsonl that are on nobody known were then checked by Claude Fable 5.2: see key.py.
@@ -25,13 +25,21 @@ FLOORS = (0.20, 0.30, 0.40)
 
 
 def label(at, figures, squares, residents) -> str:
-    near = lambda points, metres: len(points) > 0 and np.hypot(*(np.asarray(points, float)[:, :2] - at).T).min() < metres  # noqa: E731
+    def near(points, metres: float) -> bool:
+        return len(points) > 0 and np.hypot(*(np.asarray(points, float)[:, :2] - at).T).min() < metres
+
     if near(figures, 1.0):
         return "figure"
     for square in squares:
         x0, y0, x1, y1 = square["box"]
         if x0 <= at[0] < x1 and y0 <= at[1] < y1:
-            return "marked person" if near(square["people"], 1.5) else "marked unsure" if near(square["unsure"], 1.5) else "marked other"
+            return (
+                "marked person"
+                if near(square["people"], 1.5)
+                else "marked unsure"
+                if near(square["unsure"], 1.5)
+                else "marked other"
+            )
     return "AI resident" if near(residents, 2.0) else "other"
 
 
@@ -50,8 +58,8 @@ def photos(kind: str, squares: list[dict]):
 
 def ask(kind: str) -> None:
     from experiments.drawn.measure import people_for, scene_with
-    from lookout.vision.detector import TrainedDetector
     from lookout.vision.judge import ClaudeJudge, JudgeFailed, Spot, sheet
+    from lookout.vision.trained_detector import TrainedDetector
 
     out = HERE / f"{kind}.jsonl"
     done = {json.loads(line)["photo"] for line in out.read_text().splitlines()} if out.exists() else set()
@@ -72,18 +80,29 @@ def ask(kind: str) -> None:
         middles = [((x0 + x1) / 2, (y0 + y1) / 2) for x0, y0, x1, y1 in boxes]
         world = [np.array(frame.to_world(*c)) for c in middles]
         sure = [w for w, q in zip(world, scores) if q >= HIGH]
-        labels = {Spot(*c, float(q)): label(w, figures, squares, residents) for c, w, q in zip(middles, world, scores)
-                  if FLOOR <= q < HIGH and not any(np.hypot(*(w - v)) < SAME for v in sure)}
+        labels = {
+            Spot(*c, float(q)): label(w, figures, squares, residents)
+            for c, w, q in zip(middles, world, scores)
+            if FLOOR <= q < HIGH and not any(np.hypot(*(w - v)) < SAME for v in sure)
+        }
         row = {"photo": name, "h": h, "sure": len(sure), "band": len(labels), "spots": []}
         if labels:
             picture, chosen = sheet(frame.image, frame.gsd, list(labels))
             try:
-                answers = claude.judge(picture, len(chosen))[0]
+                answers = claude.judge(picture, len(chosen))
             except JudgeFailed as error:
                 print(name, "failed:", error)
                 continue
-            row["spots"] = [{"n": n + 1, "score": round(s.score, 3), "label": labels[s], "answer": answer,
-                             "at": [round(float(v), 2) for v in frame.to_world(s.x, s.y)]} for n, (s, answer) in enumerate(zip(chosen, answers))]
+            row["spots"] = [
+                {
+                    "n": n + 1,
+                    "score": round(s.score, 3),
+                    "label": labels[s],
+                    "answer": answer,
+                    "at": [round(float(v), 2) for v in frame.to_world(s.x, s.y)],
+                }
+                for n, (s, answer) in enumerate(zip(chosen, answers))
+            ]
         with out.open("a") as f:
             f.write(json.dumps(row) + "\n")
 

@@ -1,0 +1,47 @@
+640 dry flights: 40 missions, 9001 to 9040, 8 set-ups, two free commanders
+People a mission whom no report mentions: 0.6
+False alarms per square km in the recorded flights: 61.6 from 33 m, 122.4 from 45 and 60 m
+
+Keyword rules: means a flight. Reported people: 158 in all.
+                  photos    map    unreported person    reported people   false  extra alarms       
+                          shown      shown   spotted    shown   spotted  alarms    per person       
+today                 62   3.1%       4.0%      1.1%       64      29.7     6.9
+no stop               80   3.3%       3.9%      1.6%       64      30.7     6.2           -26   no  yes yes 
+medium                46   7.6%       7.7%      2.9%       70      30.1    14.2           362   yes yes no  
+large                 38  11.7%      10.5%      3.9%       83      37.6    18.8            56   yes yes no  
+medium, no stop       49   8.4%       5.2%      2.0%       70      31.9    17.0           172   no  yes no  
+large, no stop        43  13.0%      12.3%      4.6%       88      40.0    21.0            51   yes yes no  
+no stop, 0.1 s       110   4.2%       4.0%      1.7%       72      34.5     7.5             5   no  yes yes 
+large, 0.1 s          52  15.4%      15.0%      5.5%       88      40.5    24.8            61   yes yes no  
+
+  Against today, a flight: mean and 90% range from drawing the missions again
+  no stop          unreported +0.43 points (+0.19 to +0.71)    reported +0.02 (-0.04 to +0.10)
+  medium           unreported +1.72 points (+1.23 to +2.20)    reported +0.01 (-0.10 to +0.11)
+  large            unreported +2.80 points (+2.19 to +3.45)    reported +0.20 (+0.12 to +0.28)
+  medium, no stop  unreported +0.90 points (+0.48 to +1.32)    reported +0.05 (-0.04 to +0.14)
+  large, no stop   unreported +3.51 points (+2.77 to +4.27)    reported +0.26 (+0.16 to +0.36)
+  no stop, 0.1 s   unreported +0.53 points (+0.24 to +0.85)    reported +0.12 (+0.06 to +0.19)
+  large, 0.1 s     unreported +4.33 points (+3.68 to +5.01)    reported +0.27 (+0.18 to +0.37)
+
+Perfect reader: means a flight. Reported people: 158 in all.
+                  photos    map    unreported person    reported people   false  extra alarms       
+                          shown      shown   spotted    shown   spotted  alarms    per person       
+today                 55   2.5%       1.3%      0.2%      119      54.8     5.4
+no stop               73   3.1%       1.1%      0.4%      114      54.2     6.0       no gain   no  no  no  
+medium                38   6.7%       3.8%      1.3%      124      54.4    13.9       no gain   yes no  no  
+large                 33  10.7%       7.7%      2.8%      141      64.6    17.2            45   yes yes no  
+medium, no stop       42   7.5%       2.9%      1.0%      128      54.9    15.8          1437   yes yes no  
+large, no stop        39  12.0%       8.6%      3.1%      140      65.4    19.3            49   yes yes no  
+no stop, 0.1 s        97   3.8%       1.8%      0.6%      121      58.9     6.9            14   yes yes no  
+large, 0.1 s          51  14.5%      11.7%      4.5%      139      65.2    23.3            63   yes yes no  
+
+  Against today, a flight: mean and 90% range from drawing the missions again
+  no stop          unreported +0.17 points (-0.01 to +0.38)    reported -0.02 (-0.10 to +0.07)
+  medium           unreported +1.02 points (+0.63 to +1.46)    reported -0.01 (-0.12 to +0.09)
+  large            unreported +2.54 points (+1.87 to +3.25)    reported +0.25 (+0.14 to +0.36)
+  medium, no stop  unreported +0.78 points (+0.47 to +1.09)    reported +0.00 (-0.09 to +0.09)
+  large, no stop   unreported +2.87 points (+2.28 to +3.48)    reported +0.27 (+0.17 to +0.37)
+  no stop, 0.1 s   unreported +0.39 points (+0.17 to +0.65)    reported +0.10 (+0.03 to +0.18)
+  large, 0.1 s     unreported +4.22 points (+3.52 to +4.92)    reported +0.26 (+0.16 to +0.36)
+
+The last three columns: the unreported person's chance doubles; no fewer reported people; at most 10 extra alarms a person.

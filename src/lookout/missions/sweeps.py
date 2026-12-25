@@ -1,8 +1,9 @@
-"""Running a mission end to end, and comparing strategies over many scenes."""
+"""Plain sweeps: flying one end to end, and comparing several over many scenes."""
 
 from __future__ import annotations
 
 import json
+import math
 import statistics
 from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass, field
@@ -10,18 +11,68 @@ from pathlib import Path
 
 import numpy as np
 
-from ..drone.strategies import Report, Strategy
+from ..aircraft import BatteryLow, Camera, Drone, DroneSpec, Frame
+from ..drone.news import ReportedPerson
+from ..geometry import lawnmower
+from ..simulator.drone import SimulatedDrone
+from ..simulator.scene import Scene
 from ..vision.detect import Detector
-from .scene import Scene
 from .scoring import FIND_M, Score, score_reports
-from .sim import Camera, Drone, DroneSpec
+
+
+def add_sightings(
+    reports: list[ReportedPerson], frame: Frame, detector: Detector, threshold: float, merge_radius_m: float
+) -> None:
+    """Run the detector on a photo and fold detections above the threshold into
+    the report list. A detection near an existing report is the same object
+    seen again (photos overlap), so it is merged rather than reported twice."""
+    for d in detector.detect(frame):
+        if d.score < threshold:
+            continue
+        x, y = frame.to_world(d.px, d.py)
+        near = [r for r in reports if math.hypot(r.x - x, r.y - y) <= merge_radius_m]
+        if near:
+            r = min(near, key=lambda r: math.hypot(r.x - x, r.y - y))
+            r.hits += 1
+            if d.score > r.score:
+                r.x, r.y, r.score = x, y, d.score
+        else:
+            reports.append(ReportedPerson(x, y, d.score, frame.t, frame.index))
+
+
+@dataclass
+class Sweep:
+    """The baseline every smarter search has to beat: fly back and forth over the whole area at one altitude, and report
+    every detection above a threshold. It stops early and flies home when the battery runs short."""
+
+    altitude: float = 50.0
+    overlap: float = 0.2
+    threshold: float = 0.5
+    merge_radius_m: float = 3.0
+
+    @property
+    def name(self) -> str:
+        return f"sweep@{self.altitude:g}m"
+
+    def run(self, drone: Drone, detector: Detector) -> list[ReportedPerson]:
+        reports: list[ReportedPerson] = []
+        try:
+            drone.set_altitude(min(max(self.altitude, drone.min_altitude), drone.spec.max_altitude_m))
+            footprint = drone.camera.footprint(drone.altitude)
+            for x, y in lawnmower(*drone.area, footprint, self.overlap):
+                drone.fly_to(x, y)
+                add_sightings(reports, drone.capture(), detector, self.threshold, self.merge_radius_m)
+        except BatteryLow:
+            pass  # out of battery for the next leg: stop searching
+        drone.return_home()
+        return reports
 
 
 @dataclass
 class MissionResult:
     scene: str
     strategy: str
-    reports: list[Report]
+    reports: list[ReportedPerson]
     score: Score
     battery_used_s: float
     flight_time_s: float
@@ -54,14 +105,24 @@ class MissionResult:
         }
 
     def to_dict(self) -> dict:
-        return {**self.summary(), "reports": [asdict(r) for r in self.reports],
-                "matches": self.score.matches, "events": self.events}
+        return {
+            **self.summary(),
+            "reports": [asdict(r) for r in self.reports],
+            "matches": self.score.matches,
+            "events": self.events,
+        }
 
 
-def run_mission(scene: Scene, strategy: Strategy, detector: Detector,
-                spec: DroneSpec | None = None, camera: Camera | None = None,
-                home: tuple[float, float] = (0.0, 0.0), match_radius_m: float = FIND_M) -> MissionResult:
-    drone = Drone(scene, spec or DroneSpec(), camera or Camera(), home)
+def run_mission(
+    scene: Scene,
+    strategy: Sweep,
+    detector: Detector,
+    spec: DroneSpec | None = None,
+    camera: Camera | None = None,
+    home: tuple[float, float] = (0.0, 0.0),
+    match_radius_m: float = FIND_M,
+) -> MissionResult:
+    drone = SimulatedDrone(scene, spec or DroneSpec(), camera or Camera(), home)
     reports = strategy.run(drone, detector)
     drone.return_home()  # in case the strategy did not
     return MissionResult(
@@ -95,13 +156,17 @@ def coverage(scene: Scene, events: list[dict], cell_m: float = 1.0) -> float:
             continue
         x0, x1 = (e["x"] - e["width_m"] / 2) / cell_m, (e["x"] + e["width_m"] / 2) / cell_m
         y0, y1 = (e["y"] - e["height_m"] / 2) / cell_m, (e["y"] + e["height_m"] / 2) / cell_m
-        seen[max(0, round(y0)):max(0, round(y1)), max(0, round(x0)):max(0, round(x1))] = True
+        seen[max(0, round(y0)) : max(0, round(y1)), max(0, round(x0)) : max(0, round(x1))] = True
     return float(seen[area].mean()) if area.any() else 0.0
 
 
-def benchmark(scenes: Iterable[Scene], strategies: list[Strategy],
-              make_detector: Callable[[Scene, int], Detector], seed: int = 0,
-              **mission_kwargs) -> list[MissionResult]:
+def benchmark(
+    scenes: Iterable[Scene],
+    strategies: list[Sweep],
+    make_detector: Callable[[Scene, int], Detector],
+    seed: int = 0,
+    **mission_kwargs,
+) -> list[MissionResult]:
     """Run every strategy on every scene. Each strategy gets a fresh detector
     with the same seed, so they face the same detector behaviour."""
     results = []
@@ -122,18 +187,20 @@ def aggregate(results: list[MissionResult]) -> list[dict]:
         found = sum(r.score.found for r in rs)
         alarms = sum(r.score.false_alarms for r in rs)
         finds = [r.first_find_s for r in rs if r.first_find_s is not None]
-        rows.append({
-            "strategy": name,
-            "missions": len(rs),
-            "people": people,
-            "found": found,
-            "recall": round(found / people, 3) if people else None,
-            "false_alarms_per_mission": round(alarms / len(rs), 2),
-            "precision": round(found / (found + alarms), 3) if found + alarms else None,
-            "coverage": round(statistics.mean(r.coverage for r in rs), 3),
-            "battery_used_s": round(statistics.mean(r.battery_used_s for r in rs), 1),
-            "first_find_s": round(statistics.median(finds), 1) if finds else None,
-        })
+        rows.append(
+            {
+                "strategy": name,
+                "missions": len(rs),
+                "people": people,
+                "found": found,
+                "recall": round(found / people, 3) if people else None,
+                "false_alarms_per_mission": round(alarms / len(rs), 2),
+                "precision": round(found / (found + alarms), 3) if found + alarms else None,
+                "coverage": round(statistics.mean(r.coverage for r in rs), 3),
+                "battery_used_s": round(statistics.mean(r.battery_used_s for r in rs), 1),
+                "first_find_s": round(statistics.median(finds), 1) if finds else None,
+            }
+        )
     return rows
 
 
@@ -145,10 +212,28 @@ def save_results(results: list[MissionResult], rows: list[dict], out: Path) -> N
 
 
 def markdown_table(rows: list[dict]) -> str:
-    headers = ["Strategy", "Missions", "People found", "Recall", "False alarms / mission",
-               "Precision", "Area covered", "Battery used (s)", "Median first find (s)"]
-    keys = ["strategy", "missions", "found", "recall", "false_alarms_per_mission",
-            "precision", "coverage", "battery_used_s", "first_find_s"]
+    headers = [
+        "Strategy",
+        "Missions",
+        "People found",
+        "Recall",
+        "False alarms / mission",
+        "Precision",
+        "Area covered",
+        "Battery used (s)",
+        "Median first find (s)",
+    ]
+    keys = [
+        "strategy",
+        "missions",
+        "found",
+        "recall",
+        "false_alarms_per_mission",
+        "precision",
+        "coverage",
+        "battery_used_s",
+        "first_find_s",
+    ]
     lines = ["| " + " | ".join(headers) + " |", "|" + "---|" * len(headers)]
     for row in rows:
         cells = []

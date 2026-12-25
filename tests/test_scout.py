@@ -20,7 +20,7 @@ def test_roofs_stand_out_from_the_water_around_them():
     town = np.full((300, 400, 3), (105, 88, 72), np.uint8)
     for y in range(20, 280, 60):
         for x in range(20, 380, 60):
-            town[y:y + 40, x:x + 40] = (205, 200, 195)
+            town[y : y + 40, x : x + 40] = (205, 200, 195)
     classes = ColourScout().analyse(town, 0.3)
     k = classes.shape[0] / 300
     assert classes[round(40 * k), round(40 * k)] == CLASSES.index("buildings")

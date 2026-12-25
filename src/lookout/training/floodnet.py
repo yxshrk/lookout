@@ -41,8 +41,11 @@ def photos(archive: Path) -> dict[int, tuple[str, str]]:
     with zipfile.ZipFile(archive) as z:
         names = [n for n in z.namelist() if "FloodNet-Supervised" in n and "__MACOSX" not in n]
     labels = {Path(n).stem.removesuffix("_lab"): n for n in names if n.endswith("_lab.png")}
-    return {int(Path(n).stem): (n, labels[Path(n).stem]) for n in sorted(names)
-            if n.lower().endswith(".jpg") and Path(n).stem in labels}
+    return {
+        int(Path(n).stem): (n, labels[Path(n).stem])
+        for n in sorted(names)
+        if n.lower().endswith(".jpg") and Path(n).stem in labels
+    }
 
 
 def position(jpeg: bytes) -> tuple[float, float] | None:
@@ -60,7 +63,8 @@ def metres_apart(a: tuple[float, float], b: tuple[float, float]) -> float:
 
 
 def split(positions: dict[int, tuple[float, float] | None]) -> dict[int, str]:
-    """Photo number -> train, valid or test, keeping each place in one part. Photos without a position are for training."""
+    """Photo number -> train, valid or test, keeping each place in one part. Photos without a position are for
+    training."""
     left, places = {n: p for n, p in sorted(positions.items()) if p}, []
     while left:
         number, spot = left.popitem()
@@ -78,10 +82,15 @@ def split(positions: dict[int, tuple[float, float] | None]) -> dict[int, str]:
 
 
 def shrink_labels(labels: np.ndarray, size: tuple[int, int]) -> np.ndarray:
-    """The commonest cover in each pixel of a smaller picture of (width, height). Unknown where nothing we use is there."""
+    """The commonest cover in each pixel of a smaller picture of (width, height). Unknown where nothing we use is
+    there."""
     cover = MEANS[np.minimum(labels, len(MEANS) - 1)]
-    shares = np.stack([np.asarray(Image.fromarray((cover == k).astype(np.uint8) * 255).resize(size, Image.Resampling.BOX))
-                       for k in range(len(CLASSES))])
+    shares = np.stack(
+        [
+            np.asarray(Image.fromarray((cover == k).astype(np.uint8) * 255).resize(size, Image.Resampling.BOX))
+            for k in range(len(CLASSES))
+        ]
+    )
     return np.where(shares.max(0) >= 100, shares.argmax(0), UNKNOWN).astype(np.uint8)
 
 
@@ -103,5 +112,7 @@ def prepare(archive: Path, out: Path, workers: int = 5) -> dict[str, int]:
     for part in set(PARTS):
         (out / part).mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor(workers) as pool:
-        list(pool.map(partial(_shrink, archive), [(*found[n], out / part, n) for n, part in parts.items()], chunksize=8))
+        list(
+            pool.map(partial(_shrink, archive), [(*found[n], out / part, n) for n, part in parts.items()], chunksize=8)
+        )
     return {part: list(parts.values()).count(part) for part in ("train", "valid", "test")}

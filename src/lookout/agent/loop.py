@@ -8,13 +8,13 @@
 
 One step is one call of the model. It reads what is new and how the search
 stands (step.py) and answers with one form: who is missing, where they might
-be, what turned out wrong (casefile.py). Code checks the answer and puts it on
+be, what turned out wrong (search/answer.py). Code checks the answer and puts it on
 the map, and the drone's own planner turns that into flight.
 
 The drone never waits for any of this. It flies and searches while the agent
 thinks, a late answer is still useful, and if a step fails the drone goes on
 with the targets it has. No report waits for more than one question without an
-answer: then the keyword rules read it, and every new report too. They read
+answer, whatever went wrong: then the keyword rules read it, and every new report too. They read
 badly, but far better than nobody. The model goes on being asked, and once it
 answers it is in command again and reads all it has missed. A new report is
 worth dropping any other thought for, so a step that is running for another
@@ -30,23 +30,21 @@ The agent reaches the search only through one MCP server (drone_server.py).
 from __future__ import annotations
 
 import asyncio
+import logging
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, field
 from typing import Any, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 from mcp import Client
 
-from ..drone.onboard import Onboard, Rules
-from ..drone.strategies import Report, Strategy
-from ..simulator.sim import Drone
-from ..vision.detect import Detector
-from ..vision.scout import Scout
-from .casefile import form
-from .drone_server import MissionControl, build_server
-from .intel import Intel
-from .planners import Planner, PlannerFailed, RuleReader
+from .. import events
+from ..search.answer import Answer, form
+from .commanders import Commander, CommanderFailed, RuleCommander
+from .drone_server import build_server
+from .mission_control import MissionControl
 from .step import PROMPT
+
+LOG = logging.getLogger(__name__)
 
 MAX_LOOKUPS = 2  # per step, before take-off
 TRIES = 2  # how often a step is tried: if no answer comes, once more at once
@@ -61,7 +59,8 @@ class State(TypedDict, total=False):
     seconds: float
     failed: int  # tries in a row with no answer. After the first the keyword rules read for the model, until it answers
     rules_read: list[int]  # the reports they have read since then, and the model has not
-    ask_at: float | None  # when in the flight the model is asked again. None: when there is news, or after a short pause
+    # when in the flight the model is asked again. None: when there is news, or after a short pause
+    ask_at: float | None
 
 
 IN_COMMAND = {"failed": 0, "rules_read": [], "ask_at": None}  # the model's last try was answered
@@ -72,105 +71,154 @@ class Refused(Exception):
 
 
 Call = Callable[..., Awaitable[Any]]
-Emit = Callable[..., None]
+Question = tuple[str, type[Answer]]  # the message for one step, and the form to answer it with
 
 
-def build_graph(call: Call, planner: Planner, emit: Emit = lambda kind, **data: None,
-                next_report: Callable[[], Awaitable[None]] | None = None):
-    """`call(tool, **arguments)` reaches the MCP server; it raises Refused when a tool declines. `next_report()`
-    returns when a new report arrives, which is how one cuts into a step."""
-    spare = RuleReader()
+class _NewReport(Exception):
+    """A new report has arrived while the model was thinking about older news."""
 
-    async def wait_for_news(state: State) -> dict:
-        return {"news": await call("wait_for_news", at=state["ask_at"]), "notes": [], "answer": None}
 
-    async def think(state: State) -> dict:
+class _Steps:
+    """What the loop does, one method for each node of the graph."""
+
+    def __init__(
+        self, call: Call, commander: Commander, emit: events.Emit, next_report: Callable[[], Awaitable[None]] | None
+    ) -> None:
+        self.call, self.commander, self.emit, self.next_report = call, commander, emit, next_report
+        self.rules = RuleCommander()  # the keyword rules, which read for a model that does not answer
+
+    async def wait_for_news(self, state: State) -> dict:
+        return {"news": await self.call("wait_for_news", at=state["ask_at"]), "notes": [], "answer": None}
+
+    async def think(self, state: State) -> dict:
         """One try: ask the model once, or let the keyword rules answer for it."""
-        news, notes = state["news"], state["notes"]
+        news, failed = state["news"], state["failed"]
         unread = not set(news["new_reports"]) <= set(state["rules_read"])  # by the model and by the rules
         if not unread and news["time"] < (state["ask_at"] or 0):
             return {"answer": None}  # nothing in it for the rules, and too early to ask the model
-        answer_type = form(news["places"], news["reports"], news["sightings"], news["visits"],
-                           look_up=news["on_ground"] and len(notes) < MAX_LOOKUPS)
-        message = news["message"] + ("\n\nFROM THE TEAM'S NOTES\n" + "\n".join(notes) if notes else "")
-        clock = asyncio.get_running_loop().time
-        started = clock()
-
-        def rules_read() -> dict:
-            """The step as the keyword rules answer it. Its news holds every report the model has left unread."""
-            answer = spare.ask(PROMPT, message, answer_type).model_dump()
-            return {"answer": answer, "seconds": round(clock() - started, 2), "rules_read": news["new_reports"]}
-
-        if unread and state["failed"]:  # the rules first: no report waits for a model that may be gone for good
-            return {**rules_read(), "ask_at": news["time"]}  # and then the model, at once
-        # a report cuts into a step that holds none, and into one whose reports the rules have read already
-        cut_in = asyncio.ensure_future(next_report()) if next_report and not unread else None
+        question, started = _question(state), _now()
+        if unread and failed:
+            # the rules first: no report waits for a model that may be gone for good. The model is asked right after
+            return {**self._read_by_rules(state, question, started), "ask_at": news["time"]}
         try:
-            emit("thinking")
-            asking = asyncio.ensure_future(asyncio.to_thread(planner.ask, PROMPT, message, answer_type))
-            await asyncio.wait({asking, *([cut_in] if cut_in else [])}, return_when=asyncio.FIRST_COMPLETED)
-        finally:
-            if cut_in:
-                cut_in.cancel()
-        if not asking.done():  # a report has arrived: this thought is about old news
-            asking.add_done_callback(lambda done: done.exception())  # whatever it comes to, nobody is waiting
-            emit("dropped", why="a new report came in")
+            # a report cuts into a step that holds none, and into one whose reports the rules have read already
+            answer = await self._ask(question, stop_for_report=not unread)
+        except _NewReport:
+            self.emit(events.Dropped("a new report came in"))
             return {"answer": None}
-        try:
-            answer = asking.result().model_dump()
-        except PlannerFailed as why:
-            emit("no_answer", why=str(why))
+        except CommanderFailed as why:
+            self.emit(events.NoAnswer(str(why)))
+        except Exception as error:  # a fault in our own code or in the client: the reports still have to be read
+            LOG.error("asking the model broke, so the keyword rules read for it", exc_info=error)
+            self.emit(events.NoAnswer(f"{type(error).__name__}: {error}"))
         else:
-            if state["failed"]:
-                emit("handed_back", to=planner.name)
-            return {"answer": answer, "seconds": round(clock() - started, 2), **IN_COMMAND}
-        failed = state["failed"] + 1
-        if failed >= TRIES * MAX_FAILURES:
-            flown = 0 if news["on_ground"] else clock() - started  # while a model thinks, the drone flies in real time
-            ask_at = news["time"] + flown + ASK_AGAIN_S
-        else:
-            ask_at = news["time"] if failed % TRIES else None  # once more at once, or after a pause
-        if failed == 1:
-            emit("handed_over", to=spare.name)
-        return {"answer": None, **(rules_read() if unread else {}), "failed": failed, "ask_at": ask_at}
+            if failed:
+                self.emit(events.HandedBack(self.commander.name))
+            return {"answer": answer.model_dump(), "seconds": round(_now() - started, 2), **IN_COMMAND}
+        if not failed:
+            self.emit(events.HandedOver(self.rules.name))
+        read = self._read_by_rules(state, question, started) if unread else {"answer": None}
+        return {**read, "failed": failed + 1, "ask_at": _ask_again_at(failed + 1, news, started)}
 
-    async def look_up(state: State) -> dict:
+    async def _ask(self, question: Question, stop_for_report: bool) -> Answer:
+        """Ask the model, in a thread of its own so that the drone flies on. Raises _NewReport if one comes in first."""
+        self.emit(events.Thinking())
+        asking = asyncio.ensure_future(asyncio.to_thread(self.commander.ask, PROMPT, *question))
+        report = asyncio.ensure_future(self.next_report()) if stop_for_report and self.next_report else None
+        try:
+            await asyncio.wait({asking, report} - {None}, return_when=asyncio.FIRST_COMPLETED)
+        finally:
+            if report:
+                report.cancel()
+        if not asking.done():
+            asking.add_done_callback(lambda done: done.exception())  # whatever it comes to, nobody is waiting
+            raise _NewReport
+        return asking.result()
+
+    def _read_by_rules(self, state: State, question: Question, started: float) -> dict:
+        """The step as the keyword rules answer it. Its news holds every report the model has left unread."""
+        answer = self.rules.ask(PROMPT, *question).model_dump()
+        return {"answer": answer, "seconds": round(_now() - started, 2), "rules_read": state["news"]["new_reports"]}
+
+    async def look_up(self, state: State) -> dict:
         query, news = state["answer"]["look_up"], state["news"]
         try:
-            found = await call("search_notes", query=query)
+            found = await self.call("search_notes", query=query)
         except Refused as why:  # the drone has taken off meanwhile, so the next form no longer offers this
             found, text = [], f"Not possible: {why}"
             news = {**news, "on_ground": False}
         else:
-            text = "\n".join(f"- {f['title']}: {f['text']}" for f in found) or "Nothing found."
-        emit("looked_up", query=query, titles=[f["title"] for f in found])
+            text = "\n".join(f"- {note['title']}: {note['text']}" for note in found) or "Nothing found."
+        self.emit(events.LookedUp(query, [note["title"] for note in found]))
         return {"news": news, "notes": [*state["notes"], f'For "{query}":\n{text}']}
 
-    async def update_search(state: State) -> dict:
-        answer = {k: v for k, v in state["answer"].items() if k != "look_up"}
-        applied = await call("update_search", **answer, stand_in=state["failed"] > 0)
-        emit("decision", **answer, refused=applied["refused"], seconds=state["seconds"], on_ground=state["news"]["on_ground"])
+    async def update_search(self, state: State) -> dict:
+        answer = {key: value for key, value in state["answer"].items() if key != "look_up"}
+        applied = await self.call("update_search", **answer, stand_in=state["failed"] > 0)
+        self.emit(
+            events.Decision(
+                **answer, refused=applied["refused"], seconds=state["seconds"], on_ground=state["news"]["on_ground"]
+            )
+        )
         return {}
 
-    def after_wait(state: State) -> str:
-        return END if state["news"]["landed"] else "think"
 
-    def after_think(state: State) -> str:
-        answer = state["answer"]
-        return "wait_for_news" if answer is None else "look_up" if answer.get("look_up") else "update_search"
+def _now() -> float:
+    return asyncio.get_running_loop().time()
 
+
+def _question(state: State) -> Question:
+    """What the model is sent for this step besides the prompt: the message, and the form to answer with."""
+    news, notes = state["news"], state["notes"]
+    answer_type = form(
+        news["places"],
+        news["reports"],
+        news["sightings"],
+        news["visits"],
+        look_up=news["on_ground"] and len(notes) < MAX_LOOKUPS,
+    )
+    return news["message"] + ("\n\nFROM THE TEAM'S NOTES\n" + "\n".join(notes) if notes else ""), answer_type
+
+
+def _ask_again_at(failed: int, news: dict, started: float) -> float | None:
+    """When the model is asked next, after this many tries in a row without an answer."""
+    if failed >= TRIES * MAX_FAILURES:
+        flown = 0 if news["on_ground"] else _now() - started  # while a model thinks, the drone flies in real time
+        return news["time"] + flown + ASK_AGAIN_S
+    return news["time"] if failed % TRIES else None  # once more at once, or after a pause
+
+
+def _after_wait(state: State) -> str:
+    return END if state["news"]["landed"] else "think"
+
+
+def _after_think(state: State) -> str:
+    if state["answer"] is None:
+        return "wait_for_news"
+    return "look_up" if state["answer"].get("look_up") else "update_search"
+
+
+def build_graph(
+    call: Call,
+    commander: Commander,
+    emit: events.Emit = events.silent,
+    next_report: Callable[[], Awaitable[None]] | None = None,
+):
+    """`call(tool, **arguments)` reaches the MCP server; it raises Refused when a tool declines. `next_report()`
+    returns when a new report arrives, which is how one cuts into a step."""
+    steps = _Steps(call, commander, emit, next_report)
     graph = StateGraph(State)
-    for node in (wait_for_news, think, look_up, update_search):
+    for node in (steps.wait_for_news, steps.think, steps.look_up, steps.update_search):
         graph.add_node(node.__name__, node)
     graph.add_edge(START, "wait_for_news")
-    graph.add_conditional_edges("wait_for_news", after_wait, ["think", END])
-    graph.add_conditional_edges("think", after_think, ["wait_for_news", "look_up", "update_search"])
+    graph.add_conditional_edges("wait_for_news", _after_wait, ["think", END])
+    graph.add_conditional_edges("think", _after_think, ["wait_for_news", "look_up", "update_search"])
     graph.add_edge("look_up", "think")
     graph.add_edge("update_search", "wait_for_news")
     return graph.compile()
 
 
-async def command(control: MissionControl, planner: Planner, emit: Emit = lambda kind, **data: None) -> State:
+async def command(control: MissionControl, commander: Commander, emit: events.Emit = events.silent) -> State:
     """Run the agent against one flight, from the plan before take-off until the drone has landed."""
     async with Client(build_server(control)) as server:
 
@@ -181,18 +229,18 @@ async def command(control: MissionControl, planner: Planner, emit: Emit = lambda
             found = answer.structured_content
             return found["result"] if set(found) == {"result"} else found  # plain values arrive wrapped
 
-        graph = build_graph(call, planner, emit, control.next_report)
+        graph = build_graph(call, commander, emit, control.next_report)
         return await graph.ainvoke(IN_COMMAND, {"recursion_limit": 1000})
 
 
-async def fly_mission(control: MissionControl, planner: Planner | None, emit: Emit = lambda kind, **data: None) -> None:
-    """Fly one mission with the agent reading the reports, or with the drone on its own if there is no planner."""
-    flight = asyncio.create_task(control.fly(agent=planner is not None))
+async def fly_mission(control: MissionControl, commander: Commander | None, emit: events.Emit = events.silent) -> None:
+    """Fly one mission with the agent reading the reports, or with the drone on its own if there is no commander."""
+    flight = asyncio.create_task(control.fly(agent=commander is not None))
     await asyncio.sleep(0)  # so that what is known before take-off has been delivered
     failure = None
     try:
-        if planner is not None:
-            agent = asyncio.create_task(command(control, planner, emit))
+        if commander is not None:
+            agent = asyncio.create_task(command(control, commander, emit))
             await asyncio.wait({flight, agent}, return_when=asyncio.FIRST_COMPLETED)
             if not agent.done():  # the flight is over or broken, so nothing is left to wait for
                 await asyncio.wait({agent}, timeout=1.0)
@@ -205,33 +253,10 @@ async def fly_mission(control: MissionControl, planner: Planner | None, emit: Em
                 failure = error
                 while isinstance(failure, ExceptionGroup) and len(failure.exceptions) == 1:
                     failure = failure.exceptions[0]  # the MCP client wraps what went wrong in groups
-                emit("agent_lost", why=f"{type(failure).__name__}: {failure}")
+                emit(events.AgentLost(f"{type(failure).__name__}: {failure}"))
             control.release()
         await flight
     finally:
         flight.cancel()
     if failure:
         raise failure
-
-
-@dataclass
-class AgentStrategy(Strategy):
-    """The agent as a search strategy, so it runs in the same benchmark as the sweeps."""
-
-    planner: Planner | None = field(default_factory=RuleReader)
-    intel: Intel | None = None
-    rules: Rules = Rules()
-    scout: Scout | None = None
-    label: str | None = None
-    missing: int = 1
-    answer_s: float | None = None
-
-    @property
-    def name(self) -> str:
-        return self.label or (f"agent ({self.planner.name})" if self.planner else "drone on its own")
-
-    def run(self, drone: Drone, detector: Detector) -> list[Report]:
-        onboard = Onboard(drone, detector, self.rules, scout=self.scout, missing=self.missing)
-        self.control = MissionControl(onboard, self.intel or Intel("People are missing."), answer_s=self.answer_s)
-        asyncio.run(fly_mission(self.control, self.planner))
-        return self.control.reports
