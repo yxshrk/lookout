@@ -1,6 +1,6 @@
 # How Lookout was built
 
-Lookout was built between 18 and 23 December 2026, in six stages. This page says what each stage was for, what it
+Lookout was built between 18 and 25 December 2026, in six stages. This page says what each stage was for, what it
 showed, and what changed because of it. The [README](../README.md) has the results, [architecture.md](architecture.md)
 the system as it is now, and the [design log](design-log.md) every test in full.
 
@@ -63,7 +63,7 @@ on a MacBook in two rounds: 12 epochs on the countryside crops (about 9 hours), 
 best version and the score cut-off were picked on validation photos, never on test photos.
 
 The second round made the biggest difference to false alarms. Over three flights across the city, the countryside model
-raised 240 of them†: chairs, water tanks and debris taken for people. After training on city photos it raised 19†.
+raised 240 of them: chairs, water tanks and debris taken for people. After training on city photos it raised 19 (both†).
 
 | Test photos | Before | After | Gain, 95% range |
 |---|---|---|---|
@@ -95,8 +95,8 @@ the real people in the flood it was no better, so the older model still flies.
 
 ### The model that looks from high up
 
-A second model says what covers the ground: water, buildings, trees or dry ground. It uses the person detector's image
-backbone with a small new part on top, trained on FloodNet, photos of one flood in Texas.
+A second model says what covers the ground: water, buildings, trees or dry ground. It starts from the person
+detector's image backbone, with a small new part on top. Both were trained on FloodNet, photos of one flood in Texas.
 
 It hasn't been shown to beat simple colour rules. On test spots in Canoas, labelled by an AI model, it was right on 51
 of 67 in the drone's photos, against 54 for the rules, and on 23 of 52 in the satellite picture, against 46†. So the
@@ -108,7 +108,7 @@ rules read the satellite picture and the model reads only the drone's wide photo
 The first flights with the trained detector were poor: Qwen3.5 4B, a small model on the laptop, found 2 of 24 people
 over six flights†, no better than fixed rules.
 
-Tracing 11 recorded flights showed why†:
+Tracing 11 of Qwen's flights showed why. Their records were not kept, so these counts can't be checked again:
 
 | Fault | What it did |
 |---|---|
@@ -166,13 +166,13 @@ small a change to count ([record](../experiments/drawn/pairs.txt)). The mark set
 50%, so this failed.
 
 **So the detector was measured on real residents instead.** Claude Fable 5.2 counted 35 people in 84 squares picked at
-random, without seeing what the detector had said. That replaced a number the whole search rests on: how many of the
+random (the drier ones twice as often, which the shares allow for), without seeing what the detector had said. That replaced a number the whole search rests on: how many of the
 people in front of it one photo from 33 m shows.
 
 | The search planned with | Where it came from |
 |---|---|
 | 98% | The stand-in detector's own figure |
-| 36% | Measured on 312 drawn people |
+| 36%† | Measured on 312 drawn people, as they were first drawn. As drawn now it is 21% ([check](../experiments/drawn/measure.txt)) |
 | **15%** | Measured on the 35 real residents |
 | **35%** | The same residents, with the second look |
 
@@ -187,7 +187,7 @@ mattered:
 
 - **The agent had once closed a case wrongly.** A report said that some *other* children were safe, the agent marked the
   missing brothers as safe, and code accepted it.
-- **The flight clock ran slow while a model was thinking**, by 7 to 17%, which gave slow models free time.
+- **The flight clock ran slow while a model was thinking**, by 7 to 17%†, which gave slow models free time.
 
 Both were fixed before the real benchmark. Only the rescue team's own records can now close a case.
 
@@ -210,7 +210,7 @@ These count the people a report had placed who got into a low photo ([record](..
 - **The rules now take over when a model stops answering**, until it answers again. The small model went silent on one
   mission, and that drone flew with nobody reading.
 - **One idea was tested on the records and dropped.** The agent could have looked at doubtful sightings again. But of
-  the 14 times somebody was in a low photo and not found, the detector had given them next to no score in 11, the second
+  the 14 times in all 36 flights that somebody was in a low photo and not found, the detector had given them next to no score in 11, the second
   look had already said no in 1, and 2 were counted together with the person beside them. It would have found nobody
   ([record](../experiments/benchmark/lost.txt)).
 
@@ -228,7 +228,7 @@ right place, the part is right 85% of the time, but it only named one for 38% of
 
 ## What would come first next time
 
-1. **Measure on real people on day one.** It took until day five to learn that one photo shows 15% of them and not 36%.
+1. **Measure on real people on day one.** It took until day five to learn that one photo shows 15% of them and not 36%†.
    Everything before that was planned with the wrong number.
 2. **Make the test missions before the agent.** Three hand-written missions shaped the design and could not rank
    anybody.
