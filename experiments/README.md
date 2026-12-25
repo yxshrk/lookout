@@ -6,7 +6,7 @@ numbers it marks with †, which come from working files that were not kept here
 model and no key:
 
 ```bash
-pip install -e ".[agent,dev]"
+pip install -e ".[agent,dev]" -c constraints.txt
 python -m experiments.benchmark.score
 ```
 
@@ -22,6 +22,7 @@ python -m experiments.benchmark.score
 | How often the second look is wrong | `judge/key.py score` | `map.jsonl`, `fable-answers.json` | [key.txt](judge/key.txt) |
 | Drawn people spotted in one photo | `drawn/measure.py score` | `spotted.json` | [measure.txt](drawn/measure.txt) |
 | Can the drawn people be told from real ones? | `drawn/pairs.py score` | `pairs/` | [pairs.txt](drawn/pairs.txt) |
+| What a bigger camera, or photos without stopping, would gain | `coverage/score.py` | `flights.jsonl`, 640 flights without a detector | [score.txt](coverage/score.txt) |
 | Does the commander name the right place? | `reading/check.py score` | `answers.jsonl` | [check.txt](reading/check.txt) |
 
 Run them as modules from the project's root, as above. Each script's first lines say how its record was made, what that

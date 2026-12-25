@@ -29,6 +29,26 @@ Lookout keeps a map of how many missing people it expects in each part of the ar
 
 The best visit is the one that finds the most people *per second*, not the likeliest place. A good chance far away can be worth less than a fair one next door.
 
+### Bayesian search
+
+Keeping such a map and changing it with every search is called **Bayesian search**. It has been used to look for lost submarines, ships and aircraft. In the search for Air France 447, Stone and his colleagues combined everything known about the crash, including the searches that had found nothing, into one map of chances. The wreck was found within about a week of searching by it.
+
+Say a spot holds someone with chance $p$, and a photo would spot them with chance $q$ if they are there. When the photo shows nobody, Bayes' rule gives the new chance for that spot, and for any other spot that had chance $r$:
+
+```math
+p' = \frac{p\,(1 - q)}{1 - pq} \qquad\qquad r' = \frac{r}{1 - pq}
+```
+
+So the searched spot becomes less likely, and everywhere else a little more. For example, a report puts someone in a place with 70%, and one photo from 33 m shows all of it. The detector and the second look together spot 35% of people from there, so an empty photo brings the 70% down to 60%, and the other 30% up to 40%.
+
+Lookout does this with a layer for each missing person or group. It differs from the textbook in five ways:
+
+- **It leaves out the last step,** dividing by $1 - pq$. The map then says 46% for the searched place and 30% for the rest, which is the same proportion. For one person this never changes which visit is best. With several people, those who have been searched for come out too low: a quarter too low after one photo of their whole place, and a third after four.
+- **A report's weight is set by hand:** 70% for "likely" and 40% for "possible". A full Bayesian search would work these out from how often such reports turn out to be right, and there is no data for that.
+- **"Likely" is 70% only while reports name one place.** Two places that are both likely get 41% each, and 18% stays elsewhere.
+- **A second photo of the same spot counts for less than an independent look would,** because whatever hid someone once will probably hide them again. Two photos count 1.25 times as much as one, where independent looks would give 1.65 times. This was measured (see below).
+- **Every photo lowers its ground, even one that shows somebody.** The person seen comes off the map through the sighting instead.
+
 ### What one look is worth
 
 That sum is only as good as the chance of spotting someone, and it has to be **measured for the detector that is flying**, on people like the ones it will meet. Lookout measured it on real people: 35 residents on the Canoas map, counted in 84 squares that were picked without looking at what the detector had found. One photo each:
@@ -261,6 +281,8 @@ The agent reaches the drone only through a small set of tools on an MCP server, 
 
 - B. O. Koopman, [*Search and Screening*](https://www.informs.org/Explore/History-of-O.R.-Excellence/Documents/Bernard-O.-Koopman-Search-and-Screening-1946) (1946). The origin of search theory.
 - L. D. Stone, *Theory of Optimal Search* (1975). How to spend search effort well.
+- L. D. Stone et al., [*Search for the Wreckage of Air France Flight AF 447*](https://arxiv.org/abs/1405.4720) (2014). Bayesian search in a real case.
+- [Bayesian search theory](https://en.wikipedia.org/wiki/Bayesian_search_theory), Wikipedia. The formulas, and other searches that used it.
 - N. Carion et al., *End-to-End Object Detection with Transformers* (2020). DETR and training by matching.
 - X. Zhu et al., *Deformable DETR* (2020). Looking at a few chosen points, not everywhere.
 - M. Oquab et al., *DINOv2: Learning Robust Visual Features without Supervision* (2023). The backbone.
