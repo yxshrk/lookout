@@ -82,10 +82,34 @@ def test_ground_beside_a_place_is_not_taken_for_the_place():
     assert "Near barn" in said["trace"][1] and "Arrived" in said["trace"][1] and "0:09" in said["trace"][1]
     assert "2 photos, 1 on the way" in said["trace"][1]
     assert [row[1] for row in said["areas"]] == ["Near barn"]
-    assert (
-        "Near"
-        not in told([START, visit(1, "ground around (215, 135) 15 m from barn", [190, 120, 240, 150])])["trace"][1]
-    )
+
+
+def test_a_search_of_a_place_can_run_over_its_edge():
+    over = visit(20, "ground around (215, 135) 15 m from barn", [190, 120, 240, 150])
+    assert [row[1] for row in told([START, over])["areas"]] == ["Near barn"]
+    said = told([START, visit(1, "barn", BARN), photo(9, 1, 150, 150), over, photo(25, 2, 225, 135)])
+    assert [row[1] for row in said["areas"]] == ["Barn"] and len(said["trace"]) == 2
+
+
+def test_a_photo_taken_just_short_of_a_place_is_not_an_arrival():
+    edge = visit(1, "ground around (195, 135) in barn", [170, 120, 220, 150])
+    away = visit(12, "Miller's shed", SHED)
+    said = told([START, edge, photo(9, 1, 225, 135), away, event(20, events.Homeward("the battery is low"))])
+    assert "Turned away before reaching it" in said["trace"][1] and "all on the way" in said["trace"][1]
+    assert [row[6] for row in said["areas"]] == ["Not reached", "Not reached"]
+
+
+def test_an_area_is_measured_over_the_whole_place_and_not_the_first_visit():
+    corner = visit(1, "ground around (120, 115) in barn", [100, 100, 140, 130])
+    [row] = told([START, corner, photo(9, 1, 120, 115)])["areas"]
+    assert row[1] == "Barn" and row[4] == "12%, 1 photo" and row[6] != "Photographed"
+
+
+def test_ground_with_no_box_of_its_own_can_be_crossed_off():
+    nobody = Cleared(place="north of barn", source="1")
+    answer = Answer(thought="", retract=[], people=[], targets=[], ground=[], cleared=[nobody])
+    [row] = told([START, decision(answer, [], [])])["areas"]
+    assert row == ["1", "North of barn", "–", "–", "–", "–", "Nobody there (report 1)"]
 
 
 def test_the_table_says_how_much_of_an_area_each_model_has_covered():

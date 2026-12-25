@@ -72,7 +72,7 @@ function legItem(leg, s) {
   };
   const during = shots => [...new Set([shots[0], shots.at(-1)].map(p => clock(p.t)))].join(" – ");
 
-  step("planner", live && !arrived ? "on" : "done", arrived ? clock(leg.arrived) : "", arrived ? "Arrived" : live ? "Flying there" : "Turned away on the way", leg.worth);
+  step("planner", live && !arrived ? "on" : "done", arrived ? clock(leg.arrived) : "", arrived ? "Arrived" : live ? "Flying there" : "Turned away before reaching it", leg.worth);
 
   if (leg.wide.length) {
     const {altitude, cover} = leg.wide.at(-1), ground = Object.entries(cover).filter(([, v]) => v >= .05).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${percent(v)} ${k}`);
@@ -106,7 +106,7 @@ function drawAreas(s) {
   if (!s.areas.size) return;
   $("areas").replaceChildren(...[...s.areas.values()].map(a => {
     const here = s.photos.filter(p => shows(p, a.box)), low = here.filter(p => p.why !== "wide"), share = covered(a.box, low, 5), seen = tally(found.get(a.place));
-    const state = a.place === current ? [s.poses.length ? doing(s)[0].replace("Flying to", "On the way") : "Up first", "on"] : a.closed ? [a.closed, "off"] : !low.length ? [s.home ? "Not reached" : "Not searched yet", "open"] : share > .95 ? ["Photographed", "off"] : ["Partly photographed", sought.has(a.place) ? "open" : "off"];
+    const state = a.place === current ? [s.poses.length ? doing(s)[0].replace("Flying to", "On the way") : "Up first", "on"] : a.closed ? [a.closed, "off"] : !low.length ? [here.length ? "Only scanned" : s.home ? "Not reached" : "Not searched yet", "open"] : share > .95 ? ["Photographed", "off"] : ["Partly photographed", sought.has(a.place) ? "open" : "off"];
     const row = made("tr"), cell = (text, cls) => row.append(made("td", text, cls));
     cell(String(a.number)); cell(capital(a.place)); cell([...a.who].join(", ") || (a.closed ? "–" : "anyone")); cell(low.length < here.length ? percent(covered(a.box, here.filter(p => p.why === "wide"), 5)) : "–", "n");
     cell(low.length ? `${percent(share)}, ${many(low.length, "photo")}` : "–", "n"); cell([seen.sure, seen.unsure && `${seen.unsure} not sure`].filter(Boolean).join(", ") || "–", "n"); cell(state[0], `state ${state[1]}`);

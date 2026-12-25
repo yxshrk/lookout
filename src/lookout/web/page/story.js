@@ -63,10 +63,11 @@ function apply(s, e) {
       const odds = o => `${few(o.finds)} expected finds in ${lasting(o.seconds)}`;
       const worth = `Best return: ${odds(e)}${other ? `. Next best: ${placeIn(other.name, s)}, ${odds(other)}` : ""}`;
       const all = area(s, place, e.box);
-      if (place.startsWith(BESIDE)) all.box = all.box.map((edge, i) => (i < 2 ? Math.min : Math.max)(edge, e.box[i]));  // it has no box of its own
-      if (leg?.place === place && !leg.until) { leg.box = e.box; break; }
+      if (place.startsWith(BESIDE) || place === ELSEWHERE) all.box = all.box.map((edge, i) => (i < 2 ? Math.min : Math.max)(edge, e.box[i]));  // it has no box of its own
+      const box = e.box.map((edge, i) => (i < 2 ? Math.max : Math.min)(edge, all.box[i]));  // the part of the area that this visit is for
+      if (leg?.place === place && !leg.until) { leg.box = box; break; }
       if (leg) leg.until ??= e.t;
-      add({kind: "leg", place, box: e.box, worth, again: s.trace.some(i => i.place === place), number: all.number, arrived: null, wide: [], low: [], found: [], kept: 0, skipped: 0, asked: new Map(), until: null, searched: null});
+      add({kind: "leg", place, box, worth, again: s.trace.some(i => i.place === place), number: all.number, arrived: null, wide: [], low: [], found: [], kept: 0, skipped: 0, asked: new Map(), until: null, searched: null});
       s.leg = s.trace.at(-1);
       break;
     }
@@ -129,13 +130,13 @@ function redirect(s, search, {retract, people, cleared}) {
     if (retract.length) s.dropped.push(t);
   }
   s.dropped = s.dropped.filter(t => !now.has(t.place));
-  for (const t of search) { const all = area(s, t.place, t.box); all.who.add(t.person); all.closed = null; }
+  for (const t of search) { const all = area(s, t.place); all.box = t.box; all.who.add(t.person); all.closed = null; }
   for (const c of cleared) if (!now.has(c.place)) area(s, c.place).closed = `Nobody there (${source(c.source)})`;
   s.targets = search;
 }
 
 function area(s, place, box) {  // what is known about one area, from the first time that it matters. The agent can make one up, such as "north of rusty roof"
-  if (!s.areas.has(place)) s.areas.set(place, {place, number: s.areas.size + 1, box: box || s.info.places.find(p => p.name === place)?.box || [0, 0, 0, 0], who: new Set(), closed: null});
+  if (!s.areas.has(place)) s.areas.set(place, {place, number: s.areas.size + 1, box: s.info.places.find(p => p.name === place)?.box ?? box ?? [0, 0, 0, 0], who: new Set(), closed: null});
   return s.areas.get(place);
 }
 
@@ -145,11 +146,14 @@ const changes = e => e.retract.length + e.people.length + e.targets.length + e.g
 // The planner names small spots too, such as "ground around (858, 91) in dyke road, middle part". This is the area alone.
 const placeIn = (name, s) => [...s.info.places.map(p => p.name), ...s.areas.keys()].filter(place => name.includes(place)).sort((a, b) => b.length - a.length)[0] || ELSEWHERE;
 
-// Where a visit goes. One that does not touch the place it is named after, such as "ground around (858, 91) 40 m from arched hall", is beside it.
+// Where a visit goes: to the place it is named after if its middle lies there, and else to the ground beside it, such as "ground
+// around (858, 91) 40 m from arched hall". A search of the place that runs over its edge is still a search of the place.
 const BESIDE = "near ";
 function placeOf({name, box: [x0, y0, x1, y1]}, s) {
   const place = placeIn(name, s), box = s.info.places.find(p => p.name === place)?.box ?? s.areas.get(place)?.box;
-  return !box || x0 < box[2] && x1 > box[0] && y0 < box[3] && y1 > box[1] ? place : BESIDE + place;
+  const reaches = (left, top, right, bottom) => left < box[2] && right > box[0] && top < box[3] && bottom > box[1], x = (x0 + x1) / 2, y = (y0 + y1) / 2;
+  const already = s.leg?.place === place && !s.leg.until;
+  return !box || reaches(x, y, x, y) || already && reaches(x0, y0, x1, y1) ? place : BESIDE + place;
 }
 
 // Which area each sighting belongs to: the one it lies in, or else the one that the drone was searching when it took the photo.

@@ -39,7 +39,7 @@ function drawMap() {
   for (const target of state.targets) box(target.box, COLOUR.agent, target.strength === "likely" ? 2.4 : 1.4);
 
   const sought = new Set(state.targets.map(t => t.place)), below = ([x0, , x1, y1]) => [x0, y1 + 12 * u / k, x1, y1 + 12 * u / k];
-  const named = [...state.areas.values()].sort((a, b) => sought.has(b.place) - sought.has(a.place)).map(a => sought.has(a.place)  // numbered as in the table and the trace
+  const named = [...state.areas.values()].filter(a => a.box[2]).sort((a, b) => sought.has(b.place) - sought.has(a.place)).map(a => sought.has(a.place)  // numbered as in the table and the trace
     ? [`${a.number}  ${a.place}: ${[...a.who].join(", ")}`, below(a.box), COLOUR.agent] : [`${a.number}  ${a.place}${a.closed ? `: ${a.closed.toLowerCase()}` : ""}`, below(a.box), "#c9d1d5"]);
   const others = state.info.places.filter(p => !state.areas.has(p.name));
   labels(c, [...named, ...state.info.no_fly.map(box => ["no-fly zone", box, "#fff"]),

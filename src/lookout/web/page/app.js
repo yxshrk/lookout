@@ -151,11 +151,11 @@ function crop(lead, metres, pixels) {  // a small picture of a sighting, cut out
 
 // Over the time slider: when reports came in, when the agent changed the search, when the ground was read, and when somebody was seen.
 function drawMarks() {
-  const box = $("marks"), kind = {report: () => "report", decision: e => changes(e) && "agent", photo: e => e.why === "wide" && "high", sighting: () => "found"};
+  const box = $("marks"), says = {report: "Report", agent: "The agent changes the search", high: "Scan from high up", found: "Person seen"}, kind = {report: () => "report", decision: e => changes(e) && "agent", photo: e => e.why === "wide" && "high", sighting: () => "found"};
   if (box.dataset.key === String(events.length)) return;
   box.dataset.key = events.length;
   box.replaceChildren(...events.filter(e => kind[e.kind]?.(e)).map(e => {
-    const i = made("i", "", kind[e.kind](e)); i.style.left = `${e.t / (last() || 1) * 100}%`; return i;
+    const i = made("i", "", kind[e.kind](e)); i.style.left = `${e.t / (last() || 1) * 100}%`; i.title = `${clock(e.t)}  ${says[i.className]}`; return i;
   }));
 }
 
