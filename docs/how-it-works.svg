@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 872" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-labelledby="title">
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="872" viewBox="0 0 1000 872" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-labelledby="title">
   <title id="title">The agent reads the reports through the MCP server and says where to search. The flyer searches there and reports everyone it sees.</title>
   <style>
     svg { --page: #ffffff; --ink: #1f2328; --soft: #59636e; --line: #6e7781; --flyer: #f6f8fa; --edge: #d1d9e0;
