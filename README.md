@@ -34,34 +34,11 @@ So the project asks two questions. Can software turn messy intel into a good sea
 
 ## How it works
 
-```mermaid
-flowchart TB
-    T["<b>Rescue team</b><br/>passes on calls and reports,<br/>and gets the sightings"]
-    A["<b>The agent</b> (Claude)<br/>who is missing, and<br/>which place is each one in?"]
-    G["<b>Colour rules</b> (code)<br/>read a satellite picture:<br/>roofs, dry ground,<br/>trees or water?"]
-    S["<b>MCP server</b> (code)<br/>the only link between<br/>the agent and the drone"]
-    subgraph drone ["The flyer, on the drone"]
-        M["<b>Search map</b> (code)<br/>right place × right ground =<br/>a chance for every 5 × 5 m"]
-        C["<b>Planner, autopilot</b> (code)<br/>fly where a find is<br/>most likely per second"]
-        H["<b>High-altitude model</b><br/>what covers the<br/>ground here now?"]
-        L["<b>Low-altitude model</b><br/>where are the people?"]
-    end
-    J["<b>Second look</b> (Claude)<br/>is this a person?"]
-    T -- "reports, through<br/>the MCP server" --> A
-    A <-- "↓ places to search<br/>↑ what was found" --> S
-    S <-- "↓ places, once checked<br/>↑ what was found" --> M
-    G -- "which ground is<br/>worth searching" --> M
-    M -- "the map of chances" --> C
-    C -- "wide photos" --> H
-    C -- "low photos" --> L
-    L -- "doubtful spots" --> J
-    H -- "replaces the colour<br/>rules where it looked" --> M
-    L -- "who was seen, and<br/>where nobody was" --> M
-    J -- "person or not" --> M
-    M -- "everyone seen,<br/>with a position" --> T
-```
+![How it works, from the top. The agent (Claude) reads the reports through the MCP server and sends back places to search. The search map puts those places together with what the colour rules say about the ground. The planner flies, the two vision models look at the photos, Claude gives doubtful spots a second look, and the rescue team gets everyone seen.](docs/how-it-works.svg)
 
 **Two things tell the drone where to look.** The agent reads the reports and says *which place* each person is probably in. The colour rules read a satellite picture and say *which ground* there a person could be on. The search map multiplies the two. So "they are in the fan streets" becomes "check the roofs and dry ground of the fan streets first", and open water comes last. The agent can also overrule the colour rules: if a report puts somebody at the water's edge or under trees, it can have the whole place searched alike.
+
+The numbers are the ones in the drawing:
 
 1. **Intel arrives**, some before take-off and some during the flight. **The agent reads it** and says who is missing and where each report puts them.
 2. **Code checks every line** of that answer, refuses the ones that break a rule, and puts the rest on the search map, on top of what the colour rules say about the ground.
