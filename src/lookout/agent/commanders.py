@@ -114,8 +114,9 @@ class ClaudeCommander(Commander):
 
 class KeyCommander(Commander):
     """Answers every report exactly as the mission's key says: the case file a perfect reader would write, and no
-    more, since it knows nothing a report has not said yet. It is the ceiling for any reader, not a model, and it
-    takes `answer_s` of flight time to answer, about what a fast model takes. A mission without a key gets nothing."""
+    more, since it knows nothing a report has not said yet. It is no model, and it takes `answer_s` of flight
+    time to answer. That is longer than Claude needs (3.5 s on average), so a fast reader could do slightly better. A
+    mission without a key gets nothing."""
 
     name = "perfect reader"
     answer_s = 20.0

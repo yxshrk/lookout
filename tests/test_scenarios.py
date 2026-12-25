@@ -115,3 +115,19 @@ def test_the_ground_teams_records_say_who_was_rescued_and_how_many():
     assert not in_records(records, report, "couple", 2) and not in_records(records, report + 1, "family", 3)
     assert not in_records(records, report, "family and couple", 5)
     assert not in_records({1: ("mother and son", 2)}, 1, "fisherman's son", 1)
+
+
+@pytest.mark.parametrize(
+    ("recorded", "called", "same"),
+    [
+        ("brothers", "the two brothers", True),
+        ("couple", "old couple on the roof", True),
+        ("mother and son", "Mother and her son", True),
+        ("brothers", "brothers' father", False),
+        ("brothers", "father of the brothers", False),
+        ("brothers", "father and brothers", False),
+        ("mother and son", "son", False),
+    ],
+)
+def test_a_rescue_is_of_the_people_it_names_and_not_of_their_relatives(recorded, called, same):
+    assert in_records({4: (recorded, 2)}, 4, called, 1) == same
