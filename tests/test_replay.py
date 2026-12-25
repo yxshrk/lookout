@@ -43,8 +43,12 @@ def test_the_page_has_every_file_it_asks_for(flight, tmp_path):
     out = tmp_path / "page"
     replay.build([flight], "Hello", out)
     page = (out / "index.html").read_text()
-    assert page.index("replay.js") < page.index("app.js") and "Hello" in page  # the stand-in has to be there first
+    assert page.index("replay.js") < page.index("story.js") < page.index("app.js")  # the stand-in has to be there first
+    assert "Hello" in page
     for name in (
+        "story.js",
+        "map.js",
+        "trace.js",
         "app.js",
         "style.css",
         "replay.js",

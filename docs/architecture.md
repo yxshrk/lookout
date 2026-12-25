@@ -313,8 +313,8 @@ Two photos from slightly different spots are worth 1.25 times one, and four 1.49
 6. It chooses again when a visit ends, after a wide photo, after a sighting, and at once when the agent changes the map or
    the team marks somebody as rescued.
 
-The agent redirects the drone by changing the map, and the planner turns that into flight within a second. The mission log
-on the live page shows each choice with its numbers, and the next best ones.
+The agent redirects the drone by changing the map, and the planner turns that into flight within a second. The trace on
+the live page says why it went to each area, with the numbers, and what was next best.
 
 **What a sighting means.** Most sightings are not one of the missing, but residents or false alarms. So for each sighting and each
 missing person code works out:

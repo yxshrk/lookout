@@ -2,21 +2,21 @@
 
 **An autonomous search drone for floods, built and tested in simulation. An AI agent reads the calls for help as they come in and works out who might be where. The drone plans its own search, flies it, spots people with two vision models, and sends their positions to the rescue team. Nobody flies it, and nobody has to watch a screen.**
 
-![The live page: the drone's path over flooded streets, its camera, and the mission log](docs/live-page.jpg)
+![The live page during a flight. On the left, a map of the flooded city with the areas the agent chose, the ground scanned from high up, the ground photographed up close, the drone's path and the people seen, above a table of the four areas. On the right, the latest photo of each vision model, above a trace: the agent makes the park with football pitches an area to search, the planner sends the drone, the high-altitude model scans the ground, and the low-altitude model sees three people.](docs/live-page.jpg)
 
-<sub>A simulated test flight over a real map of Mathias Velho in Canoas, Brazil, with the agent running on Claude Sonnet 5.5. A family sent word that they were in the park with the football pitches. The agent made the park their target, and 80 seconds later the drone found all three on a roof there. The pictures of the ground are real, from the May 2024 flood. The drone, the reports and the missing people are not. Drone photos: São Paulo fire service (CBPMESP) via [OpenAerialMap](https://openaerialmap.org), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Satellite picture: Maxar Open Data Program, [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Both cropped, with the mission drawn on top.</sub>
+<sub>**One test flight, 6 minutes and 52 seconds in,** with the agent running on Claude Sonnet 5.5. On the left is the search so far: the ground each vision model has covered, and how far every area has got. On the right is what the drone is doing now, step by step. A volunteer passed on a message that a family is in the park with the football pitches, so the agent made the park an area to search, and the planner sent the drone there. The high-altitude model scanned the park from 120 m. Then the low-altitude model spotted all three of them on a roof, 75 seconds after the agent's decision. By then the drone had also raised two false alarms. The pictures of the ground are real, from the May 2024 flood in Canoas, Brazil. The drone, the reports and the missing people are not. Drone photos: São Paulo fire service (CBPMESP) via [OpenAerialMap](https://openaerialmap.org), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Satellite picture: Maxar Open Data Program, [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Both cropped, with the mission drawn on top.</sub>
 
 **What it does on one ten-minute battery,** over real pictures of a flooded city, with computer-drawn missing people:
 
-- **It gets most of the missing people in front of its camera, in one flight.** Given the right place for everyone, it photographs 70% of them from low down and finds 34%. Told which part of the place as well, it photographs 96% and finds 50%. Sweeping the whole area back and forth would take 12 to 22 flights, depending on the height.
-- **It is quick, and it gets home.** With good intel, the first missing person is typically in a photo about two minutes after take-off. In all 116 recorded flights, the drone landed with its 30-second battery reserve untouched†.
+- **It gets most of the missing people in front of its camera, in one flight.** Given the right place for everyone, it photographs 70% of them from low down and finds 34%. Told which part of the place as well, it photographs 96% and finds 50%. The gap between photographed and found is in spotting people, and [closing it](#spotting-the-people-in-the-photos) would help most. Sweeping the whole area back and forth would take 12 to 22 flights, depending on the height.
+- **It is quick, and it gets home.** With good intel, the first missing person is typically in a photo about two minutes after take-off. In all 116 flights behind these results, the drone landed with its 30-second battery reserve untouched†.
 - **Its agent does as well as an answer key.** Over seven missions with vague, late and wrong reports, the agent got the drone to 15 of the 19 people the reports gave a place for. An answer key, which already knows what every report means, also got it to 15. A simple program that only spots place names got it to 9. (These reports were made from set phrases. [Free-worded calls are harder](#2-can-the-agent-read-the-intel).)
 - **Its agent can't crash the drone, or simply declare somebody safe.** It has three tools, none of which flies. Code checks every line it hands in, and a "safe" has to be backed by the rescue team's own records. When a small model tried to mark a family of three as safe though nobody had rescued them, it was refused.
 - **Its person detector was trained on a MacBook.** It now finds 86% of people in countryside photos instead of 70%, and 43% in city photos instead of 28%, with no more false alarms. The 86% would read 91%, but most of the public test photos turned out to share pictures or ground with the training set, so only the 31 clean ones count.
 
 The shares in the first point and the two minutes are from 16 missions of one flight each, where a script passed on the intel, so that they measure the drone and not the reader.
 
-**Under the hood:** a LangGraph agent on Claude, an MCP server, a Bayesian search planner, two vision models, and a flight simulator over a real map of the flooded city at 3.6 cm per pixel. Behind it are [11 experiments](docs/decisions.md) and nearly 500 automated tests.
+**Under the hood:** a LangGraph agent on Claude, an MCP server, a Bayesian search planner, two vision models, and a flight simulator over a real map of the flooded city at 3.6 cm per pixel. Behind it are [13 experiments](docs/decisions.md) and more than 500 automated tests.
 
 **On this page:** [Why](#why-build-this) · [How it works](#how-it-works) · [The parts, and why](#the-parts-and-why-each-is-there) · [Training](#how-the-vision-models-were-trained) · [Tests](#how-it-was-tested) · [In a real rescue](#what-it-could-mean-in-a-real-rescue) · [Limits](#limits) · [What's next](#whats-next) · [Try it](#try-it) · [The code](#the-code)
 
@@ -34,34 +34,11 @@ So the project asks two questions. Can software turn messy intel into a good sea
 
 ## How it works
 
-```mermaid
-flowchart TB
-    T["<b>Rescue team</b><br/>passes on calls and reports,<br/>and gets the sightings"]
-    A["<b>The agent</b> (Claude)<br/>who is missing, and<br/>which place is each one in?"]
-    G["<b>Colour rules</b> (code)<br/>read a satellite picture:<br/>roofs, dry ground,<br/>trees or water?"]
-    S["<b>MCP server</b> (code)<br/>the only link between<br/>the agent and the drone"]
-    subgraph drone ["The flyer, on the drone"]
-        M["<b>Search map</b> (code)<br/>right place × right ground =<br/>a chance for every 5 × 5 m"]
-        C["<b>Planner, autopilot</b> (code)<br/>fly where a find is<br/>most likely per second"]
-        H["<b>High-altitude model</b><br/>what covers the<br/>ground here now?"]
-        L["<b>Low-altitude model</b><br/>where are the people?"]
-    end
-    J["<b>Second look</b> (Claude)<br/>is this a person?"]
-    T -- "reports, through<br/>the MCP server" --> A
-    A <-- "↓ places to search<br/>↑ what was found" --> S
-    S <-- "↓ places, once checked<br/>↑ what was found" --> M
-    G -- "which ground is<br/>worth searching" --> M
-    M -- "the map of chances" --> C
-    C -- "wide photos" --> H
-    C -- "low photos" --> L
-    L -- "doubtful spots" --> J
-    H -- "replaces the colour<br/>rules where it looked" --> M
-    L -- "who was seen, and<br/>where nobody was" --> M
-    J -- "person or not" --> M
-    M -- "everyone seen,<br/>with a position" --> T
-```
+![How it works, from the top. The agent (Claude) reads the reports through the MCP server and sends back places to search. The search map puts those places together with what the colour rules say about the ground. The planner flies, the two vision models look at the photos, Claude gives doubtful spots a second look, and the rescue team gets everyone seen.](docs/how-it-works.svg)
 
 **Two things tell the drone where to look.** The agent reads the reports and says *which place* each person is probably in. The colour rules read a satellite picture and say *which ground* there a person could be on. The search map multiplies the two. So "they are in the fan streets" becomes "check the roofs and dry ground of the fan streets first", and open water comes last. The agent can also overrule the colour rules: if a report puts somebody at the water's edge or under trees, it can have the whole place searched alike.
+
+The numbers are the ones in the drawing:
 
 1. **Intel arrives**, some before take-off and some during the flight. **The agent reads it** and says who is missing and where each report puts them.
 2. **Code checks every line** of that answer, refuses the ones that break a rule, and puts the rest on the search map, on top of what the colour rules say about the ground.
@@ -95,13 +72,37 @@ For now the server runs inside the same program as the flight, so an agent from 
 
 ### Colour rules say which ground is worth searching
 
-**What they do.** They are a few lines of code that tell water, buildings, trees and dry ground apart by colour and texture: flood water is smooth and dull, plants are green, bare soil is brown. Before take-off they read a satellite picture of the whole area, taken on 7 May 2024, after the flood hit.
+**Why we have them.** Before take-off the drone has no photos of its own, only a blurry satellite picture of the whole area, taken on 7 May 2024, after the flood hit. It still has to decide where to fly first. A report helps, but it only names a place, and a place can be big and partly under water: the fan streets are 420 m wide, and about two fifths of them read as water. So something has to say which ground inside a place is worth searching.
 
-**Why they are there.** A report only names a place, and a place can be big and partly under water. The fan streets, for example, are 420 m wide, and the rules read about two fifths of them as water. People waiting for rescue are on roofs and dry ground. So on the search map a square metre of roof or dry ground counts nearly seven times as much as one of open water, and more than twice as much as one under trees. No ground ever counts as zero, because the reading can be wrong.
+**What they are.** A few lines of code that tell water, buildings, trees and dry ground apart by colour and texture. Flood water is smooth and dull, plants are green, bare soil is brown. A trained model was tried for this too. On the blurry satellite picture it named 42% of spots correctly, and the colour rules 78%†.
 
-**What isn't known.** These weights were set by hand, and nobody has measured how many more people they help find. The test missions can't show it either: they never put a missing person on ground that these rules, run on the drone's own map, read as water.
+**How each kind of ground is weighted.** The weights carry one assumption: *people waiting for rescue get out of the water, onto roofs and dry ground.*
 
-**Why not a trained model.** One was tried. On the blurry satellite picture it named 42% of spots correctly, and the colour rules 78%†. On the drone's own sharp photos the trained model is the better one, so it takes over there.
+| Ground | Weight | Why |
+|---|---|---|
+| Roofs and dry ground | 1 | Where people can wait, in plain view |
+| Trees | 0.4 | Somebody may be there, but is hard to see from above |
+| Open water | 0.15 | Few can wait there for long. Never zero, because the reading can be wrong |
+
+In a place that is half roofs and half water, this puts 87% of the chance on the roofs. Water is searched last, not never.
+
+**What happens when the high-altitude model comes in.** On arrival at a new place the drone takes a wide photo, and the trained model reads it. On these sharp photos the model is the better reader, right on 70% of spots against 59%†, so inside that photo its reading replaces the colour rules. The weights stay the same: only the answer to "what is this ground?" gets better.
+
+- **The rules get the drone to the right area.** The model reads two or three wide photos a flight, about 2% of the map†. Reading all of it that way would take more than 120. Everywhere else the colour rules still decide.
+- **The model guides the search once it is there.** When the reports gave the right place, about 3 in 4 low photos were taken on ground the model had already read†.
+
+**What changes during a flight.** The weights don't, but the map does. Each photo that shows nobody lowers the chance there, so ground that hasn't been searched moves up, water included. The agent can also switch the weights off for a place, if a report puts somebody at the water's edge or under trees.
+
+**Would other weights find more people?** Probably not many more. Tuning them well would be hard: where somebody ends up in a flood depends on where they were, what hour it was, how fast the water rose and whether it carried them away, and no fixed set of weights captures that. So the simplest choice was tested instead, all ground counted alike. In 384 simulated flights, with reports that named the right place, it made no clear difference:
+
+| Share of people in a low photo† | These weights | Equal weights | Difference (90% range) |
+|---|---|---|---|
+| Everybody out of the water | 84% | 87% | +3 points (−1 to +6) |
+| Everybody in the water | 86% | 86% | 0 points (−4 to +4) |
+
+The reason is the size of a photo. Inside the named places, 96% of the water is within one low photo of a roof or dry ground†, so a drone that photographs the roofs gets the water between them too. Knowing the right place matters far more than the weights: [naming the exact part of it](#1-how-good-does-the-intel-have-to-be) took the share from 70% to 96%.
+
+**What isn't known.** How many people really are in the water. The 35 real residents counted on the map don't settle it. They were rarely under trees, but for its size the water had about as many of them as the roofs and streets, mostly wading or in boats†. That was by day, about three weeks after the flood hit, when people were getting around rather than waiting for rescue. The test above also leaves two things open. It used a stand-in detector, and a real one may find somebody in the water harder to spot. And with no place reported and the whole map to search, the weights may matter more.
 
 ### The planner decides where to fly
 
@@ -149,6 +150,7 @@ This is what the whole system is for. While it flies, the drone sends the team e
 - **It learns from crops, not whole photos**, because a person is only about 72 pixels long in a 4000-pixel photo. Nearly half the crops show nobody, like most of what a drone sees.
 - **The test photos had to be cleaned.** In this copy of HERIDAL, 75 of the 101 test photos were also in the training or validation lists†, so their copies were taken out of training. Then 70 of the 101 still seemed to show ground from the other photos, and only the remaining 31 count here. With all 101 the score would be 91% instead of 86%.
 - **Computer-made people were tried and dropped.** The model learned the drawing: it spotted 95% of drawn people instead of 42%, but only 59% of the real ones in shrunk photos instead of 75%†.
+- **Real flood pictures were tried too, with a mixed result.** An extra round of training used 45 real people from another day's map of Canoas. In a blind test on the main map, the new version found 9% more real people at the same number of false alarms (90% range 2 to 17%). The target, set before training, was 25%. It spotted no more of the 35 known residents, 4 with either version, and did slightly worse on the countryside and city photos, by 1.8 and 0.4 points. An AI model both labelled the 45 people and judged the blind test†. In 48 test flights the new version then found 100 computer-drawn missing people instead of 80, out of 222 (74 people, each at three levels of intel). But it raised 214 false alarms instead of 169, and the limit, set before the first flight, was 186†. So the detector stayed as it was.
 
 **The ground model** starts from the person detector's image backbone and adds a small network. Both were then trained on [FloodNet](https://github.com/BinaLab/FloodNet-Supervised_v1.0), photos of one flood in Texas. On the drone's own wide photos it is a little better than the colour rules, right on 70% of spots against 59%†.
 
@@ -174,12 +176,12 @@ The same 16 missions were flown five times, with the same people in the same spo
 
 - **Which part of a place matters only when the place is big.** In the seven places with people in them that are up to 165 m long, the name alone got all 43 into a photo. In the five of 420 m or longer it got 9 of 31, and knowing the part got 28. So "which corner of the fan streets?" is worth asking, and "which end of the park?" isn't. This split was made after the flights.
 - **The 96% is a ceiling, not what the agent reaches today.** The script passes on every part. From calls in free words, the agent named a part in only 38% of its answers.
-- **One battery isn't enough to recover from a wrong place that nobody corrects.** The drone spent the whole flight there: 804 of its 821 low photos were of the wrong places†, counted after the flights. Those were at least 150 m from everybody, so finding nobody is partly built into the test. [What's next](#whats-next) has an idea for this.
+- **One battery isn't enough to recover from a wrong place that nobody corrects.** The drone spent the whole flight there: 804 of its 821 low photos were of the wrong places†, counted after the flights. Those were at least 150 m from everybody, so finding nobody is partly built into the test. [Finding people even when the reports are wrong](#finding-people-even-when-the-reports-are-wrong) is the plan for this.
 - **The zeros mean "very low", not "never".** Without intel the drone photographs about 4% of the ground, and nearly the same 4% every time.
 
 ### 2. Can the agent read the intel?
 
-Seven other missions, each flown once with five different readers. Reports come in during the flight, and some are vague, late or wrong at first. Fifty missions were planned, but the run was stopped after seven because the laptop was needed.
+Seven other missions, each flown once with five different readers. Reports come in during the flight, and some are vague, late or wrong at first.
 
 | Who reads the reports | Reached, of the 19 people a report gave a place for | Found, of all 26 missing |
 |---|---|---|
@@ -194,8 +196,8 @@ Seven other missions, each flown once with five different readers. Reports come 
 - **The agent did as well as the answer key on every mission.** The key was made to answer 20 seconds late, because a model needs time to think too. Claude needed only 3.5 seconds on average, so that delay favoured the agent a little. Averaged over the missions, the agent led the keyword rules by 39 points (90% range 14 to 68).
 - **It recovers from wrong intel, if somebody corrects it.** Three people were first reported in the wrong place and put right a minute or more later. The agent got the drone to all three, and the keyword rules to one.
 - **Code catches dangerous mistakes.** The small model once tried to mark a family of three as safe with no rescue behind it. That would have ended the search for them, and it was refused.
-- **It can't catch all of them.** Code checks that the report an answer cites exists, not that it really says so. The small model called 10 places empty and was wrong about 8, and those lines were accepted. That is why such a place keeps a tenth of its chance and is never ruled out. Claude's 6 were all right.
-- **Real callers will be harder to read.** These reports were made from set phrases. On 30 calls that another model wrote in its own words, the agent picked the right place 67% of the time.
+- **Some mistakes still get through.** When a report says nobody is left at a place, the agent can mark that place as empty. Code checks that the report exists, but not that the agent understood it. The small model marked 10 places as empty and was wrong about 8. Claude marked 6 and was right every time. In case of a mistake, no place is ever ruled out completely: a place marked as empty keeps a tenth of its chance, so the drone can still go back.
+- **Real calls will be harder to understand.** The reports in these missions were built from set phrases, and real callers put things in their own way. To test that, another AI model wrote 30 calls in its own words. The agent picked the right place 67% of the time.
 
 ### 3. Can the drone see people?
 
@@ -206,7 +208,7 @@ Seven other missions, each flown once with five different readers. Reports come 
 
 Both models are set to raise the same number of false alarms, about 0.6 a photo.
 
-**On real people in the flood it is much harder.** Of 35 residents on the Canoas map, the detector spots 11 to 15% in one photo from 33 m, and 30 to 35% with the second look. The training hasn't been shown to help there. In one photo from 33 m, the model spotted 5 of them before training and 4 to 6 after, depending on how doubtful boxes are counted. None of the training photos come from a disaster. Once the intel is good, this is what limits Lookout most.
+**On real people in the flood it is much harder.** Of 35 residents on the Canoas map, the detector spots 11 to 15% in one photo from 33 m, and 30 to 35% with the second look. The training hasn't been shown to help there. In one photo from 33 m, the model spotted 5 of them before training and 4 to 6 after, depending on how doubtful boxes are counted. None of the photos this detector was trained on come from a disaster. Once the intel is good, this is [what limits Lookout most](#spotting-the-people-in-the-photos).
 
 [All the experiments and the trade-offs](docs/decisions.md) are on their own page, with what failed and what each choice cost.
 
@@ -222,27 +224,49 @@ Both models are set to raise the same number of false alarms, about 0.6 a photo.
 
 ## Limits
 
+- **It misses about half of the people it photographs.** This costs it more finds than anything else once the intel is good, and it is [the first thing to improve](#spotting-the-people-in-the-photos).
 - **It has only flown in simulation.** The map is real, but the ground is flat, there is no wind, the camera always points straight down, and nobody moves. The drone also comes down a little faster than a Matrice 30, at 6 m/s instead of 5. It isn't ready for a real rescue.
 - **It flies home low.** Long hops are flown at 120 m, clear of buildings, but the way home is flown at the height of the last photo, mostly 33 m†. A flat map hides that. A real drone would have to climb first.
 - **Every missing person is in a place with a name,** one of 14 between 80 × 55 m and 420 × 475 m. Nobody is in the water, because the ground model can't yet tell where its edge is.
-- **Most sightings aren't a missing person.** Even with exact intel only 3 in 10 were. About half matched nobody on record, and the rest were residents who were really outside when the map was photographed. Things the detector was sure of, such as litter and street lamps†, get no second look.
+- **Most sightings aren't a missing person.** Even with exact intel only 3 in 10 were. About half matched nobody on record, and the rest were residents who were really outside when the map was photographed. Some of the sightings that matched nobody are probably real people too, missing from the list of residents: at 58 of the 312 false alarms in the 80 intel flights, an AI model that knew nothing about the flights had also seen a person†. Things the detector was sure of, such as litter and street lamps†, get no second look.
 - **The agent and the second look need a connection.** Without one the drone flies on with keyword rules and its own detector.
-- **The tests are small,** seven missions and 16, so the leads are clear but their exact size isn't. The code has also been [corrected since the agent test](docs/design-log.md#21-corrections-after-a-code-review-23-december), so a new run would give other numbers.
+- **The tests are small,** seven missions and 16, so the leads are clear but their exact size isn't. The code has also been [corrected since the agent test](docs/design-log.md#21-corrections-after-a-code-review-23-december). Flown again on the corrected code, the main results held†: the agent on Claude still got the drone to 15 of the 19, and the keyword rules to 9. The 70% stayed at 70%, and the 96% came out at 93%. The small model was flown again in only two of the seven missions, where it got the drone to 4 people of 5 instead of 2, so its row may be too low.
 - **The real people were counted by an AI model**, Claude Fable 5.2, without seeing what the detector had said. No person has checked most of that count.
 
 ## What's next
 
-1. **Fly all day, not once.** Today a mission is one battery. In a real search the drone would land, swap batteries and go again, with everything that has come in since. People who have just been rescued know who else was with them, so every find can lead to the next. The question would then be the fewest flights and minutes until nearly everyone is found, and how much sooner that is than with a plain sweep.
-2. **Find people even when the intel is wrong.** Today a wrong report that nobody corrects costs the whole flight. The drone first needs a rule for when to stop believing a report. Then it could make its own guess at where people are, by combining:
-   - satellite pictures from before the flood, which show the homes, schools and roads,
-   - a heat map of traffic or phones, which shows where people usually are at the hour the water came, if such data can be had,
-   - and the colour rules on the picture from after the flood, which show which of those spots are still above water.
+### Spotting the people in the photos
 
-   First trials, on people nobody had reported, show how sharp that guess has to be. [Home addresses alone](docs/design-log.md#24-likely-places-for-people-nobody-reports-design-25-december-failed-its-first-gate-not-built) hardly helped, because homes are everywhere in this area, and no free hourly traffic data was found for Canoas. [Hearing phones from the drone](docs/design-log.md#25-hearing-phones-first-trial-25-december-nothing-built) looks better: on paper it raised the chance of spotting somebody from 0.7% to 8%, if every phone is on and the sensor is as good as assumed.
-3. **Let the agent ask back.** It could radio "which corner of the fan streets?" when a report names a big place.
-4. **Train the detector on flood photos**, including the litter, street lamps and dead trees it takes for people.
-5. **Give every sighting a second look**, including the ones the detector is sure of.
-6. **Fly all 50 test missions**, and have a person check the count of real people.
+**This would move the numbers most.** Getting the drone to people already works: with exact intel, 71 of the 74 missing people ended up in a low photo. But only 37 of those 71 were found.
+
+- **Better intel helps.** Telling the drone which part of a place to search took the share found from 34% to 50%.
+- **A longer battery may help too.** The drone could cover more of a big place and go back for another look. That hasn't been properly tested yet.
+- **Neither helps if the detector doesn't recognise the person.** Of the 34 who were photographed and missed, 27 were never marked as even a doubtful spot in any photo, so the second look never got to see them†.
+
+**What it needs is more training data.** None of the photos this detector learned from show a disaster, and the [first try with flood pictures](#how-the-vision-models-were-trained) had only 45 people in it. A team that flies real drones should have far more to work with: photos from its own camera, over the ground it really searches, and rescuers who can say which sightings were real. It also needs more pictures of what the detector mistakes for people, such as litter, street lamps and dead trees.
+
+**The rest of the system can stay as it is.** The detector is one entry in [`models.toml`](models.toml), and a better one goes in there. How often it spots people then has to be measured again, with and without the second look, because the planner plans with those rates. The code of the agent, the MCP server and the search doesn't change.
+
+### Finding people even when the reports are wrong
+
+This is the next step for the search itself. Today the drone trusts its reports, so if one is wrong and nobody corrects it, the drone can spend its whole battery in the wrong place. The plan is that it notices, and then works out for itself where people are likely to be:
+
+1. **Stop believing the report.** The more of a place the drone has photographed without seeing anyone, the less that report should count. At some point, the drone should leave.
+2. **Work out where people were when the water came.** A heat map of phones or traffic shows where people usually are at that hour. A satellite picture from before the flood shows the homes, schools and roads. At night they point to homes, and by day to schools, shops and busy streets.
+3. **Keep only the spots where somebody could still be.** The colour rules already mark the roofs, dry ground and water on the picture from after the flood. Laid over step 2, they leave the roofs and dry ground close to where people were.
+4. **Search those spots, the likeliest first.** The planner already flies this way. It would only get a better map to start from.
+5. **Listen for phones on the way.** A sensor on the drone could pick up the phones of people nobody has reported.
+
+**What first trials show.** The guess in step 2 has to be sharp. [Home addresses alone](docs/design-log.md#24-likely-places-for-people-nobody-reports-design-25-december-failed-its-first-gate-not-built) hardly helped, because homes are everywhere in this area, and no free hourly traffic data was found for Canoas. [Hearing phones](docs/design-log.md#25-hearing-phones-first-trial-25-december-nothing-built) looks better: on paper it raised the chance of spotting somebody from 0.7% to 8%, if every phone is on and the sensor is as good as assumed.
+
+**How it would be tested.** The missions for it exist: [16 of them](#1-how-good-does-the-intel-have-to-be) give a wrong place for everyone, so whoever the drone finds there, it has found without the reports.
+
+### Other steps
+
+1. **Fly all day, not once.** Today a mission is one battery. In a real search the drone would land, swap batteries and go again, with everything that has come in since. People who have just been rescued know who else was with them, so every find can lead to the next. The question would then be the fewest flights and minutes until nearly everyone is found, and how much sooner that is than with a plain sweep.
+2. **Let the agent ask back.** It could radio "which corner of the fan streets?" when a report names a big place.
+3. **Give every sighting a second look**, including the ones the detector is sure of.
+4. **Fly the rest of the test missions.** 50 were made, and 7 have been flown so far. A person should also check the count of real people.
 
 ## Setup
 

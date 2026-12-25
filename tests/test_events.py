@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 from conftest import blank_scene, checked
+from live_page import needs_node, told
 
 pytest.importorskip("starlette")
 pytest.importorskip("langgraph")
@@ -24,7 +25,10 @@ from lookout.search.answer import Answer  # noqa: E402
 from lookout.simulator.scene import Placed  # noqa: E402
 
 ROOT = Path(__file__).parent.parent
-PAGE = (ROOT / "src/lookout/web/page/app.js").read_text()
+SCRIPTS = {
+    name: (ROOT / "src/lookout/web/page" / f"{name}.js").read_text() for name in ("story", "trace", "map", "app")
+}
+PAGE = "".join(SCRIPTS.values())
 FIELDS = {kind: {"kind", "t", *event.__dataclass_fields__} for kind, event in events.KINDS.items()}
 
 
@@ -46,7 +50,9 @@ class Reader(Commander):
         )
 
 
-def test_every_event_of_a_flight_has_the_fields_and_types_that_are_written_down(monkeypatch):
+@pytest.fixture(scope="module")
+def flown():
+    """A short flight, and every event it sent."""
     people = [Placed(290 + 9 * i, 160, 1.7, 0.5) for i in range(5)]
     scenario = Scenario(
         "test",
@@ -64,18 +70,24 @@ def test_every_event_of_a_flight_has_the_fields_and_types_that_are_written_down(
         satellite_date="May",
     )
     offered = models.read()
-    monkeypatch.setattr(models, "commander", lambda entry, key: Reader())
-    monkeypatch.setattr(models, "judge", lambda entry: StandInJudge("person", floor=0.05))
     chosen = {
         "commander": offered["commander"]["rules"],
         "high": offered["high"]["colour"],
         "low": offered["low"]["simulated"],
         "judge": offered["judge"]["none"],
     }
-    sent = []
-    monkeypatch.setattr(Flight, "emit", lambda self, event, emit=Flight.emit: (sent.append(event), emit(self, event)))
-    flight = Flight(scenario, chosen, math.inf)
-    asyncio.run(flight.run())
+    sent, emit = [], Flight.emit
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(models, "commander", lambda entry, key: Reader())
+        patch.setattr(models, "judge", lambda entry: StandInJudge("person", floor=0.05))
+        patch.setattr(Flight, "emit", lambda self, event: (sent.append(event), emit(self, event)))
+        flight = Flight(scenario, chosen, math.inf)
+        asyncio.run(flight.run())
+    return flight, sent
+
+
+def test_every_event_of_a_flight_has_the_fields_and_types_that_are_written_down(flown):
+    flight, sent = flown
     for event in sent:
         checked(event)
     assert {e.kind for e in sent} >= {
@@ -103,6 +115,15 @@ def test_every_event_of_a_flight_has_the_fields_and_types_that_are_written_down(
     assert set(Answer.model_fields) <= FIELDS["decision"]
 
 
+@needs_node
+def test_the_page_tells_a_whole_flight(flown):
+    flight, _ = flown
+    said = told(flight.events)
+    assert said["doing"][-1] == "Landed: Test" and "false alarm" in said["trace"][-1]
+    assert not any("The guard: rescued" in entry for entry in said["trace"])  # the agent says so, and is refused
+    assert any("refused 1 of 1 change" in entry for entry in said["trace"])
+
+
 def test_an_event_with_a_field_that_is_not_written_down_cannot_be_sent():
     with pytest.raises(TypeError):
         events.Homeward(why="nothing left")
@@ -128,8 +149,19 @@ def test_the_page_reads_only_events_and_fields_that_exist():
     # the header of the page, from the first event
     [first] = re.findall(r"const e = events\[0\];(.*?)\n  };", PAGE, re.DOTALL)
     assert set(re.findall(r"\be\.(\w+)", first)) <= FIELDS["start"]
-    assert set(re.findall(r"state\.info\.(\w+)", PAGE)) <= FIELDS["start"]
+    assert set(re.findall(r"\bs(?:tate)?\.info\.(\w+)", PAGE)) <= FIELDS["start"]
     assert set(re.findall(r"state\.debrief\??\.(\w+)", PAGE)) <= FIELDS["debrief"]
+
+
+def test_the_page_leaves_no_event_out():
+    assert set(re.findall(r'\bcase "(\w+)"', SCRIPTS["story"])) == set(events.KINDS)
+
+
+def test_the_parts_on_the_page_have_the_names_of_the_diagram():
+    [names] = re.findall(r"const NAMES = {(.*?)};", SCRIPTS["story"], re.DOTALL)
+    diagram = (ROOT / "docs/how-it-works.svg").read_text().lower()
+    parts = re.findall(r'"([^"]+)"', names)
+    assert len(parts) == 8 and [name for name in parts if name.lower() not in diagram] == []
 
 
 def test_the_scripts_look_only_for_kinds_that_exist():

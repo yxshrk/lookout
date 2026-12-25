@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="872" viewBox="0 0 1000 872" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-labelledby="title">
+  <title id="title">The agent reads the reports through the MCP server and says where to search. The flyer searches there and reports everyone it sees.</title>
+  <style>
+    svg { --page: #ffffff; --ink: #1f2328; --soft: #59636e; --line: #6e7781; --flyer: #f6f8fa; --edge: #d1d9e0;
+          --claude: #ddf0ff; --claude-edge: #0969da; --code: #ffffff; --code-edge: #8c959f; --model: #dcf7e3; --model-edge: #1a7f37; --step: #bc4c00; }
+    @media (prefers-color-scheme: dark) {
+      svg { --page: #0d1117; --ink: #f0f6fc; --soft: #b1bac4; --line: #9198a1; --flyer: #151b23; --edge: #3d444d;
+            --claude: #0c2d6b; --claude-edge: #4493f8; --code: #212830; --code-edge: #7d8590; --model: #0f3a1f; --model-edge: #3fb950; --step: #db6d28; }
+    }
+    rect { stroke-width: 2; rx: 10px; }
+    .claude { fill: var(--claude); stroke: var(--claude-edge); }
+    .code { fill: var(--code); stroke: var(--code-edge); }
+    .model { fill: var(--model); stroke: var(--model-edge); }
+    text { fill: var(--ink); font-size: 17px; text-anchor: middle; }
+    .name { font-size: 20px; font-weight: 700; }
+    .says { fill: var(--soft); font-size: 16px; }
+    .left { text-anchor: start; } .right { text-anchor: end; }
+    path { fill: none; stroke: var(--line); stroke-width: 2.2; }
+    .strong { stroke: var(--claude-edge); stroke-width: 3; }
+    circle { fill: var(--step); } .n { fill: #ffffff; font-size: 15px; font-weight: 700; }
+  </style>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill: var(--line); stroke: none"/></marker>
+    <marker id="blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill: var(--claude-edge); stroke: none"/></marker>
+  </defs>
+  <rect width="1000" height="872" style="fill: var(--page); stroke: none; rx: 0"/>
+
+  <!-- the agent, and its only way to the drone -->
+  <rect class="claude" x="365" y="20" width="350" height="100"/>
+  <text class="name" x="540" y="53">The agent (Claude)</text>
+  <text x="540" y="80">reads every report: who is missing,</text>
+  <text x="540" y="103">and which place is each one in?</text>
+
+  <path class="strong" d="M470 122V204" marker-end="url(#blue)"/>
+  <text class="says right" x="456" y="169">places to search</text>
+  <path class="strong" d="M610 206V124" marker-end="url(#blue)"/>
+  <text class="says left" x="624" y="159">new reports,</text>
+  <text class="says left" x="624" y="180">and what was found</text>
+
+  <rect class="code" x="365" y="208" width="350" height="78" style="stroke: var(--claude-edge)"/>
+  <text class="name" x="540" y="240">MCP server (code)</text>
+  <text x="540" y="267">the only link from agent to drone</text>
+
+  <rect class="code" x="20" y="194" width="198" height="104"/>
+  <text class="name" x="119" y="226">Rescue team</text>
+  <text x="119" y="253">sends the reports,</text>
+  <text x="119" y="276">gets the sightings</text>
+  <path class="strong" d="M220 246H361" marker-end="url(#blue)"/>
+  <circle cx="286" cy="222" r="14"/><text class="n" x="286" y="227.500">1</text>
+  <text class="says" x="286" y="272">reports</text>
+
+  <rect class="code" x="768" y="194" width="212" height="104"/>
+  <text class="name" x="874" y="226">Colour rules (code)</text>
+  <text x="874" y="253">satellite picture: roofs,</text>
+  <text x="874" y="276">ground, trees or water?</text>
+
+  <!-- the flyer -->
+  <rect x="236" y="366" width="744" height="448" style="fill: var(--flyer); stroke: var(--edge); rx: 14px"/>
+  <text class="name" x="608" y="799">The flyer, on the drone. In the air it never waits.</text>
+
+  <path class="strong" d="M470 288V398" marker-end="url(#blue)"/>
+  <circle cx="446" cy="327" r="14"/><text class="n" x="446" y="332.500">2</text>
+  <text class="says right" x="424" y="322">places to search,</text>
+  <text class="says right" x="424" y="343">each line checked</text>
+  <path class="strong" d="M610 400V290" marker-end="url(#blue)"/>
+  <text class="says left" x="624" y="333">what was found</text>
+
+  <rect class="code" x="365" y="402" width="350" height="100"/>
+  <text class="name" x="540" y="435">Search map (code)</text>
+  <text x="540" y="462">right place × right ground =</text>
+  <text x="540" y="485">a chance for every 5 × 5 m</text>
+
+  <path d="M363 418H119V302" marker-end="url(#tip)"/>
+  <circle cx="93" cy="344" r="14"/><text class="n" x="93" y="349.500">5</text>
+  <text class="says left" x="130" y="339">everyone</text>
+  <text class="says left" x="130" y="360">seen, with</text>
+  <text class="says left" x="130" y="381">a position</text>
+
+  <path d="M900 300V436H719" marker-end="url(#tip)"/>
+  <text class="says right" x="888" y="402">which ground is</text>
+  <text class="says right" x="888" y="423">worth searching</text>
+
+  <path d="M540 504V550" marker-end="url(#tip)"/>
+  <text class="says left" x="552" y="533">the chances</text>
+
+  <rect class="code" x="365" y="554" width="350" height="100"/>
+  <text class="name" x="540" y="587">Planner, autopilot (code)</text>
+  <text x="540" y="614">fly where a find is most likely</text>
+  <text x="540" y="637">for each second of battery</text>
+  <circle cx="365" cy="554" r="14"/><text class="n" x="365" y="559.500">3</text>
+
+  <path d="M470 656V694" marker-end="url(#tip)"/>
+  <text class="says left" x="482" y="680">low photos</text>
+  <path d="M717 604H770V694" marker-end="url(#tip)"/>
+  <text class="says left" x="782" y="660">wide photos</text>
+
+  <rect class="model" x="256" y="698" width="280" height="78"/>
+  <text class="name" x="396" y="730">Low-altitude model</text>
+  <text x="396" y="757">where are the people?</text>
+  <circle cx="256" cy="698" r="14"/><text class="n" x="256" y="703.500">4</text>
+  <rect class="model" x="710" y="698" width="250" height="78"/>
+  <text class="name" x="835" y="730">High-altitude model</text>
+  <text x="835" y="757">what covers the ground?</text>
+  <circle cx="710" cy="698" r="14"/><text class="n" x="710" y="703.500">4</text>
+
+  <path d="M274 696V484H361" marker-end="url(#tip)"/>
+  <text class="says left" x="283" y="596">who was</text>
+  <text class="says left" x="283" y="617">seen, and</text>
+  <text class="says left" x="283" y="638">where not</text>
+
+  <path d="M900 696V470H719" marker-end="url(#tip)"/>
+  <text class="says right" x="888" y="498">replaces the</text>
+  <text class="says right" x="888" y="519">colour rules</text>
+  <text class="says right" x="888" y="540">where it looked</text>
+
+  <!-- the second look, which is not on the drone -->
+  <rect class="claude" x="20" y="560" width="198" height="78"/>
+  <text class="name" x="119" y="592">Second look</text>
+  <text x="119" y="619">(Claude) a person?</text>
+  <path d="M254 740H119V642" marker-end="url(#tip)"/>
+  <text class="says left" x="130" y="726">doubtful spots</text>
+  <path d="M119 558V452H361" marker-end="url(#tip)"/>
+  <text class="says left" x="130" y="474">person or not</text>
+
+  <!-- what the colours mean -->
+  <rect class="claude" x="210" y="836" width="28" height="20" style="rx: 5px"/><text class="left" x="248" y="852">Claude</text>
+  <rect class="code" x="350" y="836" width="28" height="20" style="rx: 5px"/><text class="left" x="388" y="852">Code or people</text>
+  <rect class="model" x="556" y="836" width="28" height="20" style="rx: 5px"/><text class="left" x="594" y="852">Vision models trained here</text>
+</svg>

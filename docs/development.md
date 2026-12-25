@@ -250,6 +250,6 @@ places got into a photo instead of 9 ([record](../experiments/intel/score.txt)).
 4. **Commit the rules of a test before running it.** They were written down first, but they went into the repository together
    with the results, so nobody else can see that from the history.
 
-**Two things limit it now.** People no report mentions are almost never reached: 1 of 7 in the pilot. And the detector
-misses most real people in flood photos. The next step for the second is a person marking real residents on the map,
-because today's answer key was made by an AI model.
+**Two things limit it now.** The detector misses about half of the drawn people it photographs, and most real people in
+flood photos. That is [the first thing to improve](../README.md#spotting-the-people-in-the-photos), and it needs more
+training data from real floods. And people no report mentions are almost never reached: 1 of 7 in the pilot.
