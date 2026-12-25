@@ -24,7 +24,8 @@ from lookout.search.answer import Answer  # noqa: E402
 from lookout.simulator.scene import Placed  # noqa: E402
 
 ROOT = Path(__file__).parent.parent
-PAGE = (ROOT / "src/lookout/web/page/app.js").read_text()
+STORY, MAP, APP = ((ROOT / "src/lookout/web/page" / f"{name}.js").read_text() for name in ("story", "map", "app"))
+PAGE = STORY + MAP + APP
 FIELDS = {kind: {"kind", "t", *event.__dataclass_fields__} for kind, event in events.KINDS.items()}
 
 
@@ -128,8 +129,21 @@ def test_the_page_reads_only_events_and_fields_that_exist():
     # the header of the page, from the first event
     [first] = re.findall(r"const e = events\[0\];(.*?)\n  };", PAGE, re.DOTALL)
     assert set(re.findall(r"\be\.(\w+)", first)) <= FIELDS["start"]
-    assert set(re.findall(r"state\.info\.(\w+)", PAGE)) <= FIELDS["start"]
+    assert set(re.findall(r"\bs(?:tate)?\.info\.(\w+)", PAGE)) <= FIELDS["start"]
     assert set(re.findall(r"state\.debrief\??\.(\w+)", PAGE)) <= FIELDS["debrief"]
+
+
+def test_every_event_is_in_the_log_or_shown_in_another_way():
+    log = STORY.split("function entries(", 1)[1].split("// ----", 1)[0]
+    logged = set(re.findall(r'case "(\w+)"', log))
+    elsewhere = {"pose", "sighting", "safe_call", "judge_asked", "task_done", "thinking"}  # the map, or another entry
+    assert logged | elsewhere == set(events.KINDS) and not logged & elsewhere
+
+
+def test_the_parts_on_the_page_have_the_names_of_the_diagram():
+    parts = re.findall(r'^  \w+: \["([^"]+)", "(?:code|language|vision)"', STORY, re.MULTILINE)
+    diagram = (ROOT / "docs/how-it-works.svg").read_text().lower()
+    assert len(parts) == 8 and [name for name in parts if name.lower() not in diagram] == []
 
 
 def test_the_scripts_look_only_for_kinds_that_exist():

@@ -86,7 +86,7 @@ document.getElementById("mission").addEventListener("change", () => document.get
 
 STYLE = """\
 <style>
-  #setup label:has(#commander, #high, #low, #judge), #launch { display: none; }
+  #models, #launch { display: none; }
   #mission { max-width: none; width: auto; }
   #about { padding: 0 1.25rem; max-width: 80rem; }
   #about p { margin: .5rem 0; }
@@ -107,14 +107,15 @@ def build(recordings: list[Recording], intro: str, out: Path, folder: Path = MIS
             "</header>",
             f'</header>\n<section id="about"><p>{intro}</p><p id="what"></p><ul id="moments"></ul></section>',
         ),
-        ('<script src="app.js">', '<script src="replay.js"></script>\n<script src="app.js">'),
+        ('<script src="story.js">', '<script src="replay.js"></script>\n<script src="story.js">'),
     ):
         if page.count(old) != 1:
             raise ValueError(f"index.html has changed: {old!r} is there {page.count(old)} times")
         page = page.replace(old, new)
     (out / "index.html").write_text(page)
-    for name in ("app.js", "style.css"):
-        shutil.copy(WEB / name, out / name)
+    for path in WEB.iterdir():
+        if path.suffix in (".js", ".css"):
+            shutil.copy(path, out / path.name)
     (out / "replay.js").write_text(
         SHIM
         % {

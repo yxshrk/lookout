@@ -74,7 +74,7 @@ src/lookout/
   web/
     live.py           the live page's server
     replay.py         recorded flights as a page of plain files
-    page/             the page itself
+    page/             the page itself: story.js tells the parts apart and writes the log, map.js draws the map, app.js runs it
 evals/                37 written situations with fixed answers, for testing a commander
 experiments/          the scripts and records behind the results above
 docs/                 how it works inside, the theory, how it was built, and the design log
