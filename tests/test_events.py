@@ -24,7 +24,9 @@ from lookout.search.answer import Answer  # noqa: E402
 from lookout.simulator.scene import Placed  # noqa: E402
 
 ROOT = Path(__file__).parent.parent
-SCRIPTS = {name: (ROOT / "src/lookout/web/page" / f"{name}.js").read_text() for name in ("story", "trace", "map", "app")}
+SCRIPTS = {
+    name: (ROOT / "src/lookout/web/page" / f"{name}.js").read_text() for name in ("story", "trace", "map", "app")
+}
 PAGE = "".join(SCRIPTS.values())
 FIELDS = {kind: {"kind", "t", *event.__dataclass_fields__} for kind, event in events.KINDS.items()}
 

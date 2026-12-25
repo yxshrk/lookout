@@ -88,7 +88,7 @@ STYLE = """\
 <style>
   #models, #launch { display: none; }
   #mission { max-width: none; width: auto; }
-  #about { padding: 0 1.25rem; max-width: 80rem; }
+  #about { padding: 0 14px 12px; max-width: 80rem; }
   #about p { margin: .5rem 0; }
   #moments { list-style: none; margin: .5rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem 1.25rem; }
   #moments button { padding: .1rem .5rem; margin-right: .25rem; }

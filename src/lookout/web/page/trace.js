@@ -104,7 +104,7 @@ function drawAreas(s) {
   if (!s.areas.size) return;
   $("areas").replaceChildren(...[...s.areas.values()].map(a => {
     const here = s.photos.filter(p => shows(p, a.box)), low = here.filter(p => p.why !== "wide"), share = covered(a.box, low, 5), seen = tally(a.seen.map(id => s.leads.get(id)));
-    const state = a.place === current ? [doing(s)[0].replace("Flying to", "On the way"), "on"] : a.closed ? [a.closed, "off"] : !low.length ? [s.home ? "Not reached" : "Not searched yet", "open"] : share > .95 ? ["Searched", "off"] : ["Partly searched", sought.has(a.place) ? "open" : "off"];
+    const state = a.place === current ? [s.poses.length ? doing(s)[0].replace("Flying to", "On the way") : "Up first", "on"] : a.closed ? [a.closed, "off"] : !low.length ? [s.home ? "Not reached" : "Not searched yet", "open"] : share > .95 ? ["Searched", "off"] : ["Partly searched", sought.has(a.place) ? "open" : "off"];
     const row = made("tr"), cell = (text, cls) => row.append(made("td", text, cls));
     cell(String(a.number)); cell(capital(a.place)); cell([...a.who].join(", ") || "anyone"); cell(low.length < here.length ? "yes" : "–", "n");
     cell(low.length ? `${percent(share)}, ${many(low.length, "photo")}` : "–", "n"); cell([seen.sure, seen.unsure && `${seen.unsure} not sure`].filter(Boolean).join(", ") || "–", "n"); cell(state[0], `state ${state[1]}`);
