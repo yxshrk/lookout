@@ -1,6 +1,6 @@
 """Puts the models named in models.toml into their three places.
 
-    commander   reads the reports: who is missing, and where  agent/planners.py
+    commander   reads the reports: who is missing, and where  agent/commanders.py
     high        says what covers the ground, from high up    vision/scout.py
     low         finds people, from low down                  vision/detect.py
     judge       a second look at spots `low` was unsure of   vision/judge.py
@@ -17,17 +17,18 @@ import tomllib
 import urllib.request
 from pathlib import Path
 
-from .agent.planners import ClaudePlanner, KeyReader, OpenModelPlanner, Planner, RuleReader
-from .drone.belief import Sight
+from .agent.commanders import ClaudeCommander, Commander, KeyCommander, OpenModelCommander, RuleCommander
+from .paths import MODELS, ROOT
+from .simulator.detector import StubbornDetector
 from .simulator.scene import Scene
-from .vision.detect import Detector, StubbornDetector
+from .vision.detect import Detector
 from .vision.scout import ByDetail, ColourScout, Scout
+from .vision.sight import Sight
 
-FILE = Path("models.toml")
 ROLES = ("commander", "high", "low", "judge")
 
 
-def read(file: Path = FILE) -> dict[str, dict[str, dict]]:
+def read(file: Path = MODELS) -> dict[str, dict[str, dict]]:
     """role -> name -> settings."""
     choices = tomllib.loads(file.read_text())
     if set(choices) != set(ROLES) or not all(choices.values()):
@@ -35,12 +36,15 @@ def read(file: Path = FILE) -> dict[str, dict[str, dict]]:
     for role, entries in choices.items():
         for name, entry in entries.items():
             if entry.get("provider") not in BUILDERS[role] or "label" not in entry:
-                raise ValueError(f"{file}: {role}.{name} needs a label and a provider out of {', '.join(BUILDERS[role])}")
+                raise ValueError(
+                    f"{file}: {role}.{name} needs a label and a provider out of {', '.join(BUILDERS[role])}"
+                )
     return choices
 
 
-def commander(entry: dict) -> Planner | None:
-    return BUILDERS["commander"][entry["provider"]](_settings(entry))
+def commander(entry: dict, key: dict | None = None) -> Commander | None:
+    """`key` holds the mission's right answers, and only the perfect reader sees it."""
+    return BUILDERS["commander"][entry["provider"]](_settings(entry), key)
 
 
 def high(entry: dict) -> Scout | None:
@@ -60,35 +64,45 @@ def judge(entry: dict):
 def _claude_judge(s: dict):
     from .vision.judge import ClaudeJudge
 
-    return ClaudeJudge(s["model"], s.get("effort", "low"), floor=s.get("floor", 0.20),
-                       sight=Sight(tuple((float(size), float(share)) for size, share in s["sees"])), others_in=s["others_in"])
+    return ClaudeJudge(
+        s["model"],
+        s.get("effort", "low"),
+        floor=s.get("floor", 0.20),
+        sight=Sight(tuple((float(size), float(share)) for size, share in s["sees"])),
+        others_in=s["others_in"],
+    )
 
 
 def _settings(entry: dict) -> dict:
     return {k: v for k, v in entry.items() if k != "provider"}
 
 
-def _open_model(s: dict) -> Planner:
-    return OpenModelPlanner(name=s.pop("label"), **s)
+def _open_model(s: dict, key: dict | None) -> Commander:
+    return OpenModelCommander(name=s.pop("label"), **s)
 
 
 def _trained(s: dict, scene: Scene, seed: int) -> Detector:
-    from .vision.detector import TrainedDetector  # needs PyTorch
+    from .vision.trained_detector import TrainedDetector  # needs PyTorch
 
     sight = Sight(tuple((float(size), float(share)) for size, share in s.get("sees", ())))
-    return TrainedDetector(s["checkpoint"], s.get("threshold", 0.5), sight=sight)
+    return TrainedDetector(ROOT / s["checkpoint"], s.get("threshold", 0.5), sight=sight)
 
 
 def _ground(s: dict) -> Scout:
     from .vision.ground import GroundScout  # needs PyTorch
 
-    trained = GroundScout.load(s["checkpoint"])
+    trained = GroundScout.load(ROOT / s["checkpoint"])
     return ByDetail(trained, ColourScout(), s["limit"]) if "limit" in s else trained
 
 
 BUILDERS = {
-    "commander": {"anthropic": lambda s: ClaudePlanner(s["model"], s.get("effort", "low"), name=s["label"]),
-                  "open": _open_model, "rules": lambda s: RuleReader(), "key": lambda s: KeyReader(), "none": lambda s: None},
+    "commander": {
+        "anthropic": lambda s, key: ClaudeCommander(s["model"], s.get("effort", "low"), name=s["label"]),
+        "open": _open_model,
+        "rules": lambda s, key: RuleCommander(),
+        "key": lambda s, key: KeyCommander(key),
+        "none": lambda s, key: None,
+    },
     "high": {"colour": lambda s: ColourScout(), "ground": _ground, "none": lambda s: None},
     "low": {"simulated": lambda s, scene, seed: StubbornDetector(scene, seed), "rfdetr": _trained},
     "judge": {"anthropic": _claude_judge, "none": lambda s: None},
@@ -118,7 +132,7 @@ def problem(entry: dict) -> str | None:
     if entry["provider"] == "anthropic":
         return None if signed_in() else "nobody is signed in"
     if entry["provider"] in ("rfdetr", "ground"):
-        if not Path(entry["checkpoint"]).exists():
+        if not (ROOT / entry["checkpoint"]).exists():
             return "not trained yet"
         return None if importlib.util.find_spec("rfdetr") else "needs the detector extra"
     return None

@@ -101,7 +101,26 @@ Why each part is what it is:
 | Searched | For every cell: how likely a person there would have been spotted by now | Low-altitude model |
 | Sightings | Everyone the detector or the judge saw: position, clothing colours, how sure, how likely to be one of the missing | Low-altitude model, judge, code |
 
-A **place** is one of the named places on the rescue team's map, or the ground beside one ("north of round garden").
+### The words used here and in the code
+
+Each word means one thing, in the text, in the code and on the page.
+
+| Word | What it means | In the code |
+|---|---|---|
+| Place | A named place on the rescue team's map, or the ground beside one ("north of round garden") | `Place`, in `agent/intel.py` |
+| Report | A message from somebody on the ground. Report 0 is the brief | `Report`, in `search/sources.py` |
+| Target | A place the agent wants searched for somebody, how likely they are to be there, and the report that says so | `Target`, in `search/answer.py` |
+| Visit | One trip to a place: the photos to take there, and what they are expected to find. V1, V2, ... are the ended visits to targets | `Visit`, in `drone/choose.py`; `EndedVisit`, in `drone/news.py` |
+| Stay | The photos taken so far in a target, until the drone has left it and its visit is told to the agent | `Stay`, in `drone/news.py` |
+| Detection | One box the detector draws in one photo, with a score | `Detection`, in `vision/detect.py` |
+| Doubtful spot | A detection with a middling score, cut out of the photo for the second look | `Spot`, in `vision/judge.py` |
+| Verdict | What the judge says about one doubtful spot: a person, not a person, or cannot tell | `Verdict`, in `vision/judge.py` |
+| Lead | Something that may be a person, from the first photo of it until it is settled. The same one in five photos is one lead | `Lead`, in `drone/leads.py` |
+| Sighting | A lead that was confirmed, or could not be ruled out: S1, S2, ... The rescue team hears of every one | `Sighting`, in `search/search.py` |
+| Unread, Inbox, Step, News | One piece of news on its way to the agent. The drone puts it into `Unread`. `Inbox` adds the reports from the ground, and keeps everything until the agent has answered. A `Step` is what one step is about, and `News` is that step in words, as the MCP server hands it over | `drone/news.py`, then `agent/inbox.py`, `agent/step.py` and `agent/mission_control.py` |
+
+The **agent** is the whole loop, and the **commander** is the model in it that reads and answers. The **planner** is code: it
+picks the next visit.
 
 **How many are missing** comes from the rescue team as a number, and code holds it. Whoever the agent has not named is
 kept in an entry called "others", so nobody drops out of the search because the agent left them out. Naming more people

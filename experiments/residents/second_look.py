@@ -12,6 +12,7 @@ The rates the drone plans with (models.toml) are the 0.20 row that count "cannot
 
 import math
 import sys
+from dataclasses import dataclass, field
 
 import numpy as np
 
@@ -25,8 +26,8 @@ SHEETS = squares.HERE / "band" / "judge-sheets"
 
 
 def photograph() -> None:
-    from lookout.vision.detector import TrainedDetector
     from lookout.vision.judge import Spot, sheet
+    from lookout.vision.trained_detector import TrainedDetector
 
     settings, bare = bare_map()
     eyes, photos = TrainedDetector(DETECTOR, 0.10), {}
@@ -38,9 +39,15 @@ def photograph() -> None:
             middles = [((x0 + x1) / 2, (y0 + y1) / 2) for x0, y0, x1, y1 in np.asarray(boxes, float).reshape(-1, 4)]
             world = [frame.to_world(*c) for c in middles]
             sure = [(*w, float(q)) for w, q in zip(world, scores) if q >= HIGH]
-            spots = [Spot(*c, float(q)) for c, w, q in zip(middles, world, scores)
-                     if FLOOR <= q < HIGH and not any(math.dist(w, v[:2]) < SAME for v in sure)]
-            row = {"sure": [[round(float(x), 2), round(float(y), 2), round(q, 3)] for x, y, q in sure if inside(m, x, y)], "chosen": []}
+            spots = [
+                Spot(*c, float(q))
+                for c, w, q in zip(middles, world, scores)
+                if FLOOR <= q < HIGH and not any(math.dist(w, v[:2]) < SAME for v in sure)
+            ]
+            row = {
+                "sure": [[round(float(x), 2), round(float(y), 2), round(q, 3)] for x, y, q in sure if inside(m, x, y)],
+                "chosen": [],
+            }
             if any(inside(m, *frame.to_world(s.x, s.y)) for s in spots):
                 picture, chosen = sheet(frame.image, frame.gsd, spots)
                 picture.save(SHEETS / f"{k}-{h}.jpg", quality=92)
@@ -61,7 +68,7 @@ def judge() -> None:
     for name, photo in squares.load("band/photos.json", {}).items():
         if photo["chosen"] and name not in said:
             try:
-                said[name] = list(claude.judge(Image.open(SHEETS / f"{name}.jpg"), len(photo["chosen"]))[0])
+                said[name] = claude.judge(Image.open(SHEETS / f"{name}.jpg"), len(photo["chosen"]))
             except JudgeFailed as error:
                 print(name, "failed:", error)
                 continue
@@ -72,57 +79,98 @@ def judge() -> None:
 def half_sure() -> list[tuple]:
     """(square, height, x, y, score, Sonnet's answer) for every half-sure spot inside a square."""
     said = squares.load("band/judge.json", {})
-    return [(*name.split("-"), x, y, score, answer) for name, photo in squares.load("band/photos.json", {}).items() if photo["chosen"]
-            for (x, y, score, within), answer in zip(photo["chosen"], said[name]) if within]
+    return [
+        (*name.split("-"), x, y, score, answer)
+        for name, photo in squares.load("band/photos.json", {}).items()
+        if photo["chosen"]
+        for (x, y, score, within), answer in zip(photo["chosen"], said[name])
+        if within
+    ]
 
 
 def sheets() -> None:
     truth, places = answers("checks"), []
     for k, _, x, y, _, _ in half_sure():
-        if answer_at(truth, k, x, y) is None and not any(p["square"] == k and math.dist((x, y), (p["x"], p["y"])) < 1.0 for p in places):
+        if answer_at(truth, k, x, y) is None and not any(
+            p["square"] == k and math.dist((x, y), (p["x"], p["y"])) < 1.0 for p in places
+        ):
             places.append(dict(square=k, x=x, y=y))
     places = numbered(places, 20261223)
     squares.save("checks-band/key.json", places)
     draw_sheets(places, squares.HERE / "checks-band" / "sheets")
 
 
+class Square:
+    """A square with the people Fable counted in it, each of whom can be spotted once."""
+
+    def __init__(self, name: str, marks: dict) -> None:
+        self.name, self.marks, self.people = name, marks, squares.counts(marks)
+        self.left = dict(self.people)  # cell -> how many of them have not been spotted yet
+
+    def take(self, x: float, y: float) -> tuple | None:
+        """The counted person a spot is on, if one there has not been spotted yet."""
+        cell = next((c for c in squares.cells_near(self.marks, x, y) if self.left.get(c, 0) > 0), None)
+        if cell is None:
+            return None
+        self.left[cell] -= 1
+        return self.name, cell, self.people[cell] - self.left[cell] - 1
+
+
+@dataclass
+class Tally:
+    """What the second look does with the photos from one height."""
+
+    alone: set = field(default_factory=set)  # people the detector spots by itself
+    added: set = field(default_factory=set)  # and those the second look adds
+    on_people: int = 0  # half-sure spots on people
+    kept: int = 0  # those of them that Sonnet called a person
+    others: int = 0  # half-sure spots on other things
+    passed: int = 0  # those of them that it called a person
+
+    def count(self, square: Square, sure: list, half: list[tuple], truth: list, means_person: tuple[str, ...]) -> None:
+        for x, y, _ in sorted(sure, key=lambda spot: -spot[2]):
+            if answer_at(truth, square.name, x, y) in means_person and (person := square.take(x, y)):
+                self.alone.add(person)
+        for _, _, x, y, _, said in sorted(half, key=lambda spot: -spot[4]):
+            true, called_person = answer_at(truth, square.name, x, y), said == "person"
+            if true == "not a person":
+                self.others += 1
+                self.passed += called_person
+            if true in means_person:
+                self.on_people += 1
+                self.kept += called_person
+                person = square.take(x, y)
+                if person and called_person:
+                    self.added.add(person)
+
+    def __str__(self) -> str:
+        return (
+            f"{share(self.alone):3.0%} -> {share(self.alone | self.added):3.0%}, "
+            f"kept {self.kept:2} of {self.on_people:<2} passed {self.passed} of {self.others:<2}"
+        )
+
+
 def report() -> str:
     marked, photos = squares.load("counts.json", {}), squares.load("band/photos.json", {})
     truth, spots = answers("checks") + answers("checks-band"), half_sure()
-    out = [f"{len(spots)} half-sure spots in the counted squares. Spotted in one photo: by the detector alone -> with the second look.",
-           "Kept: spots on people that Sonnet called a person. Passed: spots on other things that it called a person."]
-    for title, means_person in (("Places Fable called a person", ("person",)), ("Counting cannot tell as a person", ("person", "cannot tell"))):
+    out = [
+        f"{len(spots)} half-sure spots in the counted squares. Spotted in one photo: by the detector alone -> with the "
+        "second look.",
+        "Kept: spots on people that Sonnet called a person. Passed: spots on other things that it called a person.",
+    ]
+    for title, means_person in (
+        ("Places Fable called a person", ("person",)),
+        ("Counting cannot tell as a person", ("person", "cannot tell")),
+    ):
         out += ["", title]
         for floor in FLOORS:
             line = f"  from {floor:.2f}"
-            for h in map(str, HEIGHTS):
-                alone, added, on_people, kept, others, passed = set(), set(), 0, 0, 0, 0
-                for k, m in marked.items():
-                    people = squares.counts(m)
-                    left = dict(people)
-
-                    def take(x, y):  # the counted person this spot is on, if one there has not been spotted yet
-                        cell = next((c for c in squares.cells_near(m, x, y) if left.get(c, 0) > 0), None)
-                        if cell is None:
-                            return None
-                        left[cell] -= 1
-                        return k, cell, people[cell] - left[cell] - 1
-
-                    for x, y, _ in sorted(photos[f"{k}-{h}"]["sure"], key=lambda b: -b[2]):
-                        if answer_at(truth, k, x, y) in means_person and (person := take(x, y)):
-                            alone.add(person)
-                    mine = [s for s in spots if s[0] == k and s[1] == h and s[4] >= floor]
-                    for _, _, x, y, _, said in sorted(mine, key=lambda s: -s[4]):
-                        true = answer_at(truth, k, x, y)
-                        others += true == "not a person"
-                        passed += true == "not a person" and said == "person"
-                        if true in means_person:
-                            on_people += 1
-                            kept += said == "person"
-                            person = take(x, y)
-                            if person and said == "person":
-                                added.add(person)
-                line += f"   {h} m {share(alone):3.0%} -> {share(alone | added):3.0%}, kept {kept:2} of {on_people:<2} passed {passed} of {others:<2}"
+            for height in map(str, HEIGHTS):
+                tally = Tally()
+                for name, marks in marked.items():
+                    half = [spot for spot in spots if spot[:2] == (name, height) and spot[4] >= floor]
+                    tally.count(Square(name, marks), photos[f"{name}-{height}"]["sure"], half, truth, means_person)
+                line += f"   {height} m {tally}"
             out.append(line.rstrip())
     return "\n".join(out) + "\n"
 

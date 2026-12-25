@@ -1,4 +1,5 @@
-"""Real people on the Canoas map, counted in squares picked without the detector. Everything else in this folder uses them.
+"""Real people on the Canoas map, counted in squares picked without the detector. Everything else in this folder uses
+them.
 
 Squares of 20 m are drawn with chances set by what the ground is, not by the detector: those with more dry ground than
 the middle at twice the rate of the rest, in an order fixed beforehand. Claude Fable 5.2 counts the people in each of a
@@ -41,7 +42,8 @@ Count the people in each cell of the square: anyone standing, walking, sitting, 
 From straight above a person is small: a head and shoulders about half a metre across, often with a short shadow. A \
 person on a cell line belongs to the cell that holds their head; leave out anyone outside the yellow square. Do not \
 count mannequins, statues, dolls or clothes on a line. Look over the whole square carefully. List only the cells that \
-hold at least one person, with how many and in a few words what they are doing; give an empty list if nobody is there."""
+hold at least one person, with how many and in a few words what they are doing; give an empty list if nobody is \
+there."""
 
 
 class Cell(BaseModel):
@@ -93,7 +95,9 @@ def plan():
     rng = np.random.default_rng(20261222)
     squares = {"D": [], "R": []}
     for i, j in zip(*np.nonzero(ok)):
-        squares["D" if dry[i, j] > middle else "R"].append(dict(x0=float(j * S), y0=float(i * S), stratum="D" if dry[i, j] > middle else "R"))
+        squares["D" if dry[i, j] > middle else "R"].append(
+            dict(x0=float(j * S), y0=float(i * S), stratum="D" if dry[i, j] > middle else "R")
+        )
     for k in squares:
         rng.shuffle(squares[k])
     order, d, r = [], iter(squares["D"]), iter(squares["R"])
@@ -134,17 +138,32 @@ def ask(client, image):
 
     buffer = io.BytesIO()
     image.save(buffer, "JPEG", quality=92)
-    content = [{"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": base64.b64encode(buffer.getvalue()).decode()}}]
+    content = [
+        {
+            "type": "image",
+            "source": {
+                "type": "base64",
+                "media_type": "image/jpeg",
+                "data": base64.b64encode(buffer.getvalue()).decode(),
+            },
+        }
+    ]
     try:
-        r = client.beta.messages.parse(model=MODEL, max_tokens=16000, system=MARK, messages=[{"role": "user", "content": content}],
-                                       output_format=Marks, output_config={"effort": EFFORT},
-                                       betas=["server-side-fallback-2026-07-01"], fallbacks="default")
+        r = client.beta.messages.parse(
+            model=MODEL,
+            max_tokens=16000,
+            system=MARK,
+            messages=[{"role": "user", "content": content}],
+            output_format=Marks,
+            output_config={"effort": EFFORT},
+            betas=["server-side-fallback-2026-07-01"],
+            fallbacks="default",
+        )
     except anthropic.AnthropicError as error:
         return None, 0.0, type(error).__name__
     u = r.usage
-    g = lambda name: getattr(u, name, 0) or 0  # noqa: E731
-    spent = (g("input_tokens") * PRICE[0] + g("output_tokens") * PRICE[1] + g("cache_read_input_tokens") * PRICE[2]
-             + g("cache_creation_input_tokens") * PRICE[3]) / 1e6
+    kinds = "input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"
+    spent = sum((getattr(u, kind, 0) or 0) * price for kind, price in zip(kinds, PRICE)) / 1e6
     if r.stop_reason != "end_turn" or r.parsed_output is None:
         return None, spent, f"no answer ({r.stop_reason})"
     return r.parsed_output, spent, None
@@ -191,11 +210,17 @@ def mark():
             if got is None:
                 print(sq["n"], "failed:", error, flush=True)
                 return
-            marked[str(sq["n"])] = dict(stratum=sq["stratum"], x0=sq["x0"], y0=sq["y0"], cells=[c.model_dump() for c in got.cells])
+            marked[str(sq["n"])] = dict(
+                stratum=sq["stratum"], x0=sq["x0"], y0=sq["y0"], cells=[c.model_dump() for c in got.cells]
+            )
             save("counts.json", marked)
             people = sum(c.people for c in got.cells)
             if people:
-                print(f"{sq['n']:4d} {sq['stratum']}: {people} people  " + "; ".join(f"{c.cell} {c.people} {c.doing}" for c in got.cells)[:150], flush=True)
+                print(
+                    f"{sq['n']:4d} {sq['stratum']}: {people} people  "
+                    + "; ".join(f"{c.cell} {c.people} {c.doing}" for c in got.cells)[:150],
+                    flush=True,
+                )
 
     order = plan_data["order"]
     nxt = 0
@@ -204,16 +229,22 @@ def mark():
             value = worth(plan_data, marked)
             if value >= WORTH or spent >= BUDGET:
                 break
-            batch = [sq for sq in order[nxt:nxt + 12] if str(sq["n"]) not in marked]
+            batch = [sq for sq in order[nxt : nxt + 12] if str(sq["n"]) not in marked]
             nxt += 12
             list(pool.map(one, batch))
-            print(f"-- {len(marked)} squares marked, {sum(sum(counts(m).values()) for m in marked.values())} people, "
-                  f"worth {worth(plan_data, marked):.1f}, ${spent:.2f}", flush=True)
+            print(
+                f"-- {len(marked)} squares marked, {sum(sum(counts(m).values()) for m in marked.values())} people, "
+                f"worth {worth(plan_data, marked):.1f}, ${spent:.2f}",
+                flush=True,
+            )
     # keep only an unbroken run from the start of the order, so the marked squares are a fair sample of each stratum
     first_gap = next((sq["n"] for sq in order if str(sq["n"]) not in marked), len(order))
     kept = {k: v for k, v in marked.items() if int(k) < first_gap}
     save("counts.json", kept)
-    print(f"done: {len(kept)} squares kept (first {first_gap} of the order), worth {worth(plan_data, kept):.1f}, ${spent:.2f}")
+    print(
+        f"done: {len(kept)} squares kept (first {first_gap} of the order), worth {worth(plan_data, kept):.1f}"
+        f", ${spent:.2f}"
+    )
 
 
 def cells_near(m, x, y):

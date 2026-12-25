@@ -10,16 +10,15 @@ from __future__ import annotations
 
 import base64
 import io
-import time
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, Protocol
 
 import numpy as np
 from PIL import Image, ImageDraw
 from pydantic import BaseModel, Field
 
-from ..agent.planners import claude_failed
-from ..drone.belief import Sight
+from ..claude import CLAUDE, Claude, NoAnswer, in_words
+from .sight import Sight
 
 SIDE_M = 4.0  # each cut-out shows 4 x 4 m of ground
 MOST = 24  # at most this many cut-outs a photo, highest scores first
@@ -62,6 +61,18 @@ class Spot:
     score: float
 
 
+class Judge(Protocol):
+    """A second look: what it costs the search maths to plan with it, and the look itself."""
+
+    floor: float  # the lowest detector score worth a second look
+    sight: Sight  # the share of people spotted in one photo with this judge
+    others_in: float  # one sighting of somebody who is not missing in this many photos
+    answered_by: list[str]  # the model that really gave each answer
+
+    def judge(self, picture: Image.Image, count: int) -> list[Answer]:
+        """One answer for each number on the sheet, in order. Raises JudgeFailed."""
+
+
 class JudgeFailed(Exception):
     """The judge gave no usable answer, so the photo's doubtful spots are dropped, as with no judge."""
 
@@ -77,7 +88,9 @@ def sheet(image: np.ndarray, gsd: float, spots: list[Spot]) -> tuple[Image.Image
     draw = ImageDraw.Draw(out)
     for i, spot in enumerate(chosen):
         x, y = int(round(spot.x)), int(round(spot.y))  # the spot is at the centre of padded[y:y+2h, x:x+2h]
-        tile = Image.fromarray(padded[y:y + 2 * half, x:x + 2 * half]).resize((TILE, TILE), Image.Resampling.LANCZOS)
+        tile = Image.fromarray(padded[y : y + 2 * half, x : x + 2 * half]).resize(
+            (TILE, TILE), Image.Resampling.LANCZOS
+        )
         u, v = (i % ACROSS) * (TILE + 10) + 5, (i // ACROSS) * (TILE + 32) + 26
         out.paste(tile, (u, v))
         draw.text((u + 2, v - 23), str(i + 1), fill="black", font_size=18)
@@ -85,60 +98,42 @@ def sheet(image: np.ndarray, gsd: float, spots: list[Spot]) -> tuple[Image.Image
 
 
 class ClaudeJudge:
-    """Claude looks at the sheet. Needs `ant auth login` or ANTHROPIC_API_KEY."""
+    """Claude looks at the sheet."""
 
-    def __init__(self, model: str = "claude-sonnet-5-5", effort: str = "low", client=None, floor: float = 0.20,
-                 sight: Sight = Sight(), others_in: float = 5.0) -> None:
+    def __init__(
+        self,
+        model: str = CLAUDE,
+        effort: str = "low",
+        client=None,
+        floor: float = 0.20,
+        sight: Sight = Sight(),
+        others_in: float = 5.0,
+    ) -> None:
         """`floor`: the lowest detector score worth a second look. `sight`: the share of people spotted in one photo
         with this judge, and `others_in`: one sighting of somebody who is not missing in this many photos with it,
         both measured (models.toml says where). The search maths plans with them."""
-        if client is None:
-            import anthropic
-
-            client = anthropic.Anthropic(timeout=300.0, max_retries=1)  # no deadline; one retry, then no judge
-        self.client, self.model, self.effort = client, model, effort
+        # the drone does not wait for it, so there is time for one more try
+        self.claude = Claude(model, effort, timeout_s=300.0, retries=1, client=client)
         self.floor, self.sight, self.others_in = floor, sight, others_in
-        self.answered_by: list[str] = []  # the model that really answered each call: a fallback can be another one
 
-    def judge(self, picture: Image.Image, count: int) -> tuple[list[Answer], object]:
-        """One answer for each number on the sheet, in order, and the call's token usage. A number left unanswered
-        counts as cannot tell."""
+    @property
+    def answered_by(self) -> list[str]:
+        return self.claude.answered_by
+
+    def judge(self, picture: Image.Image, count: int) -> list[Answer]:
+        """A number left unanswered counts as cannot tell."""
         import anthropic
 
         buffer = io.BytesIO()
         picture.save(buffer, "JPEG", quality=92)
-        content = [{"type": "image", "source": {"type": "base64", "media_type": "image/jpeg",
-                                                 "data": base64.b64encode(buffer.getvalue()).decode()}},
-                   {"type": "text", "text": f"The sheet has {count} cut-outs, numbered 1 to {count}."}]
+        data = base64.b64encode(buffer.getvalue()).decode()
+        content = [
+            {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": data}},
+            {"type": "text", "text": f"The sheet has {count} cut-outs, numbered 1 to {count}."},
+        ]
         try:
-            response = self.client.beta.messages.parse(
-                model=self.model, max_tokens=8000, system=INSTRUCTIONS, messages=[{"role": "user", "content": content}],
-                output_format=Verdicts, output_config={"effort": self.effort},
-                # if a safety filter declines, the API retries on another Claude model instead of failing
-                betas=["server-side-fallback-2026-07-01"], fallbacks="default",
-            )
-        except anthropic.AnthropicError as error:
-            raise JudgeFailed(claude_failed(error)) from error
-        if response.stop_reason != "end_turn" or response.parsed_output is None:
-            raise JudgeFailed(f"Claude stopped without an answer ({response.stop_reason})")
-        self.answered_by.append(getattr(response, "model", self.model))
-        answers = {v.number: v.answer for v in response.parsed_output.verdicts}
-        return [answers.get(n, "cannot tell") for n in range(1, count + 1)], response.usage
-
-
-class StandInJudge:
-    """For tests: gives the same answer to every cut-out after `seconds` of real time, or fails."""
-
-    def __init__(self, answer: Answer = "person", seconds: float = 0.0, fail: bool = False, floor: float = 0.20,
-                 sight: Sight = Sight(), others_in: float = 5.0) -> None:
-        self.answer, self.seconds, self.fail = answer, seconds, fail
-        self.floor, self.sight, self.others_in = floor, sight, others_in
-        self.sheets: list[int] = []  # how many cut-outs each call had
-
-    def judge(self, picture: Image.Image, count: int) -> tuple[list[Answer], object]:
-        time.sleep(self.seconds)
-        self.sheets.append(count)
-        if self.fail:
-            raise JudgeFailed("the stand-in judge fails on purpose")
-        return [self.answer] * count, None
-
+            verdicts = self.claude.ask(INSTRUCTIONS, content, Verdicts).verdicts
+        except (anthropic.AnthropicError, NoAnswer) as error:
+            raise JudgeFailed(in_words(error)) from error
+        answers = {v.number: v.answer for v in verdicts}
+        return [answers.get(n, "cannot tell") for n in range(1, count + 1)]

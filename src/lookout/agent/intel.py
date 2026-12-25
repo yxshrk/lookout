@@ -16,9 +16,11 @@ import re
 from collections import Counter
 from dataclasses import dataclass, field
 
-STOPWORDS = frozenset("a an and are as at be been but by for from had has have he her his if in into is it its may near "
-                      "not of on or our she so that the their them then there they this to was we were what when where "
-                      "which who will with you your".split())
+STOPWORDS = frozenset(
+    "a an and are as at be been but by for from had has have he her his if in into is it its may near "
+    "not of on or our she so that the their them then there they this to was we were what when where "
+    "which who will with you your".split()
+)
 
 
 @dataclass(frozen=True)
@@ -31,10 +33,6 @@ class Place:
     x1: float
     y1: float
     about: str = ""
-
-    @property
-    def centre(self) -> tuple[float, float]:
-        return (self.x0 + self.x1) / 2, (self.y0 + self.y1) / 2
 
 
 @dataclass(frozen=True)
@@ -66,7 +64,7 @@ def words(text: str) -> list[str]:
             continue
         for ending in ("ing", "ers", "er", "ed", "es", "s"):
             if word.endswith(ending) and len(word) - len(ending) >= 4:
-                word = word[:-len(ending)]
+                word = word[: -len(ending)]
                 break
         out.append(word)
     return out
@@ -98,7 +96,9 @@ class Intel:
         """The sections and reports that best match the query, best first."""
         entries = [(d.title, part) for d in self.documents for part in _sections(d.text)]
         entries += [(f"Report {r.id}, {r.source}, at {r.t:.0f} s", r.text) for r in self.reports]
-        entries += [(f"Place: {p.name}", f"{p.about} x {p.x0:.0f}-{p.x1:.0f}, y {p.y0:.0f}-{p.y1:.0f}") for p in self.places]
+        entries += [
+            (f"Place: {p.name}", f"{p.about} x {p.x0:.0f}-{p.x1:.0f}, y {p.y0:.0f}-{p.y1:.0f}") for p in self.places
+        ]
         return _rank(query, entries, limit)
 
 
@@ -122,11 +122,14 @@ def _rank(query: str, entries: list[tuple[str, str]], limit: int, k1: float = 1.
         return []
     lengths = [sum(bag.values()) for bag in bags]
     average = sum(lengths) / len(lengths) or 1
-    rarity = {w: math.log(1 + (len(bags) - n + 0.5) / (n + 0.5))
-              for w in wanted if (n := sum(w in bag for bag in bags))}
+    rarity = {
+        w: math.log(1 + (len(bags) - n + 0.5) / (n + 0.5)) for w in wanted if (n := sum(w in bag for bag in bags))
+    }
     hits = []
     for (title, text), bag, length in zip(entries, bags, lengths):
-        score = sum(idf * bag[w] * (k1 + 1) / (bag[w] + k1 * (1 - b + b * length / average)) for w, idf in rarity.items())
+        score = sum(
+            idf * bag[w] * (k1 + 1) / (bag[w] + k1 * (1 - b + b * length / average)) for w, idf in rarity.items()
+        )
         if score > 0:
             hits.append(Hit(title, text, round(score, 3)))
     return sorted(hits, key=lambda h: -h.score)[:limit]

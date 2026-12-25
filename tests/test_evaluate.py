@@ -3,21 +3,26 @@
 import numpy as np
 import pytest
 
-from lookout.training.evaluate import Evaluation, detect_tiled, evaluate, iou, nms, pool, tile_corners
+from lookout.training.evaluate import Evaluation, evaluate, iou, pool
+from lookout.vision.tiles import detect_tiled, nms, tile_corners
 
 
 def red_detector(tiles):
     out = []
     for t in tiles:
         ys, xs = np.where((t[..., 0] > 200) & (t[..., 1] < 50))
-        out.append((np.array([[xs.min(), ys.min(), xs.max() + 1, ys.max() + 1]], float), np.array([0.9]))
-                   if len(xs) else (np.zeros((0, 4)), np.zeros(0)))
+        out.append(
+            (np.array([[xs.min(), ys.min(), xs.max() + 1, ys.max() + 1]], float), np.array([0.9]))
+            if len(xs)
+            else (np.zeros((0, 4)), np.zeros(0))
+        )
     return out
 
 
 def test_iou():
     assert iou([[0, 0, 10, 10]], [[0, 0, 10, 10], [5, 0, 15, 10], [20, 20, 30, 30]]) == pytest.approx(
-        np.array([[1, 1 / 3, 0]]))
+        np.array([[1, 1 / 3, 0]])
+    )
 
 
 @pytest.mark.parametrize("w,h", [(4000, 3000), (640, 480), (500, 375), (512, 512), (513, 900)])
@@ -25,7 +30,7 @@ def test_tiles_cover_every_pixel(w, h):
     seen = np.zeros((h, w), bool)
     for x, y in tile_corners(w, h, 512, 128):
         assert x >= 0 and y >= 0
-        seen[y:y + 512, x:x + 512] = True
+        seen[y : y + 512, x : x + 512] = True
     assert seen.all()
 
 
@@ -47,11 +52,17 @@ def test_nms_removes_repeats_and_fragments_but_keeps_neighbours():
 
 def test_evaluation_counts():
     person, other, empty = [0, 0, 10, 10], [50, 50, 60, 60], np.zeros((0, 4))
-    e = evaluate([
-        (np.array([person, person, [80, 80, 90, 90]], float), np.array([0.9, 0.8, 0.3]), np.array([person, other], float)),
-        (np.array([person], float), np.array([0.7]), empty),
-        (empty, np.zeros(0), empty),
-    ])
+    e = evaluate(
+        [
+            (
+                np.array([person, person, [80, 80, 90, 90]], float),
+                np.array([0.9, 0.8, 0.3]),
+                np.array([person, other], float),
+            ),
+            (np.array([person], float), np.array([0.7]), empty),
+            (empty, np.zeros(0), empty),
+        ]
+    )
     assert e.people == 2 and e.photos == 3
     assert e.correct.tolist() == [True, False, False, False]  # the repeat is a false alarm
     assert e.at(0.5) == pytest.approx({"recall": 0.5, "precision": 1 / 3, "false_alarms_per_photo": 2 / 3})
@@ -77,20 +88,36 @@ def test_perfect_and_empty_evaluations():
 def test_average_precision_matches_the_coco_tools():
     coco = pytest.importorskip("pycocotools.coco")
     from pycocotools.cocoeval import COCOeval
+
     rng = np.random.default_rng(0)
     results, images, truth, found = [], [], [], []
     for i in range(40):
         c = rng.uniform(0, 900, (rng.integers(0, 5), 2))
         t = np.hstack([c, c + rng.uniform(20, 60, (len(c), 2))])
-        d = np.vstack([t[rng.random(len(t)) < 0.8] + rng.normal(0, 3, 4), np.tile(rng.uniform(0, 900, (2, 1)), 4) + [0, 0, 30, 30]])
+        d = np.vstack(
+            [
+                t[rng.random(len(t)) < 0.8] + rng.normal(0, 3, 4),
+                np.tile(rng.uniform(0, 900, (2, 1)), 4) + [0, 0, 30, 30],
+            ]
+        )
         s = rng.random(len(d))
         results.append((d, s, t))
         images.append({"id": i, "width": 1000, "height": 1000})
         for b in t:
-            truth.append({"id": len(truth) + 1, "image_id": i, "category_id": 1, "iscrowd": 0,
-                          "bbox": [b[0], b[1], b[2] - b[0], b[3] - b[1]], "area": (b[2] - b[0]) * (b[3] - b[1])})
-        found += [{"image_id": i, "category_id": 1, "bbox": [b[0], b[1], b[2] - b[0], b[3] - b[1]], "score": float(v)}
-                  for b, v in zip(d, s)]
+            truth.append(
+                {
+                    "id": len(truth) + 1,
+                    "image_id": i,
+                    "category_id": 1,
+                    "iscrowd": 0,
+                    "bbox": [b[0], b[1], b[2] - b[0], b[3] - b[1]],
+                    "area": (b[2] - b[0]) * (b[3] - b[1]),
+                }
+            )
+        found += [
+            {"image_id": i, "category_id": 1, "bbox": [b[0], b[1], b[2] - b[0], b[3] - b[1]], "score": float(v)}
+            for b, v in zip(d, s)
+        ]
     gt = coco.COCO()
     gt.dataset = {"info": {}, "images": images, "annotations": truth, "categories": [{"id": 1, "name": "person"}]}
     gt.createIndex()

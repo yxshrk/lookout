@@ -1,23 +1,24 @@
 import json
 
 import pytest
-from PIL import Image
-
 from conftest import blank_scene
-from lookout.drone.strategies import Report, Sweep, lawnmower
-from lookout.simulator.mission import aggregate, benchmark, coverage, run_mission
-from lookout.simulator.scene import Target, generate_scene, load_voc_scene, mosaic
-from lookout.simulator.scoring import score_reports
-from lookout.simulator.sim import DroneSpec
-from lookout.vision.detect import SimulatedDetector
+
+from lookout.aircraft import DroneSpec
+from lookout.drone.news import ReportedPerson
+from lookout.geometry import lawnmower
+from lookout.missions.scoring import score_reports
+from lookout.missions.sweeps import Sweep, aggregate, benchmark, coverage, run_mission
+from lookout.simulator.country import generate_scene
+from lookout.simulator.detector import SimulatedDetector
+from lookout.simulator.scene import Placed
 
 
 def report(x, y):
-    return Report(x, y, 0.9, 0.0, 0)
+    return ReportedPerson(x, y, 0.9, 0.0, 0)
 
 
 def test_scoring_matches_one_to_one():
-    people = [Target(10, 10, 1, 1), Target(50, 50, 1, 1)]
+    people = [Placed(10, 10, 1, 1), Placed(50, 50, 1, 1)]
     reports = [report(11, 10), report(10, 12), report(80, 80)]  # two near the first person
     s = score_reports(reports, people, radius_m=5)
     assert (s.found, s.false_alarms) == (1, 2)
@@ -26,13 +27,13 @@ def test_scoring_matches_one_to_one():
 
 
 def test_scoring_radius():
-    people = [Target(0, 0, 1, 1)]
+    people = [Placed(0, 0, 1, 1)]
     assert score_reports([report(4.9, 0)], people, 5).found == 1
     assert score_reports([report(5.1, 0)], people, 5).found == 0
 
 
 def test_people_who_were_there_anyway_are_neither_found_nor_false():
-    people = [Target(0, 0, 1, 1)]
+    people = [Placed(0, 0, 1, 1)]
     s = score_reports([report(1, 0), report(50, 1), report(90, 0)], people, bystanders=[(50, 0), (200, 0)])
     assert (s.found, s.false_alarms, s.bystanders) == (1, 1, [1])
     # somebody missing right beside a passer-by still counts as found
@@ -105,36 +106,16 @@ def test_benchmark_aggregates_per_strategy(scene):
     assert rows[0]["missions"] == 2 and rows[0]["people"] == 4
 
 
-VOC = """<annotation>
-  <object><name>human</name><bndbox><xmin>100</xmin><ymin>40</ymin><xmax>120</xmax><ymax>80</ymax></bndbox></object>
-  <object><name>human</name><bndbox><xmin>10</xmin><ymin>10</ymin><xmax>30</xmax><ymax>20</ymax></bndbox></object>
-</annotation>"""
-
-
-def test_voc_loader_and_mosaic(tmp_path):
-    Image.new("RGB", (200, 100), (50, 90, 50)).save(tmp_path / "a.jpg")
-    (tmp_path / "a.xml").write_text(VOC)
-    s = load_voc_scene(tmp_path / "a.jpg", tmp_path / "a.xml", gsd=0.02)
-    assert s.width_m == pytest.approx(4.0)
-    assert (s.persons[0].x, s.persons[0].y) == pytest.approx((2.2, 1.2))
-    assert (s.persons[0].w, s.persons[0].h) == pytest.approx((0.4, 0.8))
-
-    m = mosaic([s, s, s], cols=2)
-    assert m.image.shape == (200, 400, 3)
-    assert len(m.persons) == 6
-    assert (m.persons[2].x, m.persons[4].y) == pytest.approx((2.2 + 4.0, 1.2 + 2.0))
-
-
 def test_stubborn_detector_repeats_its_mistakes():
     """Same altitude, different photos: each person and rock is seen every time or never, at one score."""
-    from lookout.simulator.sim import Drone
-    from lookout.vision.detect import StubbornDetector
+    from lookout.simulator.detector import StubbornDetector
+    from lookout.simulator.drone import SimulatedDrone
 
-    people = [Target(40 + 4 * i, 40, 1.0, 0.5) for i in range(8)]
-    rocks = [Target(40 + 4 * i, 50, 1.0, 0.8) for i in range(8)]
+    people = [Placed(40 + 4 * i, 40, 1.0, 0.5) for i in range(8)]
+    rocks = [Placed(40 + 4 * i, 50, 1.0, 0.8) for i in range(8)]
     scene = blank_scene(persons=people, decoys=rocks)
     detector = StubbornDetector(scene, seed=2, clutter_per_frame=0)
-    drone = Drone(scene)
+    drone = SimulatedDrone(scene)
     drone.set_altitude(50)
     drone.fly_to(54, 45)
     photos = [sorted(round(d.score, 6) for d in detector.detect(drone.capture())) for _ in range(5)]

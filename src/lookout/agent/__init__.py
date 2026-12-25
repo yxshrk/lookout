@@ -1,1 +1,1 @@
-"""The commander: the loop, what it reads in one step, the case file it writes, the models that can sit in it, and its MCP server."""
+"""The agent: the loop, what it reads in one step, the models that can be its commander, and its MCP server."""

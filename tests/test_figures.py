@@ -3,7 +3,8 @@
 import numpy as np
 import pytest
 
-from lookout.simulator.figures import ADULT_M, POSES, WEARING, Light, figure
+from lookout.simulator.body import ADULT_M, POSES, WEARING, posed_body
+from lookout.simulator.figures import Light, figure
 
 CLOUDY, SUNNY = Light(sun=0), Light(shadow_deg=0, height_deg=45)
 
@@ -14,11 +15,13 @@ def lay(body, size=240, tone=170.0):
     top, left = size // 2 + body.top, size // 2 + body.left
     h, w = body.cover.shape[:2]
     assert top >= 0 and left >= 0 and top + h <= size and left + w <= size
-    ground[top:top + h, left:left + w] = body.over(ground[top:top + h, left:left + w])
+    ground[top : top + h, left : left + w] = body.over(ground[top : top + h, left : left + w])
     return ground
 
 
-@pytest.mark.parametrize("pose, shortest, longest", [("lying", 1.5, 2.5), ("sitting", 0.5, 1.5), ("standing", 0.4, 1.5)])
+@pytest.mark.parametrize(
+    "pose, shortest, longest", [("lying", 1.5, 2.5), ("sitting", 0.5, 1.5), ("standing", 0.4, 1.5)]
+)
 def test_people_are_people_sized_whatever_the_map_scale(pose, shortest, longest):
     for seed in range(6):
         sizes = []
@@ -67,7 +70,9 @@ def test_the_same_seed_gives_the_same_person():
 
 
 def test_in_water_only_what_is_above_it_shows():
-    dry, waist, chest = (figure(np.random.default_rng(4), 0.02, "standing", "red", CLOUDY, water=w) for w in (0, 1.0, 1.3))
+    dry, waist, chest = (
+        figure(np.random.default_rng(4), 0.02, "standing", "red", CLOUDY, water=w) for w in (0, 1.0, 1.3)
+    )
     assert chest.cover.sum() < waist.cover.sum() < dry.cover.sum()
     with pytest.raises(ValueError):
         figure(np.random.default_rng(4), 0.02, "sitting", "red", CLOUDY, water=1.2)
@@ -87,17 +92,21 @@ def test_a_colour_can_be_given_as_red_green_and_blue():
 
 @pytest.mark.parametrize("pose, highest", [("lying", 0.6), ("lying-back", 0.45)])
 def test_somebody_lying_stays_close_to_the_ground(pose, highest):
-    from lookout.simulator.figures import _pose
-
     for seed in range(8):
-        balls = _pose(np.random.default_rng(seed), pose, ADULT_M)
-        assert (balls[:, 2] - balls[:, 3]).min() == pytest.approx(0, abs=0.13) and (balls[:, 2] + balls[:, 3]).max() < highest
+        balls = posed_body(np.random.default_rng(seed), pose, ADULT_M)
+        assert (balls[:, 2] - balls[:, 3]).min() == pytest.approx(0, abs=0.13) and (
+            balls[:, 2] + balls[:, 3]
+        ).max() < highest
 
 
 def test_under_a_hazy_sky_a_shadow_is_dark_at_the_body_and_fades():
-    """With the light spread over the sky round the sun, the ground just past the feet is in most of the shadows, and the
-    ground where the head's shadow would fall under a clear sun in only a few."""
-    clear, hazy = (lay(figure(np.random.default_rng(5), 0.02, "standing", "red", Light(shadow_deg=0, height_deg=45, spread=s)), 900)
-                   for s in (0, 30))
+    """With the light spread over the sky round the sun, the ground just past the feet is in most of the shadows, and
+    the ground where the head's shadow would fall under a clear sun in only a few."""
+    clear, hazy = (
+        lay(
+            figure(np.random.default_rng(5), 0.02, "standing", "red", Light(shadow_deg=0, height_deg=45, spread=s)), 900
+        )
+        for s in (0, 30)
+    )
     middle, near, far = slice(445, 455), 450 + round(0.4 / 0.02), 450 + round(1.4 / 0.02)
     assert hazy[middle, near].mean() < 120 and clear[middle, far].mean() < hazy[middle, far].mean() - 25

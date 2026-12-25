@@ -3,11 +3,13 @@
 import numpy as np
 
 from experiments.common import DETECTOR
-from lookout.vision.detector import TrainedDetector, best_device
+from lookout.vision.trained_detector import TrainedDetector, best_device
 
-FILES = {"countryside": "runs/detector/checkpoint_best_total.pth",  # fine-tuned on HERIDAL alone
-         "final": DETECTOR,  # on HERIDAL and VisDrone: the one that flies
-         "overnight": "runs/overnight/new/checkpoint_best_total.pth"}  # a longer run on the same two, not better
+FILES = {
+    "countryside": "runs/detector/checkpoint_best_total.pth",  # fine-tuned on HERIDAL alone
+    "final": DETECTOR,  # on HERIDAL and VisDrone: the one that flies
+    "overnight": "runs/overnight/new/checkpoint_best_total.pth",
+}  # a longer run on the same two, not better
 
 
 class Published(TrainedDetector):

@@ -1,1 +1,1 @@
-"""The world the drone flies in: camera and battery, maps, drawn people, missions and their scoring."""
+"""The world the drone flies in: maps, drawn people, a simulated drone, and stand-ins for the detector."""

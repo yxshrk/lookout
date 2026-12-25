@@ -6,7 +6,18 @@ import zipfile
 import numpy as np
 from PIL import Image
 
-from lookout.training.floodnet import BUILDINGS, DRY, TREES, WATER, metres_apart, photos, position, prepare, shrink_labels, split
+from lookout.training.floodnet import (
+    BUILDINGS,
+    DRY,
+    TREES,
+    WATER,
+    metres_apart,
+    photos,
+    position,
+    prepare,
+    shrink_labels,
+    split,
+)
 from lookout.vision.scout import UNKNOWN
 
 
@@ -29,7 +40,10 @@ def _archive(path, numbers):
     with zipfile.ZipFile(path, "w") as z:
         for i, number in enumerate(numbers):
             folder = "FloodNet-Supervised_v1.0/" + ("train/train" if i % 2 else "val/val")
-            z.writestr(f"{folder}-org-img/{number}.jpg", _bytes(np.full((240, 320, 3), 120, np.uint8), "JPEG", exif=_taken_at(0, 0)))
+            z.writestr(
+                f"{folder}-org-img/{number}.jpg",
+                _bytes(np.full((240, 320, 3), 120, np.uint8), "JPEG", exif=_taken_at(0, 0)),
+            )
             z.writestr(f"{folder}-label-img/{number}_lab.png", _bytes(labels, "PNG"))
             z.writestr(f"ColorMasks-FloodNetv1.0/ColorMasks-ValSet/{number}_lab.png", b"not used")
         z.writestr("FloodNet-Supervised_v1.0/val/val-org-img/99999.jpg", b"a photo without labels")
@@ -38,7 +52,13 @@ def _archive(path, numbers):
 
 def test_labels_become_what_covers_the_ground():
     flooded_building, flooded_road, road, tree, car = 1, 3, 4, 6, 7
-    for label, cover in ((flooded_building, BUILDINGS), (flooded_road, WATER), (road, DRY), (tree, TREES), (car, UNKNOWN)):
+    for label, cover in (
+        (flooded_building, BUILDINGS),
+        (flooded_road, WATER),
+        (road, DRY),
+        (tree, TREES),
+        (car, UNKNOWN),
+    ):
         assert (shrink_labels(np.full((80, 80), label, np.uint8), (10, 10)) == cover).all()
 
 
@@ -60,7 +80,10 @@ def test_photos_are_shrunk_and_those_of_one_place_stay_together(tmp_path):
 
 
 def test_distances_come_from_the_positions_in_the_photos():
-    here, north, west = (position(_bytes(np.zeros((8, 8, 3), np.uint8), "JPEG", exif=_taken_at(*at))) for at in ((0, 0), (10, 0), (0, 10)))
+    here, north, west = (
+        position(_bytes(np.zeros((8, 8, 3), np.uint8), "JPEG", exif=_taken_at(*at)))
+        for at in ((0, 0), (10, 0), (0, 10))
+    )
     assert here[0] > 0 > here[1]
     assert 305 < metres_apart(here, north) < 312  # ten seconds of latitude
     assert 265 < metres_apart(here, west) < 272  # and of longitude, which is shorter this far north

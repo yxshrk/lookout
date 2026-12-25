@@ -9,7 +9,6 @@ wrote checks/answers.json: person, not a person or cannot tell for each number. 
 it lies in or within 1 m of their cell. "Matched" cut-offs give every version 171 boxes on the whole map from 45 m.
 """
 
-import json
 import math
 import sys
 
@@ -27,7 +26,9 @@ TILE, SIDE_M, PER = 300, 6.0, 16  # a cut-out in pixels and metres, and how many
 
 
 def inside(square, x, y) -> bool:
-    return square["x0"] - 1 <= x <= square["x0"] + squares.S + 1 and square["y0"] - 1 <= y <= square["y0"] + squares.S + 1
+    return (
+        square["x0"] - 1 <= x <= square["x0"] + squares.S + 1 and square["y0"] - 1 <= y <= square["y0"] + squares.S + 1
+    )
 
 
 def photograph(name: str) -> None:
@@ -39,8 +40,11 @@ def photograph(name: str) -> None:
         boxes[k] = {}
         for h in HEIGHTS:
             frame = shoot(bare, settings, m["x0"] + squares.S / 2, m["y0"] + squares.S / 2, h)
-            boxes[k][str(h)] = [[round(x, 2), round(y, 2), round(s, 3)] for x, y, s in centres_of(*eyes.boxes(frame.image), frame)
-                                if s >= KEEP and inside(m, x, y)]
+            boxes[k][str(h)] = [
+                [round(x, 2), round(y, 2), round(s, 3)]
+                for x, y, s in centres_of(*eyes.boxes(frame.image), frame)
+                if s >= KEEP and inside(m, x, y)
+            ]
     squares.save(f"boxes/{name}.json", boxes)
     print(name, sum(len(found) for by in boxes.values() for found in by.values()), f"boxes at {KEEP} or more")
 
@@ -53,8 +57,10 @@ def draw_sheets(places: list[dict], folder) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     for first in range(0, len(places), PER):
         sheet = Image.new("RGB", (4 * (TILE + 6), 4 * (TILE + 6)), "white")
-        for j, p in enumerate(places[first:first + PER]):
-            tile = Image.fromarray(window(ground, p["x"], p["y"], SIDE_M)).resize((TILE, TILE), Image.Resampling.LANCZOS)
+        for j, p in enumerate(places[first : first + PER]):
+            tile = Image.fromarray(window(ground, p["x"], p["y"], SIDE_M)).resize(
+                (TILE, TILE), Image.Resampling.LANCZOS
+            )
             draw = ImageDraw.Draw(tile)
             corners(draw, TILE / 2, TILE / 2, 0.6 / SIDE_M * TILE, 0.2 / SIDE_M * TILE)
             draw.rectangle((0, 0, 34, 18), fill=(0, 0, 0))
@@ -76,7 +82,9 @@ def sheets() -> None:
         lowest = min(MATCHED[name], OWN.get(name, 1.0))
         for k, by in squares.load(f"boxes/{name}.json", {}).items():
             for x, y, score in (box for found in by.values() for box in found):
-                if score >= lowest and not any(p["square"] == k and math.dist((x, y), (p["x"], p["y"])) < 1.0 for p in places):
+                if score >= lowest and not any(
+                    p["square"] == k and math.dist((x, y), (p["x"], p["y"])) < 1.0 for p in places
+                ):
                     places.append(dict(square=k, x=x, y=y))
     places = numbered(places, 20261222)
     squares.save("checks/key.json", places)
@@ -86,7 +94,11 @@ def sheets() -> None:
 def answers(folder: str) -> list[tuple]:
     """(square, x, y, answer) for every place Fable has answered."""
     said = squares.load(f"{folder}/answers.json", {})
-    return [(p["square"], p["x"], p["y"], said[str(p["n"])]["answer"]) for p in squares.load(f"{folder}/key.json", []) if str(p["n"]) in said]
+    return [
+        (p["square"], p["x"], p["y"], said[str(p["n"])]["answer"])
+        for p in squares.load(f"{folder}/key.json", [])
+        if str(p["n"]) in said
+    ]
 
 
 def answer_at(truth: list[tuple], square: str, x: float, y: float) -> str | None:
@@ -104,7 +116,9 @@ def tally(name: str, cut: float, means_person: tuple, truth: list[tuple]) -> dic
             for x, y, score in sorted(boxes[k][h], key=lambda b: -b[2]):
                 said = answer_at(truth, k, x, y) if score >= cut else None
                 wrong += said == "not a person"
-                if said in means_person and (cell := next((c for c in squares.cells_near(m, x, y) if left.get(c, 0) > 0), None)):
+                if said in means_person and (
+                    cell := next((c for c in squares.cells_near(m, x, y) if left.get(c, 0) > 0), None)
+                ):
                     spotted.add((k, cell, people[cell] - left[cell]))
                     left[cell] -= 1
         out[h] = (spotted, wrong)
@@ -116,17 +130,24 @@ def share(spotted: set) -> float:
     sizes, marked = squares.load("plan.json", {})["sizes"], squares.load("counts.json", {})
     done = {kind: sum(m["stratum"] == kind for m in marked.values()) for kind in sizes}
     weight = {k: sizes[m["stratum"]] / done[m["stratum"]] for k, m in marked.items()}
-    return sum(weight[k] for k, _, _ in spotted) / sum(weight[k] * sum(squares.counts(m).values()) for k, m in marked.items())
+    return sum(weight[k] for k, _, _ in spotted) / sum(
+        weight[k] * sum(squares.counts(m).values()) for k, m in marked.items()
+    )
 
 
 def report() -> str:
     from scipy.stats import binomtest
 
     marked, truth = squares.load("counts.json", {}), answers("checks")
-    out = [f"{sum(sum(squares.counts(m).values()) for m in marked.values())} people counted in {len(marked)} squares. "
-           "In one photo: share spotted (people), and boxes on things that are not people.",
-           "p: sign test against the version that flies, on the people only one of the two spotted."]
-    for title, means_person in (("Boxes Fable called a person", ("person",)), ("Counting cannot tell as a person", ("person", "cannot tell"))):
+    out = [
+        f"{sum(sum(squares.counts(m).values()) for m in marked.values())} people counted in {len(marked)} squares. "
+        "In one photo: share spotted (people), and boxes on things that are not people.",
+        "p: sign test against the version that flies, on the people only one of the two spotted.",
+    ]
+    for title, means_person in (
+        ("Boxes Fable called a person", ("person",)),
+        ("Counting cannot tell as a person", ("person", "cannot tell")),
+    ):
         out += ["", title]
         for kind, cuts in (("same number of boxes", MATCHED), ("own cut-off", OWN)):
             final = tally("final", cuts["final"], means_person, truth)

@@ -12,9 +12,22 @@ WEST, NORTH, STEP = -51.2, -29.9, 4e-6  # degrees; about 0.4 m per pixel
 def save(path, image, geo):
     """A tiled GeoTIFF with the few tags that say where it is."""
     kind, scale, tie = geo
-    keys = (1, 1, 0, 2, 1024, 0, 1, 2, 2048, 0, 1, 4326) if kind == "degrees" else (1, 1, 0, 2, 1024, 0, 1, 1, 3072, 0, 1, kind)
-    tifffile.imwrite(path, image, tile=(64, 64), photometric="rgb", extratags=[
-        (33550, "d", 3, (*scale, 0.0), True), (33922, "d", 6, (0.0, 0.0, 0.0, *tie, 0.0), True), (34735, "H", len(keys), keys, True)])
+    keys = (
+        (1, 1, 0, 2, 1024, 0, 1, 2, 2048, 0, 1, 4326)
+        if kind == "degrees"
+        else (1, 1, 0, 2, 1024, 0, 1, 1, 3072, 0, 1, kind)
+    )
+    tifffile.imwrite(
+        path,
+        image,
+        tile=(64, 64),
+        photometric="rgb",
+        extratags=[
+            (33550, "d", 3, (*scale, 0.0), True),
+            (33922, "d", 6, (0.0, 0.0, 0.0, *tie, 0.0), True),
+            (34735, "H", len(keys), keys, True),
+        ],
+    )
 
 
 @pytest.fixture

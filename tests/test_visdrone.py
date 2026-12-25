@@ -30,7 +30,8 @@ def city(tmp_path):
         im.save(root / "images" / f"{photo_id}.jpg", quality=95)
         # some of the real files end their lines with a comma
         (root / "annotations" / f"{photo_id}.txt").write_text(
-            "".join(f"{x},{y},{w},{h},{int(kind > 0)},{kind},0,0,\n" for x, y, w, h, kind in rows))
+            "".join(f"{x},{y},{w},{h},{int(kind > 0)},{kind},0,0,\n" for x, y, w, h, kind in rows)
+        )
 
     add("0000001_00001_d_0000001", 1, [(100, 100, 40, 80, 1), (700, 500, 60, 60, 4)])
     add("0000001_00002_d_0000002", 1, [(600, 400, 40, 80, 2)])

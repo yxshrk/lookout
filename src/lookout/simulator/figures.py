@@ -3,9 +3,9 @@
 The missing people in a simulated mission are made up, so their pictures are
 too. Cut-outs of real people would put somebody's photo into a disaster they
 were never in, and the detector may have trained on the same photo. A figure
-here is a small 3D body in clothes: a chain of balls for every limb, posed,
-seen from above through a slightly tilted camera, lit by the sky and the sun,
-with the shadow it throws on the ground.
+here is a small 3D body in clothes (body.py), seen from above through a
+slightly tilted camera, lit by the sky and the sun, with the shadow it throws
+on the ground.
 
 `Light` should match the map. Hard shadows on a cloudy day give a fake away.
 A person may stand in water: only what is above it is drawn, with a faint ring
@@ -15,23 +15,14 @@ where the body meets it.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 from PIL import Image
 
-POSES = ("lying", "sitting", "standing")  # "lying" is on the side with the knees drawn up; "lying-back" and
-# "standing-still" (arms down; "standing" may wave) are also drawn
-WEARING = {"red": (196, 38, 40), "orange": (236, 118, 30), "yellow": (238, 212, 55), "blue": (40, 78, 178),
-           "white": (232, 232, 228), "black": (34, 34, 40), "green": (72, 110, 58), "brown": (110, 78, 52)}
-TROUSERS = ((42, 52, 78), (30, 30, 36), (120, 104, 78), (78, 80, 86), (62, 84, 124))  # jeans, black, khaki, grey, pale jeans
-HAIR = ((28, 22, 20), (28, 22, 20), (58, 38, 24), (122, 88, 52), (150, 148, 144))
-SKIN = ((226, 184, 152), (192, 142, 106), (128, 88, 62), (88, 60, 44))
-SHOES = ((36, 34, 36), (214, 212, 206), (92, 74, 58))
-ADULT_M = 1.72
-FINE_M = 0.01  # figures are rendered at about a centimetre per pixel and then averaged down
+from .body import ADULT_M, HAIR, SHOES, SKIN, TROUSERS, WEARING, posed_body
 
-Point = tuple[float, float, float]  # metres: forwards, to the side, up
+FINE_M = 0.01  # figures are rendered at about a centimetre per pixel and then averaged down
 
 
 @dataclass(frozen=True)
@@ -42,11 +33,16 @@ class Light:
     height_deg: float = 50.0  # how high the sun stands
     sun: float = 1.0  # 1 under a clear sky, 0 when it is overcast and nothing throws a sharp shadow
     blur: float = 0.45  # how soft the map's own edges are, in pixels
-    spread: float = 0.0  # degrees round the sun the bright sky reaches: under haze a shadow is dark at the body and fades away
+    # degrees round the sun the bright sky reaches: under haze a shadow is dark at the body and fades away
+    spread: float = 0.0
     occlusion: float = 1.0  # how much sky light the ground loses close round a body, against a clear day
     grain: float = 2.0  # the map's own noise, in levels of 0 to 255
-    lean: float = 0.35  # how far from straight above the map's photos may see somebody: metres sideways for every metre up
+    # how far from straight above the map's photos may see somebody: metres sideways for every metre up
+    lean: float = 0.35
     jpeg: int = 0  # the JPEG quality the map was saved at, 0 if it was not: a figure is saved into it the same way
+
+
+CLEAR_DAY = Light()
 
 
 @dataclass(frozen=True)
@@ -68,212 +64,230 @@ class Figure:
         return np.clip(out + 0.5, 0, 255).astype(np.uint8)
 
 
-# ------------------------------------------------------------------ bodies
-
-def _limb(*joints: tuple[Point, float], of: str) -> list[tuple[float, float, float, float, str]]:
-    """Balls close together along a line of joints, each (point, radius)."""
-    balls = []
-    for (a, ra), (b, rb) in zip(joints, joints[1:]):
-        n = max(2, math.ceil(math.dist(a, b) / (0.25 * min(ra, rb))))
-        for t in np.linspace(0, 1, n):
-            balls.append((*(float(p + (q - p) * t) for p, q in zip(a, b)), float(ra + (rb - ra) * t), of))
-    return balls
-
-
-def _body(rng: np.random.Generator, hips: Point, chest: Point, knees: list[Point], feet: list[Point], elbows: list[Point],
-          hands: list[Point], head: Point, toes: Point, bulk: float) -> list[tuple[float, float, float, float, str]]:
-    """A dressed body around the given joints. Left and right come as pairs, left (negative side) first."""
-    sleeves, shorts = rng.random() < 0.5, rng.random() < 0.3
-    balls = []
-    for side, knee, foot, elbow, hand in zip((-1, 1), knees, feet, elbows, hands):
-        hip = (hips[0], hips[1] + 0.085 * side, hips[2])
-        shoulder = (chest[0], chest[1] + 0.175 * side, chest[2])
-        balls += _limb((hip, 0.092 * bulk), (knee, 0.064 * bulk), of="trousers")
-        balls += _limb((knee, 0.06 * bulk), (foot, 0.045), of="skin" if shorts else "trousers")
-        balls += _limb((foot, 0.05), (tuple(f + t for f, t in zip(foot, toes)), 0.045), of="shoes")
-        balls += _limb((shoulder, 0.066 * bulk), (elbow, 0.05 * bulk), of="top")
-        balls += _limb((elbow, 0.046 * bulk), (hand, 0.034), of="top" if sleeves else "skin")
-        balls += _limb((hand, 0.042), (hand, 0.042), of="skin")
-        waist, rib = ((p[0], p[1] + 0.07 * side, p[2]) for p in (hips, chest))
-        balls += _limb((waist, 0.112 * bulk), (rib, 0.118 * bulk), of="top")
-    balls += _limb(((hips[0], hips[1] - 0.07, hips[2]), 0.116 * bulk), ((hips[0], hips[1] + 0.07, hips[2]), 0.116 * bulk), of="trousers")
-    balls += _limb(((chest[0], chest[1] - 0.16, chest[2]), 0.078 * bulk), ((chest[0], chest[1] + 0.16, chest[2]), 0.078 * bulk), of="top")
-    balls += _limb((hips, 0.12 * bulk), (chest, 0.126 * bulk), of="top")
-    balls += _limb((chest, 0.06), (head, 0.06), of="skin")
-    up = np.subtract(head, chest) / max(math.dist(head, chest), 1e-6)  # out through the top of the head
-    front = np.array((1.0, 0, 0)) - up * up[0]  # where the face points
-    front = front / max(float(np.linalg.norm(front)), 1e-6)
-    at = lambda f, u: tuple(float(v) for v in np.array(head) + front * f + up * u)  # noqa: E731
-    balls += _limb((at(0.02, -0.02), 0.088), (at(0.03, 0.02), 0.09), of="skin")
-    balls += _limb((at(-0.03, -0.03), 0.096), (at(-0.012, 0.045), 0.098), of="hair")
-    return balls
-
-
-def _pose(rng: np.random.Generator, pose: str, height: float) -> np.ndarray:
-    """The balls of a posed body: (n, 5) with x, y, z, radius and an index into MATERIALS."""
-    wobble = lambda p, by=0.03: tuple(float(v + rng.normal(0, by)) for v in p)  # noqa: E731
-    bulk = float(rng.uniform(0.95, 1.2))
-    up, side = (0.0, 0.0, 1.0), (-1, 1)
-    if pose == "sitting":
-        bend = rng.uniform(0.16, 0.46)  # height of the knees
-        reach = math.sqrt(0.46**2 - (bend - 0.12) ** 2)
-        knees = [wobble((reach, s * rng.uniform(0.1, 0.2), bend)) for s in side]
-        feet = [(k[0] + math.sqrt(max(0.42**2 - (k[2] - 0.06) ** 2, 0.01)), k[1], 0.06) for k in knees]
-        forward = rng.uniform(-0.08, 0.2)
-        chest = (forward, 0.0, 0.58)
-        elbows = [wobble((forward + 0.14, s * 0.27, 0.36)) for s in side]
-        hands = [wobble((k[0] - 0.05, k[1] + 0.02, k[2] + 0.09)) for k in knees] if rng.random() < 0.6 else \
-                [wobble((-0.24, s * 0.3, 0.05)) for s in side]
-        balls = _body(rng, (0.0, 0.0, 0.12), chest, knees, feet, elbows, hands, (forward + 0.05, 0.0, 0.8), (0.15, 0.0, 0.02), bulk)
-    elif pose == "lying":  # on the side with the knees drawn up and the arms in front: how a hurt or worn-out person often lies
-        hip_bend, knee_bend = rng.uniform(40, 95), rng.uniform(50, 110)
-        knees, feet = [], []
-        for s in side:
-            a = math.radians(hip_bend + rng.uniform(-10, 25))
-            b = a - math.radians(knee_bend + rng.uniform(-10, 10))
-            knee = (0.45 * math.sin(a), s * 0.075, 0.92 - 0.45 * math.cos(a))
-            knees.append(wobble(knee, 0.02))
-            feet.append(wobble((knee[0] + 0.42 * math.sin(b), knee[1], knee[2] - 0.42 * math.cos(b)), 0.02))
-        tuck = rng.uniform(0, 0.12)  # how far the back curls forward
-        elbows = [wobble((0.2, s * 0.14, 1.18)) if rng.random() < 0.7 else wobble((0.0, s * 0.22, 1.12)) for s in side]
-        hands = [wobble((e[0] + 0.12, e[1] * 0.6, e[2] + 0.22) if e[0] > 0.1 else (0.12, e[1] * 0.8, 0.88), 0.04) for e in elbows]
-        balls = _body(rng, (0.0, 0.0, 0.92), (tuck, 0.0, 1.38), knees, feet, elbows, hands, (tuck + 0.07, 0.0, 1.6), (0.15, 0.0, 0.0), bulk)
-    else:
-        arms = rng.choice(["down", "one up", "both up"], p=[0.5, 0.2, 0.3]) if pose == "standing" else "down"  # still, or on the back
-        raised = {"down": (False, False), "one up": (False, True), "both up": (True, True)}[str(arms)]
-        step = rng.normal(0, 0.16)  # how far apart front to back the feet are
-        knees = [wobble((s * step / 2 + 0.04, s * 0.1, 0.47)) for s in side]
-        feet = [wobble((s * step, s * 0.11, 0.06), 0.015) for s in side]
-        elbows = [wobble((0.06, s * 0.36, 1.58)) if r else wobble((-0.03, s * 0.27, 1.12)) for s, r in zip(side, raised)]
-        hands = [wobble((0.1, s * 0.42, 1.84), 0.05) if r else wobble((0.08, s * 0.28, 0.86), 0.05) for s, r in zip(side, raised)]
-        if pose == "lying-back":  # arms by the body, legs a little apart
-            hands = [wobble((0.0, s * 0.31, 0.86), 0.04) for s in side]
-            feet = [wobble((0.0, s * rng.uniform(0.1, 0.2), 0.06), 0.02) for s in side]
-        balls = _body(rng, (0.0, 0.0, 0.92), (0.0, 0.0, 1.38), knees, feet, elbows, hands, (0.03, 0.0, 1.61), (0.15, 0.0, 0.0), bulk)
-    rows = np.array([(x, y, z, r, MATERIALS.index(of)) for x, y, z, r, of in balls])
-    if pose == "lying":  # turn the curled body onto one side: its front faces along the ground
-        flip = 1 if rng.random() < 0.5 else -1
-        x, y, z = rows[:, 2].copy(), rows[:, 0].copy(), flip * rows[:, 1]
-        rows[:, 0], rows[:, 1], rows[:, 2] = x, y, z - (z - rows[:, 3]).min()
-    elif pose == "lying-back":  # tip the straight body onto its back
-        x, z = rows[:, 2].copy(), rows[:, 0] * 0.6
-        rows[:, 0], rows[:, 2] = x, np.maximum(z + 0.12, rows[:, 3])
-    rows[:, :4] *= height / ADULT_M
-    return rows
-
-
-MATERIALS = ("skin", "hair", "top", "trousers", "shoes")
-
-
 # --------------------------------------------------------------- rendering
 
-def figure(rng: np.random.Generator, gsd: float, pose: str, wearing: str | tuple[float, float, float], light: Light = Light(),
-           height: float = ADULT_M, offset: tuple[float, float] = (0.0, 0.0), water: float = 0.0) -> Figure:
-    """Render one person for a map with `gsd` metres per pixel. `offset` is
-    where in its pixel the middle of the body should be, from 0 to 1. `wearing` is
-    a colour's name or its red, green and blue. `water` is how deep in metres the
+
+def figure(
+    rng: np.random.Generator,
+    gsd: float,
+    pose: str,
+    wearing: str | tuple[float, float, float],
+    light: Light = CLEAR_DAY,
+    height: float = ADULT_M,
+    offset: tuple[float, float] = (0.0, 0.0),
+    water: float = 0.0,
+) -> Figure:
+    """Render one person for a map with `gsd` metres per pixel. `offset` is where in its pixel the middle of the body
+    should be, from 0 to 1. `wearing` is a colour's name or its red, green and blue. `water` is how deep in metres the
     person stands in water: only what is above it is drawn, from its surface up."""
-    balls = _pose(rng, pose, height)
+    balls = posed_body(rng, pose, height)
     if water > 0:
         balls = balls[balls[:, 2] + balls[:, 3] > water]
         if not len(balls):
             raise ValueError(f"nothing of somebody {height:.2f} m tall {pose} shows above {water:.2f} m of water")
         balls[:, 2] -= water
+    body, shadows = _placed(rng, balls, light)
+    canvas = _canvas(gsd, offset, body, shadows if light.sun else [])
+    surface, made_of, normal = _from_above(canvas, body)
+    hidden = surface >= 0  # the ground under the body
+
+    lit = _light_on_body(canvas, surface, normal, light)
+    dress = WEARING[wearing] if isinstance(wearing, str) else tuple(float(v) for v in wearing)
+    colours = np.array(
+        [  # in the order of body.MATERIALS
+            SKIN[rng.integers(len(SKIN))],
+            HAIR[rng.integers(len(HAIR))],
+            dress,
+            TROUSERS[rng.integers(len(TROUSERS))],
+            SHOES[rng.integers(len(SHOES))],
+        ],
+        float,
+    )
+    folds = Image.fromarray(rng.normal(0, 1, (canvas.high, canvas.wide)).astype(np.float32))
+    folds = np.asarray(folds.resize((canvas.wide * canvas.k, canvas.high * canvas.k), Image.Resampling.BICUBIC))
+    rgb = colours[made_of] * (lit * (1 + 0.07 * folds))[..., None]
+
+    shade = _light_on_ground(canvas, surface, shadows, body.r, light)
+    if water > 0:
+        shade = shade * (1 + 0.3 * _ring(canvas, body)[..., None])
+
+    lens = light.blur * canvas.k
+    cover = canvas.shrink(_blur(hidden.astype(float), lens))
+    colour = canvas.shrink(np.stack([_blur(rgb[..., c] * hidden, lens) for c in range(3)], -1))
+    grain = rng.normal(0, light.grain, (canvas.high, canvas.wide, 1))
+    rows, columns = np.nonzero(hidden)
+    return Figure(
+        canvas.left,
+        canvas.top,
+        colour + grain * cover,
+        cover,
+        canvas.shrink(shade),
+        w=float(canvas.x[columns.max()] - canvas.x[columns.min()]) + canvas.fine,
+        h=float(canvas.y[rows.max()] - canvas.y[rows.min()]) + canvas.fine,
+    )
+
+
+@dataclass(frozen=True)
+class _Balls:
+    """A body on the map, as the camera sees it: metres from the middle of the picture, one entry for every ball."""
+
+    x: np.ndarray
+    y: np.ndarray
+    z: np.ndarray  # above the ground or the water
+    r: np.ndarray
+    of: np.ndarray  # index into MATERIALS
+
+
+@dataclass(frozen=True)
+class _Shadows:
+    """What one point of the bright sky throws on the ground: an ellipse for every ball."""
+
+    x: np.ndarray
+    y: np.ndarray
+    stretch: np.ndarray  # how long they are; they are as wide as the ball
+    way: np.ndarray  # the direction they fall in
+
+
+@dataclass(frozen=True)
+class _Canvas:
+    """The fine pixels a figure is drawn on, `k` by `k` of them for every pixel of the map."""
+
+    left: int  # map pixels, from the one the person stands in
+    top: int
+    wide: int
+    high: int
+    k: int
+    fine: float  # metres per fine pixel
+    x: np.ndarray  # where on the ground every fine column and row is
+    y: np.ndarray
+
+    def blank(self) -> np.ndarray:
+        return np.zeros((self.high * self.k, self.wide * self.k))
+
+    def near(self, x: float, y: float, reach: float) -> tuple[tuple[slice, slice], np.ndarray, np.ndarray]:
+        """The part of the canvas within `reach` of a point, and how far every pixel there is from it."""
+        rows, columns = np.searchsorted(self.y, (y - reach, y + reach)), np.searchsorted(self.x, (x - reach, x + reach))
+        part = slice(*rows), slice(*columns)
+        return part, self.x[part[1]][None, :] - x, self.y[part[0]][:, None] - y
+
+    def shrink(self, picture: np.ndarray) -> np.ndarray:
+        """Averaged down to the pixels of the map."""
+        return picture.reshape(self.high, self.k, self.wide, self.k, -1).mean((1, 3))
+
+
+def _placed(rng: np.random.Generator, balls: np.ndarray, light: Light) -> tuple[_Balls, list[_Shadows]]:
+    """Turn a body any way round, look at it a little from the side, and throw its shadows."""
     turn = rng.uniform(0, 2 * math.pi)
-    x, y = balls[:, 0] * math.cos(turn) - balls[:, 1] * math.sin(turn), balls[:, 0] * math.sin(turn) + balls[:, 1] * math.cos(turn)
+    x = balls[:, 0] * math.cos(turn) - balls[:, 1] * math.sin(turn)
+    y = balls[:, 0] * math.sin(turn) + balls[:, 1] * math.cos(turn)
     z, r, of = balls[:, 2], balls[:, 3], balls[:, 4].astype(int)
-    down = np.array((math.cos(math.radians(light.shadow_deg)), math.sin(math.radians(light.shadow_deg))))
-    tilt = rng.uniform(0, 1) * light.lean * np.array((math.cos(a := rng.uniform(0, 2 * math.pi)), math.sin(a)))  # rarely right under the lens
-    lights = [(np.array((math.cos(math.radians(d)), math.sin(math.radians(d)))), math.radians(e)) for d, e in _sky(light)]
+    lean, a = rng.uniform(0, 1) * light.lean, rng.uniform(0, 2 * math.pi)  # rarely right under the lens
+    tilt = lean * np.array((math.cos(a), math.sin(a)))
     above = np.maximum(z, 0)  # a ball half under water throws a shadow from its middle at the surface
-    falls = [(x + above / math.tan(e) * d[0], y + above / math.tan(e) * d[1], r / math.sin(e), d) for d, e in lights]
+    shadows = []
+    for direction, up in _sky(light):
+        way, e = _way(direction), math.radians(up)
+        shadows.append(
+            _Shadows(x + above / math.tan(e) * way[0], y + above / math.tan(e) * way[1], r / math.sin(e), way)
+        )
     x, y = x + z * tilt[0], y + z * tilt[1]
     middle = ((x - r).min() + (x + r).max()) / 2, ((y - r).min() + (y + r).max()) / 2
-    x, y = x - middle[0], y - middle[1]
-    falls = [(sx - middle[0], sy - middle[1], stretch, d) for sx, sy, stretch, d in falls]
+    return (
+        _Balls(x - middle[0], y - middle[1], z, r, of),
+        [replace(s, x=s.x - middle[0], y=s.y - middle[1]) for s in shadows],
+    )
 
-    k = max(1, math.ceil(gsd / FINE_M))
+
+def _way(degrees: float) -> np.ndarray:
+    """A direction on the map: 0 is right, 90 is down."""
+    return np.array((math.cos(math.radians(degrees)), math.sin(math.radians(degrees))))
+
+
+def _canvas(gsd: float, offset: tuple[float, float], body: _Balls, shadows: list[_Shadows]) -> _Canvas:
+    """A canvas that has room for the body, these shadows and the softest shading round them."""
+    k, soft = max(1, math.ceil(gsd / FINE_M)), 0.45  # metres
     fine = gsd / k
-    soft = 0.45  # metres the softest shading reaches
-    reach_x = max([np.abs(x).max() + r.max()] + [(np.abs(sx) + st).max() for sx, _, st, _ in falls if light.sun]) + soft
-    reach_y = max([np.abs(y).max() + r.max()] + [(np.abs(sy) + st).max() for _, sy, st, _ in falls if light.sun]) + soft
+    reach_x = max([np.abs(body.x).max() + body.r.max()] + [(np.abs(s.x) + s.stretch).max() for s in shadows]) + soft
+    reach_y = max([np.abs(body.y).max() + body.r.max()] + [(np.abs(s.y) + s.stretch).max() for s in shadows]) + soft
     left, top = math.floor(-reach_x / gsd), math.floor(-reach_y / gsd)
     wide, high = math.ceil(reach_x / gsd) + 1 - left, math.ceil(reach_y / gsd) + 1 - top
-    gx = (np.arange(wide * k) + 0.5) * fine + (left - offset[0]) * gsd  # ground position of every fine pixel
-    gy = (np.arange(high * k) + 0.5) * fine + (top - offset[1]) * gsd
+    return _Canvas(
+        left,
+        top,
+        wide,
+        high,
+        k,
+        fine,
+        x=(np.arange(wide * k) + 0.5) * fine + (left - offset[0]) * gsd,
+        y=(np.arange(high * k) + 0.5) * fine + (top - offset[1]) * gsd,
+    )
 
-    surface = np.full((high * k, wide * k), -1.0)  # height of the body above the ground, -1 beside it
+
+def _from_above(canvas: _Canvas, body: _Balls) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """What the camera sees in every fine pixel: how high the body is there, -1 beside it, what it is made of, and
+    which way its surface faces."""
+    surface = canvas.blank() - 1.0
     made_of = np.zeros(surface.shape, int)
     normal = np.zeros((*surface.shape, 3))
-    shadow = np.zeros(surface.shape)
+    for x, y, z, r, of in zip(body.x, body.y, body.z, body.r, body.of):
+        part, dx, dy = canvas.near(x, y, r)
+        bulge = np.sqrt(np.maximum(r**2 - dx**2 - dy**2, 0))
+        seen = (bulge > 0) & (z + bulge > np.maximum(surface[part], 0))
+        surface[part] = np.where(seen, z + bulge, surface[part])
+        made_of[part] = np.where(seen, of, made_of[part])
+        facing = np.stack([dx + 0 * dy, dy + 0 * dx, bulge], -1) / r
+        normal[part] = np.where(seen[..., None], facing, normal[part])
+    return surface, made_of, normal
 
-    def window(cx: float, cy: float, reach: float) -> tuple[slice, slice]:
-        return (slice(*np.searchsorted(gy, (cy - reach, cy + reach))), slice(*np.searchsorted(gx, (cx - reach, cx + reach))))
 
-    for i in range(len(r)):
-        part = window(x[i], y[i], r[i])
-        dx, dy = gx[part[1]][None, :] - x[i], gy[part[0]][:, None] - y[i]
-        bulge = np.sqrt(np.maximum(r[i] ** 2 - dx**2 - dy**2, 0))
-        seen = (bulge > 0) & (z[i] + bulge > np.maximum(surface[part], 0))
-        surface[part] = np.where(seen, z[i] + bulge, surface[part])
-        made_of[part] = np.where(seen, of[i], made_of[part])
-        normal[part] = np.where(seen[..., None], np.stack([dx + 0 * dy, dy + 0 * dx, bulge], -1) / r[i], normal[part])
-    for sx, sy, stretch, d in falls if light.sun else ():  # each part of the bright sky throws its own shadow
-        one = np.zeros(surface.shape, bool)
-        for i in range(len(r)):
-            part = window(sx[i], sy[i], stretch[i])
-            dx, dy = gx[part[1]][None, :] - sx[i], gy[part[0]][:, None] - sy[i]
-            along, across = dx * d[0] + dy * d[1], -dx * d[1] + dy * d[0]
-            one[part] |= (along / stretch[i]) ** 2 + (across / r[i]) ** 2 < 1
-        shadow += one / len(falls)
-    body = surface >= 0
-
-    # light from the whole sky: less where something taller is close by
-    blurred = _blur(np.maximum(surface, 0), 0.07 / fine)
-    crowded = np.clip((blurred - np.maximum(surface, 0)) * 1.6, 0, 0.45)
+def _light_on_body(canvas: _Canvas, surface: np.ndarray, normal: np.ndarray, light: Light) -> np.ndarray:
+    """Light from the whole sky, less where something taller is close by, and from the sun where it reaches."""
+    height = np.maximum(surface, 0)
+    crowded = np.clip((_blur(height, 0.07 / canvas.fine) - height) * 1.6, 0, 0.45)
     lit = (0.62 + 0.38 * normal[..., 2]) * (1 - crowded)
-    if light.sun:
-        to_sun = np.array((*(-down * math.cos(math.radians(light.height_deg))), math.sin(math.radians(light.height_deg))))
-        facing = np.clip(normal @ to_sun, 0, None) * ~_self_shadow(surface, -down, math.tan(math.radians(light.height_deg)), fine)
-        lit = lit * (1 - 0.58 * light.sun) + 0.95 * light.sun * facing
-    else:
-        lit = lit * 1.1
-    dress = WEARING[wearing] if isinstance(wearing, str) else tuple(float(v) for v in wearing)
-    colours = np.array([SKIN[rng.integers(len(SKIN))], HAIR[rng.integers(len(HAIR))], dress,
-                        TROUSERS[rng.integers(len(TROUSERS))], SHOES[rng.integers(len(SHOES))]], float)
-    folds = Image.fromarray(rng.normal(0, 1, (high, wide)).astype(np.float32)).resize((wide * k, high * k), Image.Resampling.BICUBIC)
-    rgb = colours[made_of] * (lit * (1 + 0.07 * np.asarray(folds)))[..., None]
+    if not light.sun:
+        return lit * 1.1
+    up, away = math.radians(light.height_deg), -_way(light.shadow_deg)
+    to_sun = np.array((*(away * math.cos(up)), math.sin(up)))
+    facing = np.clip(normal @ to_sun, 0, None) * ~_self_shadow(surface, away, math.tan(up), canvas.fine)
+    return lit * (1 - 0.58 * light.sun) + 0.95 * light.sun * facing
 
-    # the ground loses a little sky light near the body, most where the body touches it
-    dim = np.ones(surface.shape)
+
+def _light_on_ground(
+    canvas: _Canvas, surface: np.ndarray, shadows: list[_Shadows], r: np.ndarray, light: Light
+) -> np.ndarray:
+    """What is left of the light on the ground, for red, green and blue."""
+    dim = canvas.blank() + 1.0  # it loses a little sky light near the body, most where the body touches it
     for low, upper in ((0, 0.25), (0.25, 0.7), (0.7, 2.5)):
-        slab = body & (surface > low)
+        slab = (surface >= 0) & (surface > low)
         near = (low + min(upper, 1.5)) / 2
-        dim *= 1 - min(0.5 * light.occlusion / (1 + 2 * near), 0.9) * _blur(slab.astype(float), (0.05 + 0.16 * near) / fine)
-    lens = light.blur * k
-    dark = _blur(shadow, max(0.012 / fine, lens))[..., None] * light.sun
-    shade = dim[..., None] * (1 - dark * np.array((0.8, 0.77, 0.7)))  # sky light in a shadow is a little blue
-    if water > 0:  # a faint light ring where the body goes into the water
-        meets = np.zeros(surface.shape, bool)
-        for i in np.nonzero(np.abs(z) < r)[0]:
-            part = window(x[i], y[i], r[i])
-            dx, dy = gx[part[1]][None, :] - x[i], gy[part[0]][:, None] - y[i]
-            meets[part] |= dx**2 + dy**2 < r[i] ** 2 - z[i] ** 2
-        ring = np.clip(_blur(meets.astype(float), 0.04 / fine) * 2.5, 0, 1) * (1 - meets)
-        shade = shade * (1 + 0.3 * ring[..., None])
+        loss = min(0.5 * light.occlusion / (1 + 2 * near), 0.9)
+        dim *= 1 - loss * _blur(slab.astype(float), (0.05 + 0.16 * near) / canvas.fine)
+    shadow = canvas.blank()
+    for s in shadows if light.sun else ():  # each part of the bright sky throws its own
+        one = np.zeros(shadow.shape, bool)
+        for x, y, long, wide in zip(s.x, s.y, s.stretch, r):
+            part, dx, dy = canvas.near(x, y, long)
+            along, across = dx * s.way[0] + dy * s.way[1], -dx * s.way[1] + dy * s.way[0]
+            one[part] |= (along / long) ** 2 + (across / wide) ** 2 < 1
+        shadow += one / len(shadows)
+    dark = _blur(shadow, max(0.012 / canvas.fine, light.blur * canvas.k))[..., None] * light.sun
+    return dim[..., None] * (1 - dark * np.array((0.8, 0.77, 0.7)))  # sky light in a shadow is a little blue
 
-    cover = _blur(body.astype(float), lens)[..., None]
-    colour = np.stack([_blur(rgb[..., c] * body, lens) for c in range(3)], -1)
-    shrink = lambda a: a.reshape(high, k, wide, k, -1).mean((1, 3))  # noqa: E731
-    rows, columns = np.nonzero(body)
-    return Figure(left, top, shrink(colour) + rng.normal(0, light.grain, (high, wide, 1)) * shrink(cover), shrink(cover), shrink(shade),
-                  float(gx[columns.max()] - gx[columns.min()]) + fine, float(gy[rows.max()] - gy[rows.min()]) + fine)
+
+def _ring(canvas: _Canvas, body: _Balls) -> np.ndarray:
+    """The faint light ring where a body goes into the water, from 0 to 1."""
+    meets = np.zeros(canvas.blank().shape, bool)
+    for i in np.nonzero(np.abs(body.z) < body.r)[0]:
+        part, dx, dy = canvas.near(body.x[i], body.y[i], body.r[i])
+        meets[part] |= dx**2 + dy**2 < body.r[i] ** 2 - body.z[i] ** 2
+    return np.clip(_blur(meets.astype(float), 0.04 / canvas.fine) * 2.5, 0, 1) * (1 - meets)
 
 
 def _sky(light: Light) -> list[tuple[float, float]]:
-    """Where the light comes from, as (shadow direction, height of the light) in degrees: the sun alone, or with a spread a
-    dozen points of the bright sky round it, spaced evenly over a disc (on the sky, a degree of direction is narrower
-    the higher it is)."""
+    """Where the light comes from, as (shadow direction, height of the light) in degrees: the sun alone, or with a
+    spread a dozen points of the bright sky round it, spaced evenly over a disc (on the sky, a degree of direction is
+    narrower the higher it is)."""
     if light.spread <= 0:
         return [(light.shadow_deg, light.height_deg)]
     out = []

@@ -27,9 +27,10 @@ import numpy as np
 from defusedxml import ElementTree as ET
 from PIL import Image
 
+from ..vision.tiles import CROP
+
 VAL_LOCATIONS = ("RAK", "BRS", "SB")
 SCALES = (1, 2, 4, 8)  # shrink factors: a median person is 72, 36, 18 and 9 px
-CROP = 512
 MIN_VISIBLE = 0.4  # a person cut by the crop edge is labelled if this much shows
 
 Box = tuple[float, float, float, float]  # x0, y0, x1, y1
@@ -46,11 +47,14 @@ def photo_path(root: Path, photo_id: str) -> Path:
 
 def read_boxes(root: Path, photo_id: str) -> list[Box]:
     tree = ET.parse(root / "Annotations" / f"{photo_id}.xml").getroot()
-    return [tuple(float(o.find("bndbox").findtext(k)) for k in ("xmin", "ymin", "xmax", "ymax"))
-            for o in tree.iter("object")]
+    return [
+        tuple(float(o.find("bndbox").findtext(k)) for k in ("xmin", "ymin", "xmax", "ymax"))
+        for o in tree.iter("object")
+    ]
 
 
 # --- splits ---------------------------------------------------------------
+
 
 def thumbnail(path: Path) -> np.ndarray:
     """A small normalised grey thumbnail; the dot product of two is their correlation."""
@@ -61,14 +65,15 @@ def thumbnail(path: Path) -> np.ndarray:
     return x / (np.linalg.norm(x) + 1e-6)
 
 
-def make_splits(root: Path, val_locations: tuple[str, ...] = VAL_LOCATIONS,
-                copy_threshold: float = 0.95) -> dict[str, list[str]]:
+def make_splits(
+    root: Path, val_locations: tuple[str, ...] = VAL_LOCATIONS, copy_threshold: float = 0.95
+) -> dict[str, list[str]]:
     """Leak-free train/val/test photo ids, plus the copies that were dropped."""
     listed = {s: (root / "ImageSets/Main" / f"{s}.txt").read_text().split() for s in ("train", "val", "test")}
     test, rest = sorted(listed["test"]), sorted(listed["train"] + listed["val"])
     with ThreadPoolExecutor(6) as pool:
         thumbs = np.stack(list(pool.map(lambda i: thumbnail(photo_path(root, i)), test + rest)))
-    similarity = thumbs[len(test):] @ thumbs[:len(test)].T
+    similarity = thumbs[len(test) :] @ thumbs[: len(test)].T
     is_copy = similarity.max(axis=1) > copy_threshold
     kept = [i for i, c in zip(rest, is_copy) if not c]
     return {
@@ -80,6 +85,7 @@ def make_splits(root: Path, val_locations: tuple[str, ...] = VAL_LOCATIONS,
 
 
 # --- crops ----------------------------------------------------------------
+
 
 def boxes_in_crop(boxes: list[Box], x: int, y: int, size: int) -> list[Box]:
     """Boxes clipped to the crop and moved into its coordinates. Those with less
@@ -94,8 +100,15 @@ def boxes_in_crop(boxes: list[Box], x: int, y: int, size: int) -> list[Box]:
     return out
 
 
-def choose_crops(width: int, height: int, boxes: list[Box], size: int, rng: np.random.Generator,
-                 empties: int = 1, most: int | None = None) -> list[tuple[int, int]]:
+def choose_crops(
+    width: int,
+    height: int,
+    boxes: list[Box],
+    size: int,
+    rng: np.random.Generator,
+    empties: int = 1,
+    most: int | None = None,
+) -> list[tuple[int, int]]:
     """Top-left corners of crops that together show every person at a random
     position, plus up to `empties` crops with nobody in them. `most` limits the
     crops with people, for photos of crowds."""
@@ -123,7 +136,9 @@ def choose_crops(width: int, height: int, boxes: list[Box], size: int, rng: np.r
     return crops
 
 
-def _crop_photo(photo_id: str, root: Path, out: Path, size: int, scales: tuple[int, ...]) -> list[tuple[str, list[Box]]]:
+def _crop_photo(
+    photo_id: str, root: Path, out: Path, size: int, scales: tuple[int, ...]
+) -> list[tuple[str, list[Box]]]:
     rng = np.random.default_rng(zlib.crc32(photo_id.encode()))  # same crops on every run
     boxes = read_boxes(root, photo_id)
     with Image.open(photo_path(root, photo_id)) as im:
@@ -139,8 +154,14 @@ def _crop_photo(photo_id: str, root: Path, out: Path, size: int, scales: tuple[i
     return written
 
 
-def export_coco(root: Path, splits: dict[str, list[str]], out: Path, size: int = CROP,
-                scales: tuple[int, ...] = SCALES, workers: int = 6) -> dict[str, dict[str, int]]:
+def export_coco(
+    root: Path,
+    splits: dict[str, list[str]],
+    out: Path,
+    size: int = CROP,
+    scales: tuple[int, ...] = SCALES,
+    workers: int = 6,
+) -> dict[str, dict[str, int]]:
     """Write crops in the COCO folder layout RF-DETR trains on:
     out/{train,valid}/*.jpg with an _annotations.coco.json in each. The test
     photos are never cropped; they are scored whole."""
@@ -153,8 +174,12 @@ def export_coco(root: Path, splits: dict[str, list[str]], out: Path, size: int =
         with ProcessPoolExecutor(min(workers, os.cpu_count() or 1)) as pool:
             crops = [c for photo in pool.map(job, splits[split], chunksize=8) for c in photo]
         write_coco(target, crops, size, "HERIDAL crops (CC BY 3.0, doi:10.5281/zenodo.5662351)")
-        stats[split] = {"photos": len(splits[split]), "crops": len(crops), "people": sum(len(b) for _, b in crops),
-                        "empty_crops": sum(not b for _, b in crops)}
+        stats[split] = {
+            "photos": len(splits[split]),
+            "crops": len(crops),
+            "people": sum(len(b) for _, b in crops),
+            "empty_crops": sum(not b for _, b in crops),
+        }
     return stats
 
 
@@ -164,12 +189,26 @@ def write_coco(folder: Path, crops: list[tuple[str, list[Box]]], size: int, desc
         images.append({"id": image_id, "file_name": name, "width": size, "height": size})
         for x0, y0, x1, y1 in boxes:
             w, h = x1 - x0, y1 - y0
-            annotations.append({"id": len(annotations), "image_id": image_id, "category_id": 1,
-                                "bbox": [round(v, 2) for v in (x0, y0, w, h)], "area": round(w * h, 2), "iscrowd": 0})
-    (folder / "_annotations.coco.json").write_text(json.dumps({
-        "info": {"description": description}, "images": images, "annotations": annotations,
-        "categories": [{"id": 1, "name": "person", "supercategory": "none"}],
-    }))
+            annotations.append(
+                {
+                    "id": len(annotations),
+                    "image_id": image_id,
+                    "category_id": 1,
+                    "bbox": [round(v, 2) for v in (x0, y0, w, h)],
+                    "area": round(w * h, 2),
+                    "iscrowd": 0,
+                }
+            )
+    (folder / "_annotations.coco.json").write_text(
+        json.dumps(
+            {
+                "info": {"description": description},
+                "images": images,
+                "annotations": annotations,
+                "categories": [{"id": 1, "name": "person", "supercategory": "none"}],
+            }
+        )
+    )
 
 
 def read_coco(folder: Path) -> list[tuple[str, list[Box]]]:

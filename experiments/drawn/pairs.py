@@ -45,7 +45,7 @@ def draw() -> None:
 
     from lookout.simulator.bigmap import TiledGround
     from lookout.simulator.figures import Light
-    from lookout.simulator.scene import _person
+    from lookout.simulator.people import paint_person
 
     ground, chart = TiledGround(MAP), json.loads(CHART.read_text())
     light, clothes = Light(**chart["light"]), chart["clothes"]
@@ -56,10 +56,21 @@ def draw() -> None:
         left, top = round(middle[0] / GSD - round(10 / GSD) / 2), round(middle[1] / GSD - round(10 / GSD) / 2)
         big = window(ground, *middle, 10.0)
         pose = "standing-still" if p["situation"] in ("standing", "water") else p["situation"]
-        _person(big, rng, p["drawn"][0] - middle[0] + 5, p["drawn"][1] - middle[1] + 5, GSD, pose,
-                tuple(clothes[int(rng.integers(len(clothes)))]), None, p["depth"], light=light, origin=(top, left))
+        paint_person(
+            big,
+            rng,
+            p["drawn"][0] - middle[0] + 5,
+            p["drawn"][1] - middle[1] + 5,
+            GSD,
+            pose,
+            tuple(clothes[int(rng.integers(len(clothes)))]),
+            None,
+            p["depth"],
+            light=light,
+            origin=(top, left),
+        )
         edge, n = round((5 - SIDE_M / 2) / GSD), round(SIDE_M / GSD)
-        picture = Image.fromarray(big[edge:edge + n, edge:edge + n]).resize((PX, PX), Image.Resampling.LANCZOS)
+        picture = Image.fromarray(big[edge : edge + n, edge : edge + n]).resize((PX, PX), Image.Resampling.LANCZOS)
         pen, scale = ImageDraw.Draw(picture), PX / n / GSD
         for who in ("real", "drawn"):
             x, y = ((p[who][axis] - middle[axis] + SIDE_M / 2) * scale for axis in (0, 1))
@@ -78,8 +89,15 @@ def ask() -> None:
         data = base64.b64encode((HERE / "pictures" / f"{p['pair']:03d}.jpg").read_bytes()).decode()
         content = [{"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": data}}]
         said = client.beta.messages.parse(
-            model="claude-fable-5-2", max_tokens=16000, system=INSTRUCTIONS, messages=[{"role": "user", "content": content}],
-            output_format=Answer, output_config={"effort": "medium"}, betas=["server-side-fallback-2026-07-01"], fallbacks="default").parsed_output
+            model="claude-fable-5-2",
+            max_tokens=16000,
+            system=INSTRUCTIONS,
+            messages=[{"role": "user", "content": content}],
+            output_format=Answer,
+            output_config={"effort": "medium"},
+            betas=["server-side-fallback-2026-07-01"],
+            fallbacks="default",
+        ).parsed_output
         return str(p["pair"]), said.model_dump() if said else {"answer": "cannot tell", "clue": "no answer"}
 
     with ThreadPoolExecutor(4) as pool:
@@ -93,10 +111,17 @@ def score() -> None:
     pairs, right = json.loads((HERE / "key.json").read_text()), {}
     for name in ROUNDS:
         said = json.loads((HERE / f"answers-{name}.json").read_text())
-        right[name] = {p["pair"]: 0.5 if (a := said[str(p["pair"])]["answer"]) == "cannot tell" else float(a == p["drawn_is"]) for p in pairs}
+        right[name] = {
+            p["pair"]: 0.5 if (a := said[str(p["pair"])]["answer"]) == "cannot tell" else float(a == p["drawn_is"])
+            for p in pairs
+        }
     out = ["How often Fable picked the drawn person (50% would be guessing), with 95% ranges"]
-    for title, poses in (("standing or sitting: the mark is 60%", ("standing", "sitting")), ("  standing", ("standing",)),
-                         ("  sitting", ("sitting",)), ("in water, apart", ("water",))):
+    for title, poses in (
+        ("standing or sitting: the mark is 60%", ("standing", "sitting")),
+        ("  standing", ("standing",)),
+        ("  sitting", ("sitting",)),
+        ("in water, apart", ("water",)),
+    ):
         mine = [p["pair"] for p in pairs if p["situation"] in poses]
         line = f"  {title:38}{len(mine):3} pairs"
         for name in ROUNDS:
@@ -106,7 +131,10 @@ def score() -> None:
     main = [p["pair"] for p in pairs if p["situation"] != "water"]
     better = sum(right["1-before"][n] > right["3-last"][n] for n in main)
     worse = sum(right["1-before"][n] < right["3-last"][n] for n in main)
-    out.append(f"  caught only before {better}, only at the end {worse}: paired test p = {binomtest(better, better + worse).pvalue:.3f}")
+    out.append(
+        f"  caught only before {better}, only at the end {worse}: paired test p = "
+        f"{binomtest(better, better + worse).pvalue:.3f}"
+    )
     text = "\n".join(out) + "\n"
     (HERE.parent / "pairs.txt").write_text(text)
     sys.stdout.write(text)

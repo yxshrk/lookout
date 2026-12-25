@@ -18,7 +18,7 @@ def test_each_cut_out_is_four_metres_with_the_spot_at_its_centre():
     image = np.zeros((400, 400, 3), np.uint8)
     image[200, 300] = 255  # one white pixel, the spot
     picture, _ = sheet(image, 0.1, [Spot(300, 200, 0.5)])  # 4 m at 0.1 m a pixel is 40 pixels across
-    tile = np.asarray(picture)[26:26 + TILE, 5:5 + TILE].sum(axis=2)
+    tile = np.asarray(picture)[26 : 26 + TILE, 5 : 5 + TILE].sum(axis=2)
     y, x = np.unravel_index(tile.argmax(), tile.shape)
     assert abs(x - TILE / 2) <= TILE / 40 + 1 and abs(y - TILE / 2) <= TILE / 40 + 1
 
@@ -30,8 +30,7 @@ def test_a_spot_at_the_photo_edge_is_still_cut_out():
 
 def test_a_number_the_judge_leaves_out_counts_as_cannot_tell():
     answer = Verdicts(verdicts=[Verdict(number=1, answer="person"), Verdict(number=3, answer="not a person")])
-    response = SimpleNamespace(stop_reason="end_turn", parsed_output=answer, usage=None)
+    response = SimpleNamespace(stop_reason="end_turn", parsed_output=answer, usage=None, model="claude")
     client = SimpleNamespace(beta=SimpleNamespace(messages=SimpleNamespace(parse=lambda **_: response)))
     picture, _ = sheet(np.zeros((100, 100, 3), np.uint8), 0.05, [Spot(50, 50, 0.3)] * 3)
-    answers, _ = ClaudeJudge(client=client).judge(picture, 3)
-    assert answers == ["person", "cannot tell", "not a person"]
+    assert ClaudeJudge(client=client).judge(picture, 3) == ["person", "cannot tell", "not a person"]

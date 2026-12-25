@@ -15,9 +15,10 @@ from pathlib import Path
 
 from PIL import Image
 
-from ..simulator import scenarios
-from ..simulator.scenarios import MISSIONS
-from .live import COLOURS, WEB, shrunk
+from ..missions import scenarios
+from ..missions.scenarios import MISSIONS
+from ..pictures import COLOURS, shrunk
+from .live import WEB
 
 SPEEDS = (1, 2, 4, 8)
 PHOTO_QUALITY = 55  # about a third of the size, and the page draws its boxes on top
@@ -81,7 +82,7 @@ function tell() {
   document.getElementById("moments").replaceChildren(...moments.map(jump));
 }
 document.getElementById("mission").addEventListener("change", () => document.getElementById("setup").requestSubmit());
-"""
+"""  # noqa: E501 - JavaScript, with its lines as they go to the browser
 
 STYLE = """\
 <style>
@@ -99,18 +100,31 @@ def build(recordings: list[Recording], intro: str, out: Path, folder: Path = MIS
     """Write the page into `out`. All flights must be over the same map. `intro` is a line of HTML."""
     out.mkdir(parents=True, exist_ok=True)
     page = (WEB / "index.html").read_text()
-    for old, new in (("</head>", STYLE), ("<label>Mission <", "<label>Flight <"),
-                     ("</header>", f'</header>\n<section id="about"><p>{intro}</p><p id="what"></p><ul id="moments"></ul></section>'),
-                     ('<script src="app.js">', '<script src="replay.js"></script>\n<script src="app.js">')):
+    for old, new in (
+        ("</head>", STYLE),
+        ("<label>Mission <", "<label>Flight <"),
+        (
+            "</header>",
+            f'</header>\n<section id="about"><p>{intro}</p><p id="what"></p><ul id="moments"></ul></section>',
+        ),
+        ('<script src="app.js">', '<script src="replay.js"></script>\n<script src="app.js">'),
+    ):
         if page.count(old) != 1:
             raise ValueError(f"index.html has changed: {old!r} is there {page.count(old)} times")
         page = page.replace(old, new)
     (out / "index.html").write_text(page)
     for name in ("app.js", "style.css"):
         shutil.copy(WEB / name, out / name)
-    (out / "replay.js").write_text(SHIM % {
-        "recordings": json.dumps([{"name": r.name, "title": r.title, "note": r.note, "moments": r.moments} for r in recordings]),
-        "speeds": json.dumps(SPEEDS), "colours": json.dumps(COLOURS)})
+    (out / "replay.js").write_text(
+        SHIM
+        % {
+            "recordings": json.dumps(
+                [{"name": r.name, "title": r.title, "note": r.note, "moments": r.moments} for r in recordings]
+            ),
+            "speeds": json.dumps(SPEEDS),
+            "colours": json.dumps(COLOURS),
+        }
+    )
 
     scenario = scenarios.load(recordings[0].mission, folder)
     (out / "ground").mkdir(exist_ok=True)

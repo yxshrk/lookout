@@ -7,8 +7,9 @@ from PIL import Image
 torch = pytest.importorskip("torch")
 pytest.importorskip("rfdetr")
 
-from lookout.vision import ground  # noqa: E402
-from lookout.vision.ground import BLURRIEST, TILE, GroundNet, GroundScout, Photos, confusion, mean_overlap, overlaps, repainted  # noqa: E402
+from lookout.training import ground  # noqa: E402
+from lookout.training.ground import Photos, confusion, mean_overlap, overlaps, repainted  # noqa: E402
+from lookout.vision.ground import BLURRIEST, TILE, GroundScout  # noqa: E402
 from lookout.vision.scout import CLASSES, UNKNOWN  # noqa: E402
 
 
@@ -38,11 +39,14 @@ class ByBrightness(torch.nn.Module):
 @pytest.mark.parametrize("shape, gsd", [((960, 1280), 0.131), ((300, 700), 0.79), ((50, 70), 2.0), ((200, 1000), 0.05)])
 def test_a_picture_of_any_size_gives_the_same_picture_in_classes(shape, gsd):
     picture = np.zeros((*shape, 3), np.uint8)
-    picture[:, shape[1] // 2:] = 255
+    picture[:, shape[1] // 2 :] = 255
     cover = GroundScout(ByBrightness()).analyse(picture, gsd)
-    assert cover.dtype == np.uint8 and abs(cover.shape[1] / cover.shape[0] - shape[1] / shape[0]) < 0.1 * shape[1] / shape[0]
+    assert (
+        cover.dtype == np.uint8
+        and abs(cover.shape[1] / cover.shape[0] - shape[1] / shape[0]) < 0.1 * shape[1] / shape[0]
+    )
     middle = cover.shape[1] // 2
-    assert (cover[:, :middle - 2] == 0).all() and (cover[:, middle + 2:] == len(CLASSES) - 1).all()
+    assert (cover[:, : middle - 2] == 0).all() and (cover[:, middle + 2 :] == len(CLASSES) - 1).all()
 
 
 def test_a_blurry_picture_is_enlarged_to_what_the_model_works_at():
@@ -50,7 +54,10 @@ def test_a_blurry_picture_is_enlarged_to_what_the_model_works_at():
 
 
 def test_the_model_answers_every_four_pixels_and_learns_without_touching_the_backbone(tmp_path, monkeypatch):
-    monkeypatch.setattr(ground, "detector_backbone", lambda checkpoint: torch.manual_seed(1) and Backbone())
+    for module in ("training", "vision"):  # the one that trains the model, and the one that loads it
+        monkeypatch.setattr(
+            f"lookout.{module}.ground.detector_backbone", lambda checkpoint: torch.manual_seed(1) and Backbone()
+        )
     for part, count in (("train", 3), ("valid", 2)):
         (tmp_path / part).mkdir()
         for i in range(count):
@@ -58,7 +65,9 @@ def test_the_model_answers_every_four_pixels_and_learns_without_touching_the_bac
             cover[:, 60:] = 1
             Image.fromarray(np.stack([cover * 200 + 20] * 3, -1)).save(tmp_path / part / f"{i}.jpg")
             Image.fromarray(cover).save(tmp_path / part / f"{i}.png")
-    best = ground.train(tmp_path, tmp_path / "detector.pth", tmp_path / "out", steps=10, batch=2, device="cpu", workers=0)
+    best = ground.train(
+        tmp_path, tmp_path / "detector.pth", tmp_path / "out", steps=10, batch=2, device="cpu", workers=0
+    )
     saved = torch.load(best, weights_only=True)
     assert not any(name.startswith("backbone.") for name in saved["net"]), "the detector's weights are not stored twice"
     scout = GroundScout.load(best, "cpu")
@@ -95,4 +104,8 @@ def test_repainting_changes_water_and_roofs_and_nothing_else():
     for seed in range(8):
         new = repainted(picture, cover, np.random.default_rng(seed))
         changed |= (new != picture).any(2)
-    assert (changed[cover == 3] == 0).all() and changed[cover == ground.WATER].mean() > 0.9 and changed[cover == ground.BUILDINGS].mean() > 0.9
+    assert (
+        (changed[cover == 3] == 0).all()
+        and changed[cover == ground.WATER].mean() > 0.9
+        and changed[cover == ground.BUILDINGS].mean() > 0.9
+    )

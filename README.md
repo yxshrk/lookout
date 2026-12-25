@@ -64,7 +64,13 @@ flowchart TB
 
 ### How the drone decides where to fly
 
-The planner is ordinary code, not a model. It follows a rule from [search theory](docs/theory.md#1-search-is-a-budget-problem): spend the next seconds where they are likely to find the most people.
+The planner is ordinary code, not a model. It uses a simple form of **Bayesian search**, the method behind the search that [found the wreck of Air France 447](https://arxiv.org/abs/1405.4720). It works in three steps:
+
+- **Start with a map of chances:** how likely each missing person is to be in each spot, from the reports and the kind of ground.
+- **Search where it pays best,** not simply where the chance is highest.
+- **Learn from finding nothing.** A photo with nobody in it lowers the chance for that spot, by as much as the detector would have been likely to spot them. Then choose again.
+
+"Pays best" means the most people expected for each second of battery:
 
 ```
 worth of a visit  =  people expected in its photos  ×  chance of spotting them
@@ -72,16 +78,16 @@ worth of a visit  =  people expected in its photos  ×  chance of spotting them
                      seconds to climb, fly there, come down and take the photos
 ```
 
-1. **Keep a map of where people might be.** The area is a grid of 5 × 5 m cells, with a layer for each missing person or group. A report the agent calls "likely" moves 70% of that person into the place it names, and "possible" moves 40%. The rest stays spread over the whole area, mostly on roofs and dry ground.
+1. **Keep a map of where people might be.** The area is a grid of 5 × 5 m cells, with a layer for each missing person or group. A report the agent calls "likely" moves 70% of that person into the place it names, and "possible" moves 40%. If reports name several places, they share. The rest stays spread over the whole area, mostly on roofs and dry ground.
 2. **List every visit the drone could make.** On the Canoas map that is about 740: the 16 named places, the parts of the large ones, and blocks that cover all the ground in between. Each is considered from 33, 45 and 60 m.
-3. **Score them all.** Lower photos spot more of the people in them, and higher ones cover more ground. The chances were [measured on real people](docs/theory.md#what-one-look-is-worth). Ground that has already been photographed counts for less, so the drone moves on.
+3. **Score them all.** Lower photos spot more of the people in them, and higher ones cover more ground. The chances were [measured on real people](docs/theory.md#what-one-look-is-worth). Ground that was photographed without finding anyone counts for less. If one photo from 33 m shows all of a place that held 70% of a person, an empty photo brings that down to 46%, so the drone soon moves on. [The theory page](docs/theory.md#bayesian-search) has the formula.
 4. **Drop any visit that would leave too little battery to get home**, or cut it short.
 5. **Fly the best one**, in back-and-forth rows over the place. There is one exception: if a much bigger visit is about to go out of reach, the drone goes there first.
 6. **Choose again** after every visit, after every wide photo, and as soon as the agent changes the map. A choice takes a few milliseconds.
 
 For example, 268 seconds into one test flight, the apartment blocks promised the most finds, 0.21, but would have taken 99 seconds. The east side of the U-shaped building promised 0.12 finds in 8 seconds, so the drone went there first.
 
-**This is a greedy algorithm.** Apart from that exception it looks only one visit ahead, so it can miss a better order of visits. The code is in [`choose.py`](src/lookout/drone/choose.py) and [`belief.py`](src/lookout/drone/belief.py).
+**This is a greedy algorithm.** Apart from that exception it looks only one visit ahead, so it can miss a better order of visits. The code is in [`choose.py`](src/lookout/drone/choose.py) and [`belief.py`](src/lookout/search/belief.py).
 
 [How it works inside](docs/architecture.md) has the map, the messages, the arithmetic and the rules.
 
@@ -132,7 +138,7 @@ Both models below looked at the same whole photos, with the cut-off set so that 
 <summary><b>Train the detector yourself</b></summary>
 
 ```bash
-.venv/bin/pip install -e ".[detector]"
+.venv/bin/pip install -e ".[detector]" -c constraints.txt
 # unzip HERIDAL (8.3 GB) into data/heridal/ and VisDrone-DET train (1.6 GB) into data/visdrone/
 .venv/bin/lookout crops    # split without copied photos, then 512 px crops
 .venv/bin/lookout train    # countryside, writes runs/detector/
@@ -244,7 +250,7 @@ The first column is what the commander controls: whether the drone went to the r
 **What's next**
 
 1. **Give every sighting a second look**, including the ones the detector is sure of.
-2. **Photograph more ground in the same ten minutes**, with a bigger camera and without stopping for each photo. People nobody has reported can only be found on ground that gets photographed.
+2. **Cover more ground.** People nobody has reported can only be found on ground that gets photographed, and one flight covers about 3% of the map. A bigger camera isn't enough. In [flights without the detector](docs/design-log.md#23-photographing-more-ground-set-25-december-before-running-result-at-the-end), 12 megapixels should spot one more person every four or five flights, nearly all of them people a report already mentions, with about three times the false alarms. A second battery or drone has not been tried.
 3. **Train the detector on flood photos**, including the litter, street lamps and dead trees it takes for people.
 4. **Fly all 50 test missions**, with and without the second look.
 5. **Have a person mark the real residents**, to replace the AI model's count.
@@ -256,7 +262,7 @@ You need Python 3.11 or newer. Run everything from the project folder.
 
 ```bash
 git clone https://github.com/yxshrk/lookout && cd lookout
-python3 -m venv .venv && .venv/bin/pip install -e ".[agent]"
+python3 -m venv .venv && .venv/bin/pip install -e ".[agent]" -c constraints.txt
 ```
 
 Download the maps for the three Canoas missions (391 MB and 70 MB):
@@ -293,7 +299,7 @@ Then open the live page at http://127.0.0.1:8765, pick a mission and launch. You
 
 **The trained weights are not in this repository.** Without them, the page uses a stand-in detector that knows where the people are and misses small ones at a set rate, and hand-written colour rules for the ground. [Fine-tuning](#fine-tuning) shows how to train the detector.
 
-To run the tests: `.venv/bin/pip install -e ".[agent,dev]" && .venv/bin/pytest`. Tests that need a map you haven't downloaded are skipped.
+To run the tests: `.venv/bin/pip install -e ".[agent,dev]" -c constraints.txt && .venv/bin/pytest`. GitHub runs them on every pull request, with `ruff`. Tests that need a map you haven't downloaded are skipped.
 
 ## The code
 
@@ -301,21 +307,28 @@ Every folder in [`src/lookout`](src/lookout) is one part of the diagram above, o
 
 | Folder | What is in it |
 |---|---|
-| [`agent/`](src/lookout/agent) | The loop, what it reads, the case file it writes, the models that can run it, and the MCP server |
-| [`drone/`](src/lookout/drone) | The search map, the planner, and what the drone does by itself |
+| [`agent/`](src/lookout/agent) | The agent's loop, what it reads in one step, the models that can command, and the MCP server |
+| [`search/`](src/lookout/search) | What the search knows: who is missing, where they might be, and what has been looked at |
+| [`drone/`](src/lookout/drone) | What the drone does by itself: choose the next visit, fly there, look closer |
 | [`vision/`](src/lookout/vision) | The high-altitude and low-altitude models, and the second look |
+| [`simulator/`](src/lookout/simulator) | The ground, the drawn people and the simulated drone |
+| [`missions/`](src/lookout/missions) | The missions, how the 50 test missions are made, and the scoring |
 | [`training/`](src/lookout/training) | Training data for the vision models, and how the detector is scored |
-| [`simulator/`](src/lookout/simulator) | The drone, its battery and camera, the maps, the drawn people, the missions and the scoring |
 | [`web/`](src/lookout/web) | The live page, and recorded flights to replay |
+
+**The parts import in one direction only.** From the top: web page, flight, missions, simulator, agent, drone, search, vision. Each may use the ones after it and never the ones before, and [a test](tests/test_structure.py) checks it. So nothing in `agent/`, `drone/`, `search/` or `vision/` knows that the drone is simulated. [`aircraft.py`](src/lookout/aircraft.py) says what a drone has to be able to do; a real one would need a class with those methods.
 
 **To follow one flight through the code, read these in order:**
 
-1. [`agent/loop.py`](src/lookout/agent/loop.py): wait for news, think, update the search.
-2. [`agent/step.py`](src/lookout/agent/step.py): the instructions, and the message the agent reads.
-3. [`agent/casefile.py`](src/lookout/agent/casefile.py): the form it answers with, and the checks on every line.
-4. [`agent/drone_server.py`](src/lookout/agent/drone_server.py): the MCP server, the agent's only way to the search.
-5. [`drone/onboard.py`](src/lookout/drone/onboard.py): the flight itself, with the search map in [`belief.py`](src/lookout/drone/belief.py) and the choice of the next visit in [`choose.py`](src/lookout/drone/choose.py).
-6. [`vision/judge.py`](src/lookout/vision/judge.py): the second look at doubtful spots.
+1. [`flight.py`](src/lookout/flight.py): puts the parts of one flight together.
+2. [`agent/loop.py`](src/lookout/agent/loop.py): wait for news, think, update the search.
+3. [`agent/step.py`](src/lookout/agent/step.py): the instructions, and the message the agent reads.
+4. [`search/answer.py`](src/lookout/search/answer.py) and [`search/casefile.py`](src/lookout/search/casefile.py): the form it answers with, and the checks on every line.
+5. [`agent/drone_server.py`](src/lookout/agent/drone_server.py): the MCP server, the agent's only way to the search.
+6. [`drone/onboard.py`](src/lookout/drone/onboard.py): the flight itself. The search map is in [`search/belief.py`](src/lookout/search/belief.py), and the choice of the next visit in [`drone/choose.py`](src/lookout/drone/choose.py).
+7. [`vision/judge.py`](src/lookout/vision/judge.py): the second look at doubtful spots.
+
+[The words used in the code](docs/architecture.md#the-words-used-here-and-in-the-code) are explained in one table.
 
 <details>
 <summary><b>What is in each file</b></summary>
@@ -325,41 +338,70 @@ models.toml           which model commands, which ones look, and which one takes
 missions/             maps, missions, field reports and guidance notes; heldout/ has the 50 test missions
 src/lookout/
   cli.py              the command line
+  flight.py           one complete flight: puts the parts together and records what happens
   models.py           puts the models named in models.toml into their places
+  aircraft.py         what a drone is to the rest of the code: camera, limits, photos, and what it can be asked
+  claude.py           the one place that calls Claude
+  events.py           everything that can happen in a flight, one class for each kind of event
+  pictures.py         photos and maps as picture files for the page
+  geometry.py         points and rectangles on the ground
+  paths.py            where the project's files are
   agent/
     loop.py           the LangGraph loop
     step.py           what the commander reads in one step
-    casefile.py       what it answers: people, targets, ruled-out places, each with its source
-    planners.py       the models that can command: Claude, open models or keyword rules
+    commanders.py     the models that can command: Claude, open models or keyword rules
+    mission_control.py  one flight as the agent meets it
     drone_server.py   the MCP server: wait for news, update the search, search the notes
+    inbox.py          what the agent has not dealt with yet
+    clock.py          how fast a flight runs
     intel.py          field reports and keyword search
     situations.py     the commander's own test set, without a flight
+  search/
+    search.py         keeps the case file, the places and the map in step
+    answer.py         the form the agent answers with: people, targets, ruled-out places, each with its source
+    casefile.py       checks each line of an answer, and holds what the agent has said
+    roster.py         who is missing, and how many of them are still out there
+    sources.py        what an answer can rest on: reports, sightings and visits
+    places.py         the named places, and what ground a name stands for
+    belief.py         the search map: where people are expected, and what has been looked at
   drone/
     onboard.py        everything the drone does by itself
     choose.py         which visit finds the most people per second
-    belief.py         where people are expected
-    strategies.py     the plain back-and-forth sweep
+    pilot.py          flying to a stop or home, and what it costs
+    leads.py          everything that may be a person, until it is settled
+    second_look.py    doubtful spots, sent out while the drone flies on
+    news.py           what the drone tells the agent and the rescue team
+    rules.py          the limits people set before take-off
   vision/
     scout.py          high-altitude model: colour rules
     ground.py         high-altitude model: the trained one
-    detect.py         low-altitude model: the stand-in
-    detector.py       low-altitude model: the trained one
+    detect.py         low-altitude model: what every detector gives back, and clothing colours
+    trained_detector.py  low-altitude model: the trained one
+    tiles.py          cuts a photo into tiles for a detector, and puts the boxes back together
+    sight.py          how well a detector spots people from each height
     judge.py          the second look: cut-outs of doubtful spots, judged by Claude
+  simulator/
+    drone.py          the simulated drone, its camera and its battery
+    detector.py       stand-ins for the trained detector
+    scene.py          the ground it flies over, and where the people are
+    people.py         puts people into a picture of the ground
+    figures.py        drawn people: light, colour and shadow
+    body.py           drawn people: the shape of a person in each pose
+    country.py        painted country, for tests without a map
+    bigmap.py         maps too large for memory, and satellite pictures
+  missions/
+    scenarios.py      missions read from files
+    heldout.py        how the 50 test missions are made
+    scoring.py        what counts as found
+    sweeps.py         plain back-and-forth sweeps, to compare with
+    render.py         a plain sweep drawn on the map
   training/
+    detector.py       fine-tuning of the person detector
+    ground.py         training of the high-altitude model
     heridal.py        people in open country
     visdrone.py       people in cities
     floodnet.py       what covers the ground in a flood
     evaluate.py       scores a detector on labelled photos
-  simulator/
-    sim.py            the drone, its camera and its battery
-    scene.py          the ground it flies over, and where the people are
-    bigmap.py         maps too large for memory, and satellite pictures
-    figures.py        drawn people
-    scenarios.py      missions read from files
-    heldout.py        how the 50 test missions are made
-    scoring.py        what counts as found
-    mission.py        plain sweeps over many scenes
-    render.py         a plain sweep drawn on the map
   web/
     live.py           the live page's server
     replay.py         recorded flights as a page of plain files
@@ -382,6 +424,7 @@ tests/
 <details>
 <summary><b>Research it builds on</b></summary>
 
+- **Bayesian search.** Start from a map of chances, search where it pays best, and lower the chance wherever a search finds nothing. [Stone et al.](https://arxiv.org/abs/1405.4720) describe how it found the wreck of Air France 447.
 - **Search theory.** The chance of success is the chance someone is there times the chance of spotting them. This goes back to [Koopman's wartime work](https://www.informs.org/Explore/History-of-O.R.-Excellence/Documents/Bernard-O.-Koopman-Search-and-Screening-1946), and rescue teams still plan with it.
 - **Fly high, then go low where unsure.** [van Essen et al.](https://arxiv.org/abs/2504.02473) do this to find objects in farm fields, and [Meera et al.](https://arxiv.org/abs/1902.10182) trade coverage against sensor quality under a time limit.
 - **Reports that may be wrong.** [Wakayama and Ahmed](https://arxiv.org/abs/2110.09621) argue that people can't be treated as oracles when a robot uses what they say.

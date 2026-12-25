@@ -39,7 +39,9 @@ def closest(job):
         there, theirs = store[other]
         good = [a for a, b in matcher.knnMatch(mine, theirs, k=2) if a.distance < 0.75 * b.distance]
         if len(good) >= 12:
-            _, agree = cv2.findHomography(here[[g.queryIdx for g in good]], there[[g.trainIdx for g in good]], cv2.RANSAC, 4.0)
+            _, agree = cv2.findHomography(
+                here[[g.queryIdx for g in good]], there[[g.trainIdx for g in good]], cv2.RANSAC, 4.0
+            )
             if agree is not None and agree.sum() > best[0]:
                 best = int(agree.sum()), other
     return best
@@ -51,7 +53,9 @@ def measure() -> None:
         others = splits["train"] + splits["val"]
         known = dict(zip(others, pool.map(points, others, chunksize=16)))
     with ProcessPoolExecutor(5, initializer=store.update, initargs=(known,)) as pool:
-        found = {split: list(pool.map(closest, [(i, splits[split]) for i in splits["test"]])) for split in ("train", "val")}
+        found = {
+            split: list(pool.map(closest, [(i, splits[split]) for i in splits["test"]])) for split in ("train", "val")
+        }
     out = {i: {"train": found["train"][n], "val": found["val"][n]} for n, i in enumerate(splits["test"])}
     (HERE / "shared-ground.json").write_text(json.dumps(out))
 
@@ -61,7 +65,10 @@ def score() -> None:
     for word, least in (("may share", MAYBE), ("certainly share", SURE)):
         train = sum(s["train"][0] >= least for s in shared)
         either = sum(max(s["train"][0], s["val"][0]) >= least for s in shared)
-        print(f"of {len(shared)} test photos, {train} {word} ground with a training photo and {either - train} more with a validation photo")
+        print(
+            f"of {len(shared)} test photos, {train} {word} ground with a training photo and {either - train} "
+            "more with a validation photo"
+        )
 
 
 if __name__ == "__main__":
