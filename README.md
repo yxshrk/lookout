@@ -181,7 +181,7 @@ The same 16 missions were flown five times, with the same people in the same spo
 
 ### 2. Can the agent read the intel?
 
-Seven other missions, each flown once with five different readers. Reports come in during the flight, and some are vague, late or wrong at first. Fifty missions were planned, but the run was stopped after seven because the laptop was needed.
+Seven other missions, each flown once with five different readers. Reports come in during the flight, and some are vague, late or wrong at first.
 
 | Who reads the reports | Reached, of the 19 people a report gave a place for | Found, of all 26 missing |
 |---|---|---|
@@ -196,8 +196,8 @@ Seven other missions, each flown once with five different readers. Reports come 
 - **The agent did as well as the answer key on every mission.** The key was made to answer 20 seconds late, because a model needs time to think too. Claude needed only 3.5 seconds on average, so that delay favoured the agent a little. Averaged over the missions, the agent led the keyword rules by 39 points (90% range 14 to 68).
 - **It recovers from wrong intel, if somebody corrects it.** Three people were first reported in the wrong place and put right a minute or more later. The agent got the drone to all three, and the keyword rules to one.
 - **Code catches dangerous mistakes.** The small model once tried to mark a family of three as safe with no rescue behind it. That would have ended the search for them, and it was refused.
-- **It can't catch all of them.** Code checks that the report an answer cites exists, not that it really says so. The small model called 10 places empty and was wrong about 8, and those lines were accepted. That is why such a place keeps a tenth of its chance and is never ruled out. Claude's 6 were all right.
-- **Real callers will be harder to read.** These reports were made from set phrases. On 30 calls that another model wrote in its own words, the agent picked the right place 67% of the time.
+- **Some mistakes still get through.** When a report says nobody is left at a place, the agent can mark that place as empty. Code checks that the report exists, but not that the agent understood it. The small model marked 10 places as empty and was wrong about 8. Claude marked 6 and was right every time. In case of a mistake, the drone never rules a place out completely: it keeps a tenth of its chance, so the drone can still go back.
+- **Real calls will be harder to understand.** The reports in these missions were built from set phrases, and real callers put things in their own way. To test that, another AI model wrote 30 calls in its own words. The agent picked the right place 67% of the time.
 
 ### 3. Can the drone see people?
 
@@ -266,7 +266,7 @@ This is the next step for the search itself. Today the drone trusts its reports,
 1. **Fly all day, not once.** Today a mission is one battery. In a real search the drone would land, swap batteries and go again, with everything that has come in since. People who have just been rescued know who else was with them, so every find can lead to the next. The question would then be the fewest flights and minutes until nearly everyone is found, and how much sooner that is than with a plain sweep.
 2. **Let the agent ask back.** It could radio "which corner of the fan streets?" when a report names a big place.
 3. **Give every sighting a second look**, including the ones the detector is sure of.
-4. **Fly all 50 test missions**, and have a person check the count of real people.
+4. **Fly the rest of the test missions.** 50 were made, and 7 have been flown so far. A person should also check the count of real people.
 
 ## Setup
 
