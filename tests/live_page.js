@@ -11,7 +11,7 @@ class Element {
   set textContent(text) { this.children = [String(text)]; }
   get textContent() { return this.children.map(i => i.textContent ?? i).join(" | "); }
 }
-const byId = {}, page = {document: {createElement: () => new Element()}, $: id => byId[id] ??= new Element(), wrong: () => false, crop: () => new Element()};
+const byId = {}, page = {document: {createElement: () => new Element()}, $: id => byId[id] ??= new Element(), wrong: lead => state.debrief?.wrong.includes(lead.id), crop: () => new Element()};
 vm.createContext(page);
 for (const name of ["story", "trace"]) vm.runInContext(fs.readFileSync(path.join(__dirname, `../src/lookout/web/page/${name}.js`), "utf8"), page);
 

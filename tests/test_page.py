@@ -118,3 +118,16 @@ def test_the_table_says_how_much_of_an_area_each_model_has_covered():
     [row] = said["areas"]
     assert row[:5] == ["1", "Barn", "anyone", "50%", "50%, 1 photo"]
     assert "60% water, 40% trees" in said["trace"][1]
+
+
+def test_a_false_alarm_is_told_as_something_known_only_after_landing():
+    def lead(t: float, number: int) -> dict:
+        spot = {"x": 150, "y": 150, "photo": 1, "where": "in barn", "status": "confirmed"}
+        return {"kind": "lead", "t": t, "id": number, **spot}
+
+    seen = [{"kind": "sighting", "t": 9, "name": f"S{n}", "lead": n, "place": "barn", "likely": {}} for n in (1, 2)]
+    flight = [START, visit(1, "barn", BARN), photo(9, 1, 150, 150), lead(9, 1), lead(9, 2), *seen]
+    end = {"kind": "debrief", "t": 20, "found": 0, "total": 1, "false_alarms": 2, "photos": 1, "distance": 900}
+    assert "false alarm" not in told(flight)["trace"][1]
+    assert "After landing: both turned out to be false alarms" in told([*flight, end | {"wrong": [1, 2]}])["trace"][1]
+    assert "1 of the 2 turned out to be a false alarm" in told([*flight, end | {"wrong": [2]}])["trace"][1]
