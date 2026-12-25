@@ -126,6 +126,7 @@ This is what the whole system is for. While it flies, the drone sends the team e
 - **It learns from crops, not whole photos**, because a person is only about 72 pixels long in a 4000-pixel photo. Nearly half the crops show nobody, like most of what a drone sees.
 - **The test photos had to be cleaned.** In this copy of HERIDAL, 75 of the 101 test photos were also in the training or validation lists†, so their copies were taken out of training. Then 70 of the 101 still seemed to show ground from the other photos, and only the remaining 31 count here. With all 101 the score would be 91% instead of 86%.
 - **Computer-made people were tried and dropped.** The model learned the drawing: it spotted 95% of drawn people instead of 42%, but only 59% of the real ones in shrunk photos instead of 75%†.
+- **Real flood pictures were tried too, and helped only a little.** An extra round of training used 45 real people from another day's map of Canoas. In a blind test on the main map, the new version found 9% more real people at the same number of false alarms (90% range 2 to 17%). The target, set before training, was 25%. It spotted no more of the 35 known residents, 4 with either version, and did slightly worse on the countryside and city photos, by 1.8 and 0.4 points. So the detector stayed as it was. An AI model both labelled the 45 people and judged the blind test†.
 
 **The ground model** starts from the person detector's image backbone and adds a small network. Both were then trained on [FloodNet](https://github.com/BinaLab/FloodNet-Supervised_v1.0), photos of one flood in Texas. On the drone's own wide photos it is a little better than the colour rules, right on 70% of spots against 59%†.
 
@@ -183,7 +184,7 @@ Seven other missions, each flown once with five different readers. Reports come 
 
 Both models are set to raise the same number of false alarms, about 0.6 a photo.
 
-**On real people in the flood it is much harder.** Of 35 residents on the Canoas map, the detector spots 11 to 15% in one photo from 33 m, and 30 to 35% with the second look. The training hasn't been shown to help there. In one photo from 33 m, the model spotted 5 of them before training and 4 to 6 after, depending on how doubtful boxes are counted. None of the training photos come from a disaster. Once the intel is good, this is what limits Lookout most.
+**On real people in the flood it is much harder.** Of 35 residents on the Canoas map, the detector spots 11 to 15% in one photo from 33 m, and 30 to 35% with the second look. The training hasn't been shown to help there. In one photo from 33 m, the model spotted 5 of them before training and 4 to 6 after, depending on how doubtful boxes are counted. None of the photos this detector was trained on come from a disaster. Once the intel is good, this is what limits Lookout most.
 
 [All the experiments and the trade-offs](docs/decisions.md) are on their own page, with what failed and what each choice cost.
 
@@ -227,7 +228,7 @@ This is the biggest next step. Today the drone trusts its reports, so if one is 
 
 1. **Fly all day, not once.** Today a mission is one battery. In a real search the drone would land, swap batteries and go again, with everything that has come in since. People who have just been rescued know who else was with them, so every find can lead to the next. The question would then be the fewest flights and minutes until nearly everyone is found, and how much sooner that is than with a plain sweep.
 2. **Let the agent ask back.** It could radio "which corner of the fan streets?" when a report names a big place.
-3. **Train the detector on more flood photos.** A first try, with 45 real people from another day's map of Canoas, found 9% more people at the same number of false alarms†. The target, set beforehand, was 25%, so the detector stayed as it was. The next try needs more people photographed in floods, and more of the litter, street lamps and dead trees it takes for them.
+3. **Train the detector on more flood photos.** The [first try](#how-the-vision-models-were-trained) had only 45 people to learn from. The next one needs more people photographed in floods, and more of the litter, street lamps and dead trees it takes for them.
 4. **Give every sighting a second look**, including the ones the detector is sure of.
 5. **Fly all 50 test missions**, and have a person check the count of real people.
 
