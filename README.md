@@ -8,8 +8,8 @@
 
 **What it does on one ten-minute battery,** over real pictures of a flooded city, with computer-drawn missing people:
 
-- **It gets most of the missing people in front of its camera, in one flight.** Given the right place for everyone, it photographs 70% of them from low down and finds 34%. Told which part of the place as well, it photographs 96% and finds 50%. What's missing between the two is the detector, and [closing that gap](#spotting-the-people-in-the-photos) would help most. Sweeping the whole area back and forth would take 12 to 22 flights, depending on the height.
-- **It is quick, and it gets home.** With good intel, the first missing person is typically in a photo about two minutes after take-off. In all 116 recorded flights, the drone landed with its 30-second battery reserve untouched†.
+- **It gets most of the missing people in front of its camera, in one flight.** Given the right place for everyone, it photographs 70% of them from low down and finds 34%. Told which part of the place as well, it photographs 96% and finds 50%. The gap between photographed and found is in spotting people, and [closing it](#spotting-the-people-in-the-photos) would help most. Sweeping the whole area back and forth would take 12 to 22 flights, depending on the height.
+- **It is quick, and it gets home.** With good intel, the first missing person is typically in a photo about two minutes after take-off. In all 116 flights behind these results, the drone landed with its 30-second battery reserve untouched†.
 - **Its agent does as well as an answer key.** Over seven missions with vague, late and wrong reports, the agent got the drone to 15 of the 19 people the reports gave a place for. An answer key, which already knows what every report means, also got it to 15. A simple program that only spots place names got it to 9. (These reports were made from set phrases. [Free-worded calls are harder](#2-can-the-agent-read-the-intel).)
 - **Its agent can't crash the drone, or simply declare somebody safe.** It has three tools, none of which flies. Code checks every line it hands in, and a "safe" has to be backed by the rescue team's own records. When a small model tried to mark a family of three as safe though nobody had rescued them, it was refused.
 - **Its person detector was trained on a MacBook.** It now finds 86% of people in countryside photos instead of 70%, and 43% in city photos instead of 28%, with no more false alarms. The 86% would read 91%, but most of the public test photos turned out to share pictures or ground with the training set, so only the 31 clean ones count.
@@ -237,15 +237,15 @@ Both models are set to raise the same number of false alarms, about 0.6 a photo.
 
 ### Spotting the people in the photos
 
-**This would move the numbers most.** Getting the drone to people already works: with exact intel, 71 of the 74 missing people ended up in a low photo. But the detector spotted only 37 of those 71.
+**This would move the numbers most.** Getting the drone to people already works: with exact intel, 71 of the 74 missing people ended up in a low photo. But only 37 of those 71 were found.
 
 - **Better intel helps.** Telling the drone which part of a place to search took the share found from 34% to 50%.
 - **A longer battery may help too.** The drone could cover more of a big place and go back for another look. That hasn't been properly tested yet.
-- **Neither helps if the detector doesn't recognise the person.** When these missions were flown again, 63 people were photographed and still missed. For 56 of them, the detector didn't mark them as even a doubtful spot in any photo, so the second look never got to see them†.
+- **Neither helps if the detector doesn't recognise the person.** Of the 34 who were photographed and missed, 27 were never marked as even a doubtful spot in any photo, so the second look never got to see them†.
 
 **What it needs is more training data.** None of the photos this detector learned from show a disaster, and the [first try with flood pictures](#how-the-vision-models-were-trained) had only 45 people in it. A team that flies real drones should have far more to work with: photos from its own camera, over the ground it really searches, and rescuers who can say which sightings were real. It also needs more pictures of what the detector mistakes for people, such as litter, street lamps and dead trees.
 
-**The rest of the system can stay as it is.** The detector is one entry in [`models.toml`](models.toml). A better one goes in there with its measured spotting rates, and the planner then plans with those. The agent, the MCP server and the search don't change.
+**The rest of the system can stay as it is.** The detector is one entry in [`models.toml`](models.toml), and a better one goes in there. How often it spots people then has to be measured again, with and without the second look, because the planner plans with those rates. The code of the agent, the MCP server and the search doesn't change.
 
 ### Finding people even when the reports are wrong
 
