@@ -293,5 +293,5 @@ def test_a_rescue_typed_on_the_page_is_of_exactly_the_people_who_were_marked(cli
 def test_a_record_that_names_nobody_confirms_nobody():
     from lookout.missions.scenarios import in_records
 
-    assert in_records({1: ("couple", 2)}, 1, "the old couple", 2)
+    assert in_records({1: ("couple", 2)}, 1, "the couple", 2)
     assert not in_records({1: ("he", 1)}, 1, "nurse", 1) and not in_records({}, 1, "nurse", 1)

@@ -8,7 +8,6 @@ mission afterwards. The agent never gets them.
 from __future__ import annotations
 
 import json
-import re
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -27,8 +26,6 @@ from ..simulator.scene import Scene, load_orthophoto
 
 GROUND_GSD = 0.035  # metres per pixel a small map is flown at: sharp enough to go down to 16 m
 SATELLITE_PX = 2600  # width the satellite picture is cut out at, about 0.8 m per pixel
-_LISTED = re.compile(r"\band\b|[,&+/]")  # what stands between the people of a list
-_DETAILS = re.compile(r"\b(?:of|from|in|on|at|near|by|with|who)\b")  # what only describes them comes after one of these
 
 
 @dataclass(frozen=True)
@@ -120,19 +117,13 @@ def rescue_records(mission: dict) -> dict[int, tuple[str, int]]:
 
 
 def in_records(records: dict[int, tuple[str, int]], report: int, person: str, how_many: int) -> bool:
-    """Whether the ground team's records show these very people rescued in this report. The agent picks its own names,
-    so "the old couple" is the team's "couple". A name that lacks the team's words is somebody else, and so is one that
-    speaks of anybody more, such as "the couple's nurse". A rescue of three does not close a case of five."""
+    """Whether the ground team's records show these very people rescued in this report. The name has to be the record's
+    own words, give or take a "the" or a plural: the brothers' father is not the brothers. A real rescue under another
+    name is refused too, and then the search goes on, which is the safe mistake. A rescue of three does not close a
+    case of five."""
     who, size = records.get(report, ("", 0))
     recorded = set(words(who))
-    return how_many <= size and bool(recorded) and recorded <= set(words(person)) and _people_in(person) <= recorded
-
-
-def _people_in(name: str) -> set[str]:
-    """The word for each person or group a name speaks of, which in English comes last and before any "of" or "from":
-    "brothers' father" is a father, "old couple on the roof" a couple, "mother and son" a mother and a son."""
-    each = [words(_DETAILS.split(part)[0]) for part in _LISTED.split(name.lower())]
-    return {found[-1] for found in each if found}
+    return how_many <= size and bool(recorded) and recorded == set(words(person))
 
 
 @lru_cache(maxsize=1)

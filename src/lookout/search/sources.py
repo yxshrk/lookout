@@ -17,8 +17,10 @@ class Report:
 
 def source_key(text: str | int) -> str:
     """The short name of a source: "4", 4 and "report 4" are report 4; "s2" and "sighting S2" are sighting S2; "visit
-    V3" is visit V3."""
+    V3" is visit V3, and "03" is report 3."""
     plain = str(text).strip().lower().removeprefix("report").removeprefix("sighting").removeprefix("visit").strip(" #.")
+    if plain.isascii() and plain.isdigit():
+        return str(int(plain))
     return plain.upper() if plain.startswith(("s", "v")) else plain
 
 

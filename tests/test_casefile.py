@@ -385,6 +385,13 @@ def test_a_source_in_unusual_digits_is_refused_like_any_unknown_one(source):
     assert len(refused) == 1 and "no report or sighting" in refused[0] and c.people == []
 
 
+def test_a_report_number_with_a_leading_zero_is_the_same_report():
+    c = case()
+    assert c.apply(answer(people=[person("brothers", 2, source="02")])) == [] and len(c.people) == 1
+    c.apply(answer(retract=["2"]))
+    assert c.people == []
+
+
 def test_a_rescue_closes_only_the_case_of_the_people_it_is_about():
     c = case(headcount=7)
     c.roster.confirms = lambda report, person, how_many: report == 2 and "family" in person.lower() and how_many <= 3

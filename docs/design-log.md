@@ -1991,9 +1991,11 @@ A review of the whole code before it was sent out found one real fault and a few
 sent there uses the same name as the rescue record.
 
 - **A rescue could close the wrong case.** The check asked only whether the record's words were in the name the agent used. With "brothers" on record,
-  "brothers' father" was accepted as safe, and the search for him ended. Now everybody the name speaks of has to be in the record. A real rescue under an
-  unusual name may be refused, and then the drone keeps looking, which is the safe mistake.
-- **A source in unusual digits,** such as "²", broke the case file instead of being refused. Only an agent from outside could send one.
+  "brothers' father" was accepted as safe, and the search for him ended. Now the name has to be the record's own words. A real rescue
+  under another name, such as "night guard" for "guard", is refused too, and then the drone keeps looking, which is the safe mistake.
+  A first fix, which tried to work out whom a name speaks of, still let "brothers with father" through.
+- **A source in unusual digits,** such as "²", broke the case file instead of being refused, and "03" was not the same as report 3. Only an agent from outside
+  could send either.
 - **An answer before any news** was applied and then failed. Now it is refused.
 - **A report sent in over several lines** was not read by the keyword rules. Now it is put on one line.
 
