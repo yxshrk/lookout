@@ -17,6 +17,13 @@ function drawMap() {
   c.drawImage(groundFor(canvas.width, canvas.height, k), 0, 0);
   if ($("heat").checked && state.expect) c.drawImage(heatFor(state.expect), 0, 0, canvas.width, canvas.height);
 
+  for (const p of state.photos) {  // what each model has covered so far
+    const high = p.why === "wide", at = [(p.x - p.w / 2) * k, (p.y - p.h / 2) * k, p.w * k, p.h * k];
+    c.fillStyle = COLOUR[high ? "high" : "low"]; c.globalAlpha = high ? .07 : .16; c.fillRect(...at);
+    c.strokeStyle = c.fillStyle; c.globalAlpha = high ? .95 : .3; c.lineWidth = (high ? 1.5 : .8) * u;
+    c.setLineDash(high ? [7 * u, 4 * u] : []); c.strokeRect(...at); c.setLineDash([]); c.globalAlpha = 1;
+  }
+
   for (const [x0, y0, x1, y1] of state.info.no_fly) {
     c.save(); c.beginPath(); c.rect(x0 * k, y0 * k, (x1 - x0) * k, (y1 - y0) * k); c.clip();
     c.strokeStyle = "rgb(255 107 107 / .55)"; c.lineWidth = 1.5 * u; c.beginPath();
@@ -30,14 +37,11 @@ function drawMap() {
   };
   for (const old of state.dropped) box(old.box, COLOUR.muted, 1.4, [3, 5]);
   for (const target of state.targets) box(target.box, COLOUR.agent, target.strength === "likely" ? 2.4 : 1.4);
-  if (state.task) box(state.task.box, COLOUR.drone, 2, [8, 5]);
 
-  const sought = new Map();  // place -> its box, and who the agent looks for there
-  for (const t of state.targets) sought.set(t.place, {box: t.box, people: [...new Set([...(sought.get(t.place)?.people || []), t.person])]});
-  const below = ([x0, , x1, y1]) => [x0, y1 + 12 * u / k, x1, y1 + 12 * u / k];
-  const named = [...[...sought].map(([place, {box, people}]) => [`${place}: looking for ${people.join(", ")}`, below(box), COLOUR.agent]),
-                 ...state.dropped.map(t => [`${t.place}: report withdrawn`, below(t.box), COLOUR.muted])];
-  const others = state.info.places.filter(p => !sought.has(p.name) && !state.dropped.some(t => t.place === p.name));
+  const sought = new Set(state.targets.map(t => t.place)), below = ([x0, , x1, y1]) => [x0, y1 + 12 * u / k, x1, y1 + 12 * u / k];
+  const named = [...state.areas.values()].sort((a, b) => sought.has(b.place) - sought.has(a.place)).map(a => sought.has(a.place)  // numbered as in the table and the trace
+    ? [`${a.number}  ${a.place}: ${[...a.who].join(", ")}`, below(a.box), COLOUR.agent] : [`${a.number}  ${a.place}${a.closed ? `: ${a.closed.toLowerCase()}` : ""}`, below(a.box), "#c9d1d5"]);
+  const others = state.info.places.filter(p => !state.areas.has(p.name));
   labels(c, [...named, ...state.info.no_fly.map(box => ["no-fly zone", box, "#fff"]),
              ...($("names").checked ? others.map(p => [p.name, p.box, "#fff"]) : [])], k, u);
 
@@ -57,21 +61,29 @@ function drawMap() {
     if (wrong(v)) cross(c, v.x * k, v.y * k, 5 * u, "#14181b", 2.5 * u);
   }
 
-  if (here.altitude > 0) {  // what the camera sees, and the drone above it
-    const w = here.altitude * 2 * Math.tan(35 * Math.PI / 180), h = w * .75;
-    c.strokeStyle = "rgb(255 255 255 / .85)"; c.lineWidth = 1.2 * u;
+  if (here.altitude > 0) {  // what the camera sees, which model looks at it, and the drone above it
+    const {w, h} = view(here), model = here.why === "wide" ? "high" : "low", working = !state.home && doing(state, here)[0] !== "Flying to";
+    c.strokeStyle = working ? COLOUR[model] : "#fff"; c.lineWidth = 2.4 * u;
     c.strokeRect((here.x - w / 2) * k, (here.y - h / 2) * k, w * k, h * k);
+    if (working) tag(c, NAMES[model], here.x * k, (here.y - h / 2) * k, COLOUR[model], u);
   }
-  const r = (4 + here.altitude / 12) * u, x = here.x * k, y = here.y * k;
+  const r = (5 + here.altitude / 24) * u, x = here.x * k, y = here.y * k;
   c.strokeStyle = "#14181b"; c.lineWidth = 5 * u; rotors(c, x, y, r);
   c.strokeStyle = COLOUR.drone; c.lineWidth = 2.4 * u; rotors(c, x, y, r);
 
   $("clock").textContent = clock(now);
   $("altitude").textContent = `${Math.round(here.altitude)} m`;
-  const all = state.info.battery, kept = Math.min(here.battery, here.to_get_home);
-  $("left").style.width = `${here.battery / all * 100}%`;
-  $("kept").style.width = `${kept / all * 100}%`;
-  $("battery").textContent = `${Math.max(0, Math.round(here.battery - kept))} s left to search, ${Math.round(kept)} s kept to get home`;
+  const share = here.battery / state.info.battery, left = $("left");
+  left.style.width = `${share * 100}%`; left.classList.toggle("low", here.battery < here.to_get_home + 60);
+  $("battery").replaceChildren(percent(share), made("small", `about ${lasting(here.battery)}`));
+}
+
+// A name on a coloured ground, on top of whatever the drone is looking at.
+function tag(c, text, x, y, colour, u) {
+  c.font = `650 ${11.5 * u}px system-ui`; c.textAlign = "center"; c.textBaseline = "middle";
+  const w = c.measureText(text).width + 12 * u, h = 17 * u, left = Math.min(Math.max(x - w / 2, 0), c.canvas.width - w), top = Math.max(y - h - 5 * u, 0);
+  c.fillStyle = colour; c.fillRect(left, top, w, h);
+  c.fillStyle = "#0d1113"; c.fillText(text, left + w / 2, top + h / 2 + u / 2);
 }
 
 // Names of places, each as close to its place as it can be without covering another name. One that fits nowhere is left out.

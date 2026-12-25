@@ -4,7 +4,7 @@
 
 const $ = id => document.getElementById(id);
 const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-const COLOUR = Object.fromEntries(["drone", "agent", "found", "unsure", "missed", "muted"].map(n => [n, css("--" + n)]));
+const COLOUR = Object.fromEntries(["drone", "agent", "high", "low", "found", "unsure", "missed", "muted"].map(n => [n, css("--" + n)]));
 const STATUS = {confirmed: "found", unsure: "unsure", open: "drone", rejected: "muted"};
 
 const where = window.replay ?? {photos: "api/photos", ground: "api/ground"};  // a page of recorded flights has files instead (replay.py)
@@ -21,23 +21,36 @@ function catchUp() {
   while (until < events.length && events[until].t <= now + 1e-6) until++;
   while (until > 0 && events[until - 1].t > now + 1e-6) until--;
   if (until === shown) return;
-  const feed = $("feed"), reading = feed.scrollHeight - feed.scrollTop - feed.clientHeight > 60;  // scrolled up, to read something older
-  if (until < shown || !state) { state = blank(); shown = 0; clearLog(); }
-  for (; shown < until; shown++) {
-    const before = state.likeliest;
-    apply(state, events[shown]);
-    writeLog(events[shown], state, before);
-  }
-  if (!reading) feed.scrollTop = feed.scrollHeight;
-  $("thinking").hidden = !state.thinking;
-  $("doing").textContent = state.doing;
+  const trace = $("trace"), reading = Math.abs(trace.scrollTop - (catchUp.scrolled ?? 0)) > 30;  // somebody has scrolled away, to read something else
+  if (until < shown || !state) { state = blank(); shown = 0; clearTrace(); }
+  for (; shown < until; shown++) apply(state, events[shown]);
+  drawTrace(state);
+  drawCameras();
   drawRescued();
-  const people = state.seen.size, truth = state.debrief;
+  drawStatus();
+  if (!reading) {  // the area it is searching now stays in sight, else the latest entry
+    const li = state.leg && !state.leg.until ? state.leg.li : null;
+    trace.scrollTop = li ? li.offsetTop + li.offsetHeight - trace.offsetTop - trace.clientHeight + 4 : trace.scrollHeight;
+    catchUp.scrolled = trace.scrollTop;
+  }
+}
+
+function drawStatus() {
+  const truth = state.debrief, [what, place] = doing(state);
+  $("thinking").textContent = state.thinking ? "the agent is reading" : `agent: ${state.info.models.commander}`;
+  $("thinking").classList.toggle("on", state.thinking);
+  $("doing").textContent = what; $("place").textContent = capital(place || "Choosing where to go");
+  const seen = tally([...state.seen.keys()].map(id => state.leads.get(id)));
+  $("count").replaceChildren(truth ? `${truth.found} of ${truth.total}` : String(seen.sure), made("small", truth ? many(truth.false_alarms, "false alarm") : seen.unsure ? `${seen.unsure} not sure` : ""));
+  $("people").textContent = truth ? "People found" : "People seen";
   $("legend").querySelector(".missed").hidden = !truth;
-  $("count").textContent = truth ? `${truth.found} of ${truth.total}` : people;
-  $("people").textContent = truth ? "people found" : people === 1 ? "person seen" : "people seen";
-  drawCamera();
-  drawFinds();
+  if (drawStatus.photos === state.photos.length && drawStatus.trace === state.trace.length) return;
+  [drawStatus.photos, drawStatus.trace] = [state.photos.length, state.trace.length];
+  for (const [id, wide] of [["read", true], ["searched", false]]) {
+    const [w, h] = state.info.area, share = covered([0, 0, w, h], state.photos.filter(p => (p.why === "wide") === wide), 8);
+    $(id).replaceChildren(`${(share * w * h / 1e4).toFixed(1)} ha`, made("small", `${percent(share)} of map`));
+  }
+  drawAreas(state);
 }
 
 function pose() {
@@ -47,7 +60,7 @@ function pose() {
   for (let i = shown; i < events.length; i++) if (events[i].kind === "pose") { next = events[i]; break; }
   if (!next || next.t <= a.t) return a;
   const f = Math.min(1, Math.max(0, (now - a.t) / (next.t - a.t)));
-  return Object.fromEntries(["x", "y", "altitude", "battery", "to_get_home"].map(k => [k, a[k] + (next[k] - a[k]) * f]));
+  return {why: next.why, ...Object.fromEntries(["x", "y", "altitude", "battery", "to_get_home"].map(k => [k, a[k] + (next[k] - a[k]) * f]))};
 }
 
 function frame(stamp) {
@@ -62,7 +75,6 @@ function frame(stamp) {
     }
     catchUp();
     if (state?.info) drawMap();
-    if (state) drawParts(state, now);
     drawMarks();
     if (document.activeElement !== $("scrub") || playing) { $("scrub").max = last(); $("scrub").value = now; }
   }
@@ -80,33 +92,39 @@ function photo(name, then) {
   else img.addEventListener("load", () => then(img), {once: true});
 }
 
-function drawCamera() {
-  const shot = state.photos[state.photos.length - 1], canvas = $("camera"), c = canvas.getContext("2d");
-  if (drawCamera.id === shot?.id) return;
-  drawCamera.id = shot?.id;
-  $("cover").hidden = !shot?.cover;
-  if (!shot) { c.clearRect(0, 0, canvas.width, canvas.height); $("shot").textContent = ""; return; }
-  $("shot").textContent = `from ${Math.round(shot.altitude)} m, ${shot.cover ? "reading the ground" : "looking for people"}`;
-  if (shot.cover) $("cover").replaceChildren(...Object.entries(shot.cover).map(([name, share]) => {
-    const li = document.createElement("li"); li.style.setProperty("--c", `rgb(${colours[name]})`); li.textContent = `${name} ${percent(share)}`; return li;
-  }));
-  photo(file(shot.id), img => {
-    if (drawCamera.id !== shot.id) return;
-    canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
-    c.drawImage(img, 0, 0);
-    if (shot.cover) return photo(file(shot.id).replace(".jpg", "-cover.png"), cover => {
-      if (drawCamera.id !== shot.id) return;
-      c.globalAlpha = .42; c.imageSmoothingEnabled = false; c.drawImage(cover, 0, 0, canvas.width, canvas.height); c.globalAlpha = 1;
+// The latest photo of each model, side by side. The one that is working now is lit.
+function drawCameras() {
+  const latest = state.photos.at(-1);
+  for (const which of ["high", "low"]) {
+    const shot = state.photos.findLast(p => (p.why === "wide") === (which === "high")), canvas = $(`${which}-view`), c = canvas.getContext("2d");
+    canvas.closest("figure").classList.toggle("on", !!shot && shot === latest && !state.home);
+    if (drawCameras.drawn[which] === shot?.id) continue;
+    drawCameras.drawn[which] = shot?.id;
+    $(`${which}-at`).textContent = shot ? `${clock(shot.t)}, ${Math.round(shot.altitude)} m` : "";
+    if (!shot) { c.clearRect(0, 0, canvas.width, canvas.height); $(`${which}-says`).textContent = "No photo yet"; continue; }
+    const says = $(`${which}-says`), still = () => drawCameras.drawn[which] === shot.id;
+    if (which === "high") says.replaceChildren(...Object.entries(shot.cover).sort((a, b) => b[1] - a[1]).map(([name, share]) => {
+      const span = made("span", `${percent(share)} ${name}`); span.style.setProperty("--c", `rgb(${colours[name]})`); return span;
+    }));
+    else says.textContent = shot.sightings.length ? `Sees ${many(shot.sightings.length, "person")}` : "Sees nobody";
+    photo(file(shot.id), img => {
+      if (!still()) return;
+      canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
+      c.drawImage(img, 0, 0);
+      if (which === "high") return photo(file(shot.id).replace(".jpg", "-cover.png"), cover => {
+        if (still()) { c.globalAlpha = .42; c.imageSmoothingEnabled = false; c.drawImage(cover, 0, 0, canvas.width, canvas.height); c.globalAlpha = 1; }
+      });
+      const u = canvas.width / (canvas.clientWidth || canvas.width);  // so that lines and words keep their size on the screen
+      for (const s of shot.sightings) {
+        const size = Math.max(16 * u, s.size * 1.5);
+        c.strokeStyle = COLOUR.found; c.lineWidth = 1.5 * u; c.strokeRect(s.px - size / 2, s.py - size / 2, size, size);
+      }
+      const best = [...shot.sightings].sort((a, b) => b.score - a.score)[0];
+      if (best) closeUp(c, img, best, img.naturalWidth / shot.w, u);
     });
-    const u = canvas.width / (canvas.clientWidth || canvas.width);  // so that lines and words keep their size on the screen
-    for (const s of shot.sightings) {
-      const size = Math.max(16 * u, s.size * 1.5);
-      c.strokeStyle = COLOUR.found; c.lineWidth = 1.5 * u; c.strokeRect(s.px - size / 2, s.py - size / 2, size, size);
-    }
-    const best = [...shot.sightings].sort((a, b) => b.score - a.score)[0];
-    if (best) closeUp(c, img, best, img.naturalWidth / shot.w, u);
-  });
+  }
 }
+drawCameras.drawn = {};
 
 // The surest sighting of a photo, enlarged in the corner that is furthest from it: from 33 m a person is only a few pixels.
 function closeUp(c, img, {px, py, score}, perMetre, u) {
@@ -130,14 +148,13 @@ function crop(lead, metres, pixels) {  // a small picture of a sighting, cut out
   return canvas;
 }
 
-// Over the time slider: when reports came in, when the agent changed the search, and when somebody was seen.
+// Over the time slider: when reports came in, when the agent changed the search, when the ground was read, and when somebody was seen.
 function drawMarks() {
-  const box = $("marks"), kinds = {report: "report", decision: "agent", sighting: "found"};
+  const box = $("marks"), kind = {report: () => "report", decision: e => changes(e) && "agent", photo: e => e.why === "wide" && "high", sighting: () => "found"};
   if (box.dataset.key === String(events.length)) return;
   box.dataset.key = events.length;
-  const marked = events.filter(e => kinds[e.kind] && (e.kind !== "decision" || changes(e)));
-  box.replaceChildren(...marked.map(e => {
-    const i = document.createElement("i"); i.className = kinds[e.kind]; i.style.left = `${e.t / (last() || 1) * 100}%`; return i;
+  box.replaceChildren(...events.filter(e => kind[e.kind]?.(e)).map(e => {
+    const i = made("i", "", kind[e.kind](e)); i.style.left = `${e.t / (last() || 1) * 100}%`; return i;
   }));
 }
 
@@ -152,26 +169,6 @@ function drawRescued() {  // whom a report can say was rescued: the people the a
   if ([...box.options].some(o => o.value === chosen)) box.value = chosen;
 }
 
-function drawFinds() {
-  const box = $("finds"), leads = [...state.leads.values()].filter(v => v.status !== "rejected");
-  const key = leads.map(v => `${v.id}${v.status}${v.photo}${v.x}${wrong(v)}${JSON.stringify(state.seen.get(v.id)?.likely)}`).join();
-  if (box.dataset.key === key) return;
-  box.dataset.key = key;
-  if (!leads.length) {
-    const p = document.createElement("p"); p.className = "empty"; p.textContent = "Nobody yet.";
-    return box.replaceChildren(p);
-  }
-  box.replaceChildren(...leads.sort((a, b) => b.t - a.t).map(v => {
-    const div = document.createElement("div"), b = document.createElement("b"), span = document.createElement("span"), seen = state.seen.get(v.id);
-    div.className = `find ${wrong(v) ? "wrong" : v.status}`;
-    b.textContent = wrong(v) ? "False alarm" : {confirmed: `${percent(v.score)} sure`, unsure: "Doubtful", open: "Checking"}[v.status];
-    span.textContent = `${clock(v.t)}${v.wearing ? `, in ${v.wearing}` : ""}`;
-    div.title = `${v.where}${seen ? `. ${who(seen.likely)}` : ""}`;
-    div.append(crop(v, 7, 300), b, span);
-    return div;
-  }));
-}
-
 // ------------------------------------------------------------ talking to the server
 
 async function send(what, data) {
@@ -181,7 +178,7 @@ async function send(what, data) {
 
 function listen() {
   stream?.close();
-  events = []; photos = new Map(); state = null; shown = 0; now = 0; follow = playing = true; drawCamera.id = undefined; groundKey = "";
+  events = []; photos = new Map(); state = null; shown = 0; now = 0; follow = playing = true; drawCameras.drawn = {}; groundKey = ""; catchUp.scrolled = $("trace").scrollTop;
   ground = {};
   for (const which of ["map", "satellite"]) {
     const img = new Image(), mine = ground;
@@ -197,8 +194,8 @@ function listen() {
     const e = events[0];
     for (const [id, text] of Object.entries({mission: e.title, ...e.models}))  // after a reload, show what is flying
       for (const option of $(id).options) if (option.text === text) option.selected = true;
-    $("brief").textContent = e.brief;
-    $("credit").textContent = `${e.credit}. ${e.satellite ? `The satellite picture is from ${e.satellite}, and the map is sharper where the drone has been. ` : ""}`
+    $("when").textContent = e.satellite ? `satellite picture of ${e.satellite}, sharper where the drone has been` : "";
+    $("credit").textContent = `${e.credit}. `
       + `The mission is made up: people are painted onto the map. Agent: ${e.models.commander}. High-altitude model: ${e.models.high}. `
       + `Low-altitude model: ${e.models.low}. Second look: ${e.models.judge}.`;
   };
@@ -224,7 +221,7 @@ $("setup").addEventListener("submit", async e => {
     rate = +$("rate").value;
     await send("start", {rate, ...Object.fromEntries(["mission", "commander", "high", "low", "judge"].map(id => [id, $(id).value]))});
     listen(); setPlaying(true);
-  } catch (error) { $("doing").textContent = error.message; $("launch").textContent = "Launch"; }
+  } catch (error) { $("place").textContent = error.message; $("launch").textContent = "Launch"; }
   $("launch").disabled = false;
 });
 $("rate").addEventListener("change", () => { rate = +$("rate").value; if (flying) send("rate", {rate}); });
@@ -234,7 +231,7 @@ $("say").addEventListener("submit", async e => {
   const text = $("words").value.trim();
   if (!text) return;
   const [rescued, how_many] = $("rescued").value ? JSON.parse($("rescued").value) : [];
-  try { await send("report", {text, rescued, how_many}); $("words").value = $("rescued").value = ""; } catch (error) { $("doing").textContent = error.message; }
+  try { await send("report", {text, rescued, how_many}); $("words").value = $("rescued").value = ""; } catch (error) { $("place").textContent = error.message; }
 });
 $("play").addEventListener("click", () => {
   if (!playing && now >= last() && !flying) { now = 0; follow = false; }
@@ -242,7 +239,6 @@ $("play").addEventListener("click", () => {
 });
 $("scrub").addEventListener("input", () => { follow = false; now = +$("scrub").value; if (!playing) setPlaying(false); });
 $("latest").addEventListener("click", () => { follow = true; now = last(); setPlaying(flying); });
-$("all").addEventListener("click", () => showOnly(null));
 
 (async () => {
   const c = await (await fetch("api/choices")).json();
@@ -256,6 +252,5 @@ $("all").addEventListener("click", () => showOnly(null));
   }
   fill("rate", c.rates.map(r => [r, r === 1 ? "Real time" : `${r}× faster`]), 4);
   if (c.ready) listen();
-  buildParts();
   requestAnimationFrame(frame);
 })();

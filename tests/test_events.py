@@ -24,8 +24,8 @@ from lookout.search.answer import Answer  # noqa: E402
 from lookout.simulator.scene import Placed  # noqa: E402
 
 ROOT = Path(__file__).parent.parent
-STORY, MAP, APP = ((ROOT / "src/lookout/web/page" / f"{name}.js").read_text() for name in ("story", "map", "app"))
-PAGE = STORY + MAP + APP
+SCRIPTS = {name: (ROOT / "src/lookout/web/page" / f"{name}.js").read_text() for name in ("story", "trace", "map", "app")}
+PAGE = "".join(SCRIPTS.values())
 FIELDS = {kind: {"kind", "t", *event.__dataclass_fields__} for kind, event in events.KINDS.items()}
 
 
@@ -133,16 +133,14 @@ def test_the_page_reads_only_events_and_fields_that_exist():
     assert set(re.findall(r"state\.debrief\??\.(\w+)", PAGE)) <= FIELDS["debrief"]
 
 
-def test_every_event_is_in_the_log_or_shown_in_another_way():
-    log = STORY.split("function entries(", 1)[1].split("// ----", 1)[0]
-    logged = set(re.findall(r'case "(\w+)"', log))
-    elsewhere = {"pose", "sighting", "safe_call", "judge_asked", "task_done", "thinking"}  # the map, or another entry
-    assert logged | elsewhere == set(events.KINDS) and not logged & elsewhere
+def test_the_page_leaves_no_event_out():
+    assert set(re.findall(r'\bcase "(\w+)"', SCRIPTS["story"])) == set(events.KINDS)
 
 
 def test_the_parts_on_the_page_have_the_names_of_the_diagram():
-    parts = re.findall(r'^  \w+: \["([^"]+)", "(?:code|language|vision)"', STORY, re.MULTILINE)
+    [names] = re.findall(r"const NAMES = {(.*?)};", SCRIPTS["story"], re.DOTALL)
     diagram = (ROOT / "docs/how-it-works.svg").read_text().lower()
+    parts = re.findall(r'"([^"]+)"', names)
     assert len(parts) == 8 and [name for name in parts if name.lower() not in diagram] == []
 
 

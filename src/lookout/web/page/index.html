@@ -9,7 +9,7 @@
 </head>
 <body>
 <header>
-  <div id="title"><h1>Lookout</h1><p>Autonomous search drone, in simulation</p></div>
+  <h1>Lookout <span>autonomous search drone, in simulation</span></h1>
   <form id="setup">
     <label>Mission <select id="mission"></select></label>
     <details id="models">
@@ -27,66 +27,66 @@
   </form>
 </header>
 
-<section id="status" aria-label="Mission">
-  <p id="brief">Choose a mission and launch. The agent reads the reports, and the drone plans and flies the search by itself.</p>
-  <div id="gauges">
-    <div><b id="clock">0:00</b><span>flight time</span></div>
-    <div><b id="altitude">0 m</b><span>altitude</span></div>
-    <div><b id="count">0</b><span id="people">people seen</span></div>
-    <div class="battery">
-      <div id="bar" role="img" aria-label="Battery"><i id="left"></i><i id="kept"></i></div>
-      <span id="battery">battery</span>
-    </div>
-  </div>
-</section>
-
-<section id="system" aria-label="The parts of the system">
-  <h2>How the parts work together <span><i class="language"></i>language model <i class="vision"></i>vision model <i class="code"></i>code or people</span></h2>
-  <ol id="parts"></ol>
+<section id="status" aria-label="Status">
+  <div class="now"><span id="doing">Ready</span><b id="place" aria-live="polite">Choose a mission and launch</b></div>
+  <div><span>Flight time</span><b id="clock">0:00</b></div>
+  <div><span>Altitude</span><b id="altitude">0 m</b></div>
+  <div class="battery"><span>Battery left</span><b id="battery">100%</b><div id="bar" aria-hidden="true"><i id="left"></i></div></div>
+  <div><span id="people">People seen</span><b id="count">0</b></div>
+  <div><span class="high">Scanned from high up</span><b id="read">0 ha</b></div>
+  <div><span class="low">Searched up close</span><b id="searched">0 ha</b></div>
 </section>
 
 <main>
-  <section class="field" aria-label="Map">
-    <h2>Search area <span id="doing" aria-live="polite"></span></h2>
-    <canvas id="map" role="img" aria-label="Map of the search area with the drone, its path and what it has found"></canvas>
-    <ul id="legend">
-      <li class="order">place the agent chose</li><li class="own">being searched now</li><li class="found">person seen</li>
-      <li class="unsure">doubtful</li><li class="missed" hidden>missed</li>
-      <li class="layer"><label><input type="checkbox" id="heat" checked> <i></i> where a find is likely</label></li>
-      <li class="layer"><label><input type="checkbox" id="names" checked> place names</label></li>
-    </ul>
-    <div id="timeline" hidden>
-      <button id="play" type="button">Pause</button>
-      <div><div id="marks" aria-hidden="true"></div><input id="scrub" type="range" min="0" max="1" step="0.1" value="0" aria-label="Mission time"></div>
-      <button id="latest" type="button">Latest</button>
-    </div>
-    <div id="pictures">
-      <section>
-        <h2>Drone camera <span id="shot"></span></h2>
-        <canvas id="camera" width="640" height="480" role="img" aria-label="Latest photo from the drone"></canvas>
-        <ul id="cover" hidden></ul>
-      </section>
-      <section>
-        <h2>People seen <span>newest first</span></h2>
-        <div id="finds"><p class="empty">Nobody yet.</p></div>
-      </section>
-    </div>
-  </section>
+  <div class="side">
+    <section class="panel">
+      <h2>Search so far <span id="when"></span></h2>
+      <canvas id="map" role="img" aria-label="Map of the search area: what each model has covered, where the drone has flown and whom it has seen"></canvas>
+      <ul id="legend">
+        <li class="order">area the agent chose</li><li class="high">scanned by the high-altitude model</li><li class="low">searched by the low-altitude model</li>
+        <li class="found">person seen</li><li class="unsure">not sure</li><li class="missed" hidden>missed</li>
+        <li class="layer"><label><input type="checkbox" id="heat" checked> <i></i> where a find is likely</label></li>
+        <li class="layer"><label><input type="checkbox" id="names" checked> place names</label></li>
+      </ul>
+      <div id="timeline" hidden>
+        <button id="play" type="button">Pause</button>
+        <div><div id="marks" aria-hidden="true"></div><input id="scrub" type="range" min="0" max="1" step="0.1" value="0" aria-label="Mission time"></div>
+        <button id="latest" type="button">Latest</button>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>Areas <span id="missing"></span></h2>
+      <div class="wide"><table>
+        <thead><tr><th>#<th>Area<th>Looking for<th class="n">Scanned<th class="n">Searched up close<th class="n">Seen<th>Status</thead>
+        <tbody id="areas"><tr><td colspan="7" class="empty">The areas that reports point to will be listed here.</tbody>
+      </table></div>
+    </section>
+  </div>
 
-  <aside>
-    <section class="log">
-      <h2>Mission log <span id="thinking" hidden>agent is thinking</span><button id="all" type="button" hidden>Show all parts</button></h2>
-      <ol id="feed"><li class="empty">Every step will show here, with the part of the system that took it.</li></ol>
+  <div class="side">
+    <section class="panel">
+      <h2>Live view</h2>
+      <div id="cameras">
+        <figure class="high"><figcaption><b>High-altitude model</b><span id="high-at"></span></figcaption>
+          <canvas id="high-view" width="640" height="480" role="img" aria-label="Latest photo from high up, with what covers the ground"></canvas><p id="high-says">No photo yet</p></figure>
+        <figure class="low"><figcaption><b>Low-altitude model</b><span id="low-at"></span></figcaption>
+          <canvas id="low-view" width="640" height="480" role="img" aria-label="Latest photo from low down, with the people the model sees"></canvas><p id="low-says">No photo yet</p></figure>
+      </div>
+    </section>
+    <section class="panel trace">
+      <h2>Trace <span id="thinking"></span></h2>
+      <ol id="trace"><li class="empty">Every report, decision and search will show here as it happens.</li></ol>
       <form id="say" hidden>
         <input id="words" maxlength="400" placeholder="Send the agent a report from the ground" aria-label="Report from the ground" autocomplete="off">
         <button>Send</button>
         <select id="rescued" aria-label="Is it a rescue?" hidden></select>
       </form>
     </section>
-  </aside>
+  </div>
 </main>
 <p id="credit"></p>
 <script src="story.js"></script>
+<script src="trace.js"></script>
 <script src="map.js"></script>
 <script src="app.js"></script>
 </body>

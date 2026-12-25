@@ -48,6 +48,7 @@ def test_the_page_has_every_file_it_asks_for(flight, tmp_path):
     for name in (
         "story.js",
         "map.js",
+        "trace.js",
         "app.js",
         "style.css",
         "replay.js",
