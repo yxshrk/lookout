@@ -6,11 +6,13 @@
 
 | Who reads the reports | Reached, of the 172 people a report gave a place for | Found, of all 220 missing |
 |---|---|---|
-| **Lookout's AI agent, on Claude Sonnet 5.5** | **116 (67%)** | **58 (26%)** |
-| An answer key that already knows what every report means | 112 (65%) | 62 (28%) |
-| A simple program that only spots place names | 50 (29%) | 25 (11%) |
+| **Lookout's AI agent**<br>Claude Sonnet 5.5 reads each report and works out who is where | **116 (67%)** | **58 (26%)** |
+| **Perfect reading, for comparison**<br>A script is given the correct meaning of every report, so it never misreads one | 112 (65%) | 62 (28%) |
+| **No AI, for comparison**<br>A simple program searches the text for place names, and can't tell who a report is about | 50 (29%) | 25 (11%) |
 
-"Reached" means that the drone photographed the person from low down, and "found" that it also reported their position to within 2 m. So the agent reads the reports as well as an answer key does, and the drone finds more than twice as many people as with the simple program. [More on this test](#2-can-the-agent-read-the-intel).
+**What this shows:** with the AI agent, the drone does as well as if every report were understood perfectly. (The small difference between the two could be chance.) Without AI, it reaches and finds fewer than half as many people.
+
+"Reached" means that the drone photographed the person from low down, and "found" that it also reported their position to within 2 m. [More on this test](#2-can-the-agent-read-the-intel).
 
 ![The live page during a flight. On the left, a map of the flooded city with the areas the agent chose, the ground scanned from high up, the ground photographed up close, the drone's path and the people seen, above a table of the four areas. On the right, the latest photo of each vision model, above a trace: the agent makes the park with football pitches an area to search, the planner sends the drone, the high-altitude model scans the ground, and the low-altitude model sees three people.](docs/live-page.jpg)
 
@@ -196,8 +198,8 @@ Fifty missions, all flown with the same three readers. Reports come in during th
 | Who reads the reports | Reached, of the 172 people a report gave a place for | Found, of all 220 missing |
 |---|---|---|
 | **The agent, on Claude Sonnet 5.5** | **116 (67%)** | **58 (26%)** |
-| An answer key that already knows what every report means | 112 (65%) | 62 (28%) |
-| Keyword rules: a simple program that spots place names | 50 (29%) | 25 (11%) |
+| Perfect reading: an "answer key" that is given the correct meaning of every report | 112 (65%) | 62 (28%) |
+| No AI: "keyword rules", a simple program that searches the text for place names | 50 (29%) | 25 (11%) |
 
 "Reached" means that the drone took a low photo with the person in it. Two more readers flew only the first seven missions, where reports gave a place for 19 people. With Qwen3.5 4B, a small model on a laptop, the agent got the drone to 5 of them. With nobody reading, the drone got to 2, by luck. Claude got it to 15 there, and the keyword rules to 9.
 
