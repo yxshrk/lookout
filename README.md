@@ -2,17 +2,16 @@
 
 **An autonomous search drone for floods, built and tested in simulation. An AI agent reads the calls for help as they come in and works out who might be where. The drone plans its own search, flies it, spots people with two vision models, and sends their positions to the rescue team. Nobody flies it, and nobody has to watch a screen.**
 
-**The main result: 50 test missions over a real map of a flooded city, with one ten-minute battery each.** Reports about the missing people come in during the flight, and some are vague, late or wrong at first. The missing people are computer-drawn.
+## The result: 50 test missions, one ten-minute battery each
 
-| Who reads the reports | Reached, of the 172 people a report gave a place for | Found, of all 220 missing |
+| | Missing people reached | Missing people found |
 |---|---|---|
-| **Lookout's AI agent**<br>Claude Sonnet 5.5 reads each report and works out who is where | **116 (67%)** | **58 (26%)** |
-| **Perfect reading, for comparison**<br>A script is given the correct meaning of every report, so it never misreads one | 112 (65%) | 62 (28%) |
-| **Reading without AI, for comparison**<br>A simple program searches the text for place names, and can't tell who a report is about | 50 (29%) | 25 (11%) |
+| **Lookout** | **116 of 172 (67%)** | **58 of 220 (26%)** |
+| The same drone, with a script that already knows the right place behind every report | 112 of 172 (65%) | 62 of 220 (28%) |
 
-**What this shows:** with the AI agent, the drone does as well as if every report were understood perfectly. (The small difference between the two could be chance.) Without AI to read them, it reaches and finds fewer than half as many people.
+**So the whole system does as well as if every report were understood perfectly.** The small difference between the two could be chance. With a simple program that only searches the reports for place names, instead of the AI agent, the drone reached 50 people and found 25.
 
-"Reached" means that the drone photographed the person from low down, and "found" that it also reported their position to within 2 m. [More on this test](#2-can-the-agent-read-the-intel).
+"Reached" means that the drone photographed the person from low down. It is counted for the 172 people whose place somebody reported. "Found" means that it also reported their position to within 2 m, and is counted for all 220. The map is of a real flooded city, and the missing people are computer-drawn. Reports come in during the flight, and some are vague, late or wrong at first. [More on this test](#2-can-the-agent-read-the-intel).
 
 ![The live page during a flight. On the left, a map of the flooded city with the areas the agent chose, the ground scanned from high up, the ground photographed up close, the drone's path and the people seen, above a table of the four areas. On the right, the latest photo of each vision model, above a trace: the agent makes the park with football pitches an area to search, the planner sends the drone, the high-altitude model scans the ground, and the low-altitude model sees three people.](docs/live-page.jpg)
 
