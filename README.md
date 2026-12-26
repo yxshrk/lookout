@@ -2,7 +2,7 @@
 
 **An autonomous search drone for floods, built and tested in simulation. An AI agent reads the calls for help as they come in and works out who might be where. The drone plans its own search, flies it, spots people with two vision models, and sends their positions to the rescue team. Nobody flies it, and nobody has to watch a screen.**
 
-## The result: 50 test missions, one ten-minute battery each
+## Results over 50 test missions
 
 | | Missing people reached | Missing people found |
 |---|---|---|
@@ -11,7 +11,7 @@
 
 **So the whole system does as well as if every report were understood perfectly.** The small difference between the two could be chance. With a simple program that only searches the reports for place names, instead of the AI agent, the drone reached 50 people and found 25.
 
-"Reached" means that the drone photographed the person from low down. It is counted for the 172 people whose place somebody reported. "Found" means that it also reported their position to within 2 m, and is counted for all 220. The map is of a real flooded city, and the missing people are computer-drawn. Reports come in during the flight, and some are vague, late or wrong at first. [More on this test](#2-can-the-agent-read-the-intel).
+"Reached" means that the drone photographed the person from low down. It is counted for the 172 people whose place somebody reported. "Found" means that it also reported their position to within 2 m, and is counted for all 220. Each mission is one ten-minute battery over a map of a real flooded city, and the missing people are computer-drawn. Reports come in during the flight, and some are vague, late or wrong at first. [More on this test](#2-can-the-agent-read-the-intel).
 
 ![The live page during a flight. On the left, a map of the flooded city with the areas the agent chose, the ground scanned from high up, the ground photographed up close, the drone's path and the people seen, above a table of the four areas. On the right, the latest photo of each vision model, above a trace: the agent makes the park with football pitches an area to search, the planner sends the drone, the high-altitude model scans the ground, and the low-altitude model sees three people.](docs/live-page.jpg)
 
