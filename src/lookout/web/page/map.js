@@ -131,7 +131,7 @@ function heatFor(e) {
   heatCanvas.width = w; heatCanvas.height = h;
   const c = heatCanvas.getContext("2d"), picture = c.createImageData(w, h);
   const even = bytes.reduce((n, v) => n + (v > 128), 0) / bytes.length;  // fainter while it could be anywhere, so the map stays visible
-  bytes.forEach((v, i) => picture.data.set([255, 70 + v * .62, 40, v < 40 ? 0 : (v - 40) * .8 * (1 - .75 * even)], i * 4));
+  bytes.forEach((v, i) => picture.data.set([40 + v * .1, 90 + v * .25, 190 + v * .25, v < 40 ? 0 : (v - 40) * .8 * (1 - .75 * even)], i * 4));
   c.putImageData(picture, 0, 0);
   return heatCanvas;
 }
