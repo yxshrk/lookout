@@ -12,7 +12,7 @@ from .vision.scout import CLASSES
 
 MAP_PX = 2600  # width of the pictures the page draws as its map
 
-COLOURS = {"water": (74, 144, 255), "buildings": (255, 138, 76), "trees": (63, 185, 80), "dry ground": (240, 214, 110)}
+COLOURS = {"water": (74, 144, 255), "buildings": (230, 90, 70), "trees": (63, 185, 80), "dry ground": (240, 214, 110)}
 
 
 def jpeg(pixels, quality: int) -> bytes:

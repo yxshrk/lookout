@@ -1,7 +1,7 @@
 :root {
   --ground: #0a0e11; --panel: #11171b; --raised: #1b2329; --line: #263038;
   --text: #e9edee; --muted: #93a1a9;
-  /* one colour for one thing, on the map, in the live view and in the trace alike */
+  /* one colour for one thing, on the map, in the live view and in the trace alike; the controls share the agent's blue */
   --report: #dcc89a; --agent: #82b1ff; --drone: #f4f7f8; --high: #c79bff; --low: #45d3e0;
   --found: #62d891; --unsure: #f0c255; --missed: #ff6b6b;
   color-scheme: dark;
